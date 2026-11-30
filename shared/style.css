@@ -1,0 +1,106 @@
+/* Gaya bersama: halaman pilih role, login per role, dan dashboard role.
+   Palet dan huruf mengikuti aplikasi admin (hijau tua + lime). */
+:root{
+  --bg:#F3F6F4;--surface:#FFFFFF;--surface-2:#F6F9F7;--ink:#0E1F17;--muted:#56685E;--line:#DDE6E0;--line-2:#C9D6CE;
+  --green:#08774C;--green-ink:#FFFFFF;--green-soft:#E2F2E9;--red:#BE3127;--red-soft:#FBE5E2;
+  --deep:#03211A;--deep-2:#06392A;--deep-3:#0C5B40;--lime:#C9F24D;--hero-ink:#E8F5EE;--hero-muted:#93BBA7;--hero-line:rgba(201,242,77,.14);
+  --shadow:0 1px 2px rgba(10,40,25,.05),0 6px 20px rgba(10,40,25,.06);
+  --f-ui:"Geist","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#06110C;--surface:#0D1A14;--surface-2:#122219;--ink:#E5F1EA;--muted:#93AA9E;--line:#1E3128;--line-2:#2A4237;
+  --green:#3CC78E;--green-ink:#04170D;--green-soft:#11301F;--red:#FF9A8F;--red-soft:#3A1713;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);-webkit-font-smoothing:antialiased}
+.pcm-wait body{visibility:hidden}
+h1,h2,p,dl,dd{margin:0}
+a{color:inherit}
+img{max-width:100%}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+[hidden]{display:none!important}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border:0;border-radius:999px;background:var(--green);color:var(--green-ink);font:600 14.5px var(--f-ui);cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.07)}
+.btn[disabled]{opacity:.65;cursor:progress}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line-2);min-height:40px;padding:0 16px}
+.btn.ghost:hover{background:var(--surface-2);filter:none}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600;font-size:13px}
+.in{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+.in:focus{outline:2px solid var(--green);outline-offset:0;border-color:var(--green)}
+.pw{position:relative}
+.pw .in{padding-right:48px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;border-radius:999px;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.pw button:hover{background:var(--surface-2);color:var(--ink)}
+.pw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-err{background:var(--red-soft);color:var(--red);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+
+/* kepala merek */
+.lg-head{display:flex;align-items:center;gap:11px;min-width:0}
+.lg-head img{width:38px;height:38px;object-fit:contain;flex:none}
+.lg-head b{display:block;font-size:14.5px;letter-spacing:-.01em;line-height:1.2}
+.lg-head span{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- halaman pilih role ---------- */
+.pk{min-height:100vh;display:flex;flex-direction:column}
+.pk-top{padding:20px max(20px,4vw)}
+.pk-main{flex:1;width:min(1040px,100%);margin:0 auto;padding:clamp(20px,5vw,52px) max(20px,4vw) 40px}
+.pk h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.pk .lead{margin-top:10px;color:var(--muted);font-size:16px;max-width:54ch}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:32px;padding:0;list-style:none}
+.role-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;text-decoration:none;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.role-card:hover{border-color:var(--green);transform:translateY(-1px)}
+.role-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--green-soft);color:var(--green)}
+.role-ic svg,.role-go{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.role-go{width:20px;height:20px;color:var(--muted)}
+.role-card b{display:block;font-size:16px;letter-spacing:-.01em}
+.role-card small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.admin-row{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted)}
+.pk-foot{padding:0 max(20px,4vw) 24px;color:var(--muted);font-size:12px;text-align:center}
+
+/* ---------- login: form kiri, panel merek kanan ---------- */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.lg-form{display:flex;flex-direction:column;min-height:100vh;padding:28px 40px 24px;background:var(--surface)}
+.lg-main{flex:1;display:grid;place-items:center;padding-block:36px}
+.lg-card{width:min(380px,100%);display:flex;flex-direction:column;gap:18px}
+.lg-card .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:-10px}
+.lg-card h1{font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.lg-card .lead{margin-top:-8px;color:var(--muted)}
+.lg-card .back{font-size:13px;color:var(--muted);text-decoration:none;align-self:flex-start;padding:6px 0}
+.lg-card .back:hover{color:var(--ink);text-decoration:underline}
+.lg-footer{font-size:12px;color:var(--muted)}
+.lg-brand{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(120% 90% at 80% 0%,var(--deep-3) 0%,var(--deep-2) 40%,var(--deep) 80%);color:var(--hero-ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:40px;text-align:center}
+.lg-brand::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--hero-line) 1.1px,transparent 1.4px);background-size:14px 14px;-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent);mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent)}
+.lg-brand img{width:min(420px,80%);height:auto;display:block}
+.lg-tag{font-size:13px;color:var(--hero-muted);max-width:44ch}
+.lg-tag b{display:block;color:var(--hero-ink);font-size:15px;margin-bottom:4px}
+
+/* ---------- dashboard role ---------- */
+.dash{min-height:100vh;display:flex;flex-direction:column}
+.dash-top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:16px max(20px,4vw);background:var(--surface);border-bottom:1px solid var(--line)}
+.dash-user{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.chip{display:inline-block;background:var(--green-soft);color:var(--green);font-weight:700;font-size:12px;letter-spacing:.04em;border-radius:999px;padding:4px 12px}
+.who{color:var(--muted);overflow-wrap:anywhere}
+.dash-main{flex:1;width:min(920px,100%);margin:0 auto;padding:clamp(24px,5vw,48px) max(20px,4vw)}
+.dash-main h1{font-size:clamp(26px,4.5vw,34px);font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.dash-main .lead{margin-top:8px;color:var(--muted);font-size:16px}
+.empty{margin-top:28px;padding:24px;background:var(--surface);border:1px dashed var(--line-2);border-radius:18px}
+.empty h2{font-size:17px;letter-spacing:-.01em}
+.empty p{margin-top:6px;color:var(--muted);max-width:62ch}
+.acct{margin-top:20px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.acct dt{color:var(--muted)}
+.acct dd{font-weight:600;overflow-wrap:anywhere}
+
+@media (max-width:900px){
+  .login{grid-template-columns:minmax(0,1fr)}
+  .lg-brand{order:-1;padding:22px 20px;gap:8px}
+  .lg-brand img{width:min(220px,60%)}
+  .lg-tag{display:none}
+  .lg-form{min-height:0;padding:20px 20px 20px}
+  .lg-main{padding-block:24px}
+}
+@media (prefers-reduced-motion:reduce){.role-card{transition:none}.role-card:hover{transform:none}}
