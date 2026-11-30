@@ -1,6 +1,13 @@
-<!doctype html><html lang="id" class="pcm-wait"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>.pcm-wait body{visibility:hidden}</style></head><body>
+<!doctype html><html lang="id" class="pcm-wait"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>.pcm-wait body{visibility:hidden}
+#boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);padding:20px}
+#boot .boot-card{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+#boot p{margin:0;font-size:15px}
+#boot .boot-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#sync{position:fixed;left:14px;bottom:14px;z-index:9000;padding:6px 12px;border-radius:999px;font:600 12px var(--f-ui);background:var(--surface);color:var(--muted);border:1px solid var(--line-2);box-shadow:var(--shadow);max-width:calc(100vw - 28px)}
+#sync.err{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+#sync[hidden]{display:none}</style></head><body>
 <script>window.PCM_ADMIN_GATE=1;try{if(!localStorage.getItem("pcm-auth")){location.replace("./");}else{localStorage.removeItem("simrat-session");sessionStorage.setItem("simrat-session",JSON.stringify({u:"ramli",t:Date.now()}));}}catch(e){}</script>
-<script src="../shared/config.js"></script><script src="../shared/auth.js"></script>
+<script src="../shared/config.js"></script><script src="../shared/auth.js"></script><script src="../shared/data.js"></script>
 
 <meta charset="utf-8">
 <title>Sistem Informasi PCM Gombong</title>
@@ -1015,7 +1022,8 @@ const ssGet=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}};
 const ssSet=(k,v)=>{try{sessionStorage.setItem(k,v);}catch(e){}};
 const ssDel=k=>{try{sessionStorage.removeItem(k);}catch(e){}};
 let S=null;
-function save(){if(!lsSet(KEY,JSON.stringify(S))){try{const c=JSON.parse(JSON.stringify(S));c.masuk.concat(c.keluar).forEach(x=>{['scan','scanKirim','scanTerima'].forEach(f=>{if(x[f]&&x[f].length>200)x[f]='sample';});x.log.forEach(l=>{if(l.scan&&l.scan.length>200)l.scan='sample';});});lsSet(KEY,JSON.stringify(c));}catch(e){}}}
+/* Surat masuk/keluar dan penghitung nomornya disimpan di Supabase (PCM.data). Browser hanya menyimpan sisanya: keuangan, inventaris, simulasi WA. */
+function save(){lsSet(KEY,JSON.stringify(Object.assign({},S,{masuk:[],keluar:[]})));PCM.data.save(S);}
 function load(){try{const r=lsGet(KEY);if(!r)return null;const o=JSON.parse(r);if(o&&o.v===1&&Array.isArray(o.masuk)){o.keu=o.keu||[];o.dana=o.dana||[];o.kasbon=o.kasbon||[];o.inv=o.inv||[];o.keu.forEach(x=>{if(x.kat==='Infak/SWO AUM')x.kat='Infak AUM';});return o;}return null;}catch(e){return null;}}
 
 /* ---------- akun (simulasi; versi lengkap memakai login server) ---------- */
@@ -1071,6 +1079,7 @@ function seed(){
 }
 
 /* ---------- logika surat ---------- */
+const rid=()=>Math.random().toString(36).slice(2,6); // akhiran acak: dua tab tidak menghasilkan id yang sama
 const nextUrut=n=>S.seq[urutKey(n)]||1;
 const seqInc=n=>{S.seq[urutKey(n)]=nextUrut(n)+1;};
 const urut3=u=>typeof u==='number'?String(u).padStart(3,'0'):String(u);
@@ -1084,7 +1093,7 @@ const findM=id=>S.masuk.find(x=>x.id===id), findK=id=>S.keluar.find(x=>x.id===id
 
 function createMasuk(o){
  const t=o.t||now();
- const x={id:'m'+(S.id++),agenda:String(S.seq.agenda++).padStart(3,'0'),no:o.no,tglSurat:o.tglSurat||t-D,t,kat:o.kat,ent:o.ent,kepada:o.kepada||'PCM Gombong',perihal:o.perihal,ring:o.ring||'',lamp:o.lamp||0,isi:o.isi||'',penutup:o.penutup||'',scan:o.scan||null,scanPages:o.scanPages||null,status:'menunggu',dispo:null,log:[]};
+ const x={id:'m'+(S.id++)+rid(),agenda:String(S.seq.agenda++).padStart(3,'0'),no:o.no,tglSurat:o.tglSurat||t-D,t,kat:o.kat,ent:o.ent,kepada:o.kepada||'PCM Gombong',perihal:o.perihal,ring:o.ring||'',lamp:o.lamp||0,isi:o.isi||'',penutup:o.penutup||'',scan:o.scan||null,scanPages:o.scanPages||null,status:'menunggu',dispo:null,log:[]};
  S.seq.urut++;
  x.log.push({t,aksi:'Diterima & discan oleh Majelis',scan:x.scan});
  x.log.push({t:t+40e3,aksi:'Dibaca AI & dikategorikan',cat:o.kat+' – '+o.ent});
@@ -1113,7 +1122,7 @@ function createKeluar(o){
  const unsur=o.mendesak?0:(+o.unsur||0);
  const no=pend?'':nomorKeluar(kode,masalah,o.tglSurat||t,null,unsur);
  if(!pend)seqInc(unsur);
- const x={id:'k'+(S.id++),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:o.ttd==='wakil'?'wakil':'ketua',di:o.di||'',pembuat:o.pembuat||(pend?'Admin':'Pak Ramli (Superadmin)'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
+ const x={id:'k'+(S.id++)+rid(),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:o.ttd==='wakil'?'wakil':'ketua',di:o.di||'',pembuat:o.pembuat||(pend?'Admin':'Pak Ramli (Superadmin)'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
  if(o.arsip){
   Object.assign(x,{no:o.no,status:'discan',sumber:'scan',kepada:o.kepada||'',penutup:o.penutup||'',scan:o.scan,scanPages:o.scanPages||null,scanKirim:o.scan});
   x.log.push({t,aksi:'Surat keluar dicatat dari scan oleh '+x.pembuat,cat:'No. '+x.no,scan:o.scan});
@@ -1319,7 +1328,7 @@ function renderNav(v){
  $('#nav').innerHTML='<div class="nav-label">Menu utama</div>'+items.map(m=>{const n=c[m.id];return '<a href="#'+m.id+'" class="'+(m.id===v?'on':'')+'" title="'+m.t+'"'+(m.id===v?' aria-current="page"':'')+'>'+ic(m.i)+'<span class="lbl">'+m.t+'</span>'+(n?'<span class="count">'+n+'</span>':'')+'</a>';}).join('');
  const u=me();
  $('#sideFoot').innerHTML='<div class="ucard"><div class="av">'+u.ini+'</div><div class="t"><b>'+esc(u.name)+'</b><span>'+esc(unitLabel(u.label))+'</span></div></div>'+
-  '<button class="side-btn" type="button" data-act="reset" title="Reset data contoh">'+ic('clock','i-s')+'<span class="lbl">Reset data contoh</span></button>'+
+  (S.masuk.length||S.keluar.length?'':'<button class="side-btn" type="button" data-act="reset" title="Isi surat contoh ke database">'+ic('clock','i-s')+'<span class="lbl">Isi data contoh</span></button>')+
   (role==='staf'?'<button class="side-btn" type="button" data-act="unitPilih" title="Ganti unit">'+ic('user','i-s')+'<span class="lbl">Ganti unit</span></button>':'')+
   '<button class="side-btn m-only" type="button" data-act="themeRow">'+themeLabel()+'</button>'+
   '<button class="side-btn" type="button" data-act="logout" title="Keluar">'+ic('logout','i-s')+'<span class="lbl">Keluar</span></button>'+
@@ -1777,8 +1786,20 @@ const ACT={
  lgRole:el=>{loginRole=el.dataset.r;loginErr='';const u=$('#lg_u')?$('#lg_u').value:'';renderLogin();if($('#lg_u'))$('#lg_u').value=u;},
  pwToggle:()=>{pwShow=!pwShow;const p=$('#lg_p');p.type=pwShow?'text':'password';const b=$('[data-act="pwToggle"]');b.innerHTML=ic(pwShow?'eyeoff':'eye');b.setAttribute('aria-label',(pwShow?'Sembunyikan':'Tampilkan')+' kata sandi');p.focus();},
  demo:el=>{const u=el.dataset.u;loginRole=USERS[u].role;if(doLogin(u,USERS[u].pw,$('#lg_rem')?$('#lg_rem').checked:true))showApp();else renderLogin();},
- logout:()=>{session=null;lsDel('simrat-session');ssDel('simrat-session');loginErr='';pwShow=false;history.replaceState(null,'','#');PCM.auth.signOut().then(()=>location.replace('./'));},
- reset:()=>{seed();MD=null;heroShown=false;closeModal();save();render();toast('Data contoh dikembalikan');},
+ logout:()=>{
+  /* simpan dulu perubahan yang tertunda; kalau gagal, tanya sebelum keluar */
+  PCM.data.flush().then(ok=>{
+   if(!ok&&!confirm('Ada perubahan yang belum tersimpan ke server. Keluar tetap dan buang perubahan itu?'))return;
+   session=null;lsDel('simrat-session');ssDel('simrat-session');loginErr='';pwShow=false;history.replaceState(null,'','#');
+   return PCM.auth.signOut().then(()=>location.replace('./'));
+  });
+ },
+ reset:()=>{
+  /* hanya mengisi surat contoh saat database masih kosong; tidak pernah menimpa surat yang sudah ada */
+  if(S.masuk.length||S.keluar.length){toast('Surat sudah ada, data contoh tidak diisi.');return;}
+  const old=S,f=seed();S=old;
+  S.masuk=f.masuk;S.keluar=f.keluar;S.seq=f.seq;S.id=f.id;S.wa=(old.wa||[]).concat(f.wa);S.unread=0;
+  MD=null;heroShown=false;closeModal();save();render();toast('Surat contoh diisi');},
  wa:()=>{const w=$('#wa');w.hidden=!w.hidden;if(!w.hidden){UI.waTab=role==='sek'?'ramli':'staf';S.unread=0;save();renderWa();updateWaBtn();}},
  waClose:()=>{$('#wa').hidden=true;$('#waBtn').focus();},
  waTab:el=>{UI.waTab=el.dataset.k;renderWa();},
@@ -2514,11 +2535,54 @@ window.addEventListener('hashchange',()=>{if(!session)return;closeModal();render
 window.addEventListener('resize',()=>{if(window.innerWidth>=700)closeDrawer();});
 
 /* ---------- start ---------- */
-S=load()||seed();save();
-session=loadSession();
-prepLogo(()=>{if(session){showApp();}else{showLogin();}});
+const bootEl=document.createElement('div');
+bootEl.id='boot';
+bootEl.innerHTML='<div class="boot-card"><p id="bootMsg">Memuat data…</p><div class="boot-row" id="bootAct" hidden><button class="btn" id="bootRetry" type="button">Coba lagi</button><button class="btn" id="bootOut" type="button">Keluar</button></div></div>';
+document.body.appendChild(bootEl);
+const syncEl=document.createElement('div');
+syncEl.id='sync';syncEl.hidden=true;syncEl.setAttribute('role','status');
+document.body.appendChild(syncEl);
+let syncHide=0;
+PCM.data.onStatus((s,m)=>{
+ clearTimeout(syncHide);
+ syncEl.classList.toggle('err',s==='gagal');
+ syncEl.hidden=false;
+ syncEl.title=m||'';
+ syncEl.textContent=s==='menyimpan'?'Menyimpan…':s==='tersimpan'?'Tersimpan':'Gagal menyimpan. Mencoba lagi…';
+ if(s==='tersimpan')syncHide=setTimeout(()=>{syncEl.hidden=true;},2500);
+});
+window.addEventListener('beforeunload',e=>{if(PCM.data.pending()){e.preventDefault();e.returnValue='';}});
+
+function bootFail(e){
+ $('#bootMsg').textContent='Data belum bisa dimuat. '+(e&&e.message?e.message:'Periksa koneksi internet.');
+ $('#bootAct').hidden=false;
+}
+function startApp(R){
+ const L=load(),hadLocal=!!L;
+ S=L||seed();
+ if(R.masuk.length||R.keluar.length||R.meta){
+  S.masuk=R.masuk;S.keluar=R.keluar;
+  if(R.meta){S.seq=R.meta.seq||S.seq;S.id=R.meta.id||S.id;}
+  if(!hadLocal){S.wa=[];S.unread=0;}   // simulasi WA dari seed tidak cocok dengan surat asli
+ }else{
+  S.masuk=[];S.keluar=[];S.seq={urut:11,agenda:1};S.id=1;S.wa=[];S.unread=0;   // database kosong: mulai bersih
+ }
+ PCM.data.bind(S);
+ lsSet(KEY,JSON.stringify(Object.assign({},S,{masuk:[],keluar:[]})));
+ session=loadSession();
+ bootEl.remove();
+ prepLogo(()=>{if(session){showApp();}else{showLogin();}});
+}
+async function boot(){
+ $('#bootMsg').textContent='Memuat data…';$('#bootAct').hidden=true;
+ try{
+  await PCM.auth.requireRole('admin','./');   // bukan admin atau belum masuk: dialihkan ke ./
+  startApp(await PCM.data.load());
+ }catch(e){bootFail(e);}
+}
+$('#bootRetry').addEventListener('click',boot);
+$('#bootOut').addEventListener('click',()=>{PCM.auth.signOut().then(()=>location.replace('./'));});
+boot();
 })();
 </script>
-
-<script>PCM.auth.requireRole('admin','./');</script>
 </body></html>

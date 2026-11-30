@@ -23,11 +23,14 @@
         '<main class="dash-main">' +
           '<h1>Halaman ' + esc(R.label) + '</h1>' +
           '<p class="lead">Selamat datang, ' + esc(nama) + '.</p>' +
-          '<section class="empty"><h2>Modul belum diisi</h2>' +
+          '<section class="empty" id="panel"><h2>Modul belum diisi</h2>' +
             '<p>Halaman ini sudah terkunci khusus untuk akun ' + esc(R.label) + '. Modul untuk bidang ini akan ditambahkan di tahap berikutnya.</p></section>' +
           '<dl class="acct"><dt>Akun</dt><dd>' + esc(p.email || '-') + '</dd><dt>Unit</dt><dd>' + esc(p.unit || '-') + '</dd></dl>' +
         '</main>' +
       '</div>';
+    /* modul peran (mis. shared/sekretaris.js) mengisi #panel dengan data bersama */
+    var panel = PCM.panels && PCM.panels[role];
+    if (panel) panel(document.getElementById('panel'), p, esc);
     document.getElementById('out').addEventListener('click', function () {
       PCM.auth.signOut().then(function () { location.replace('./'); });
     });

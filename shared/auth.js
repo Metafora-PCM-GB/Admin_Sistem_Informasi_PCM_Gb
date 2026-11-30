@@ -29,6 +29,7 @@
     o = o || {};
     var h = { apikey: C.key, 'Content-Type': 'application/json' };
     if (o.token) h.Authorization = 'Bearer ' + o.token;
+    if (o.headers) for (var k in o.headers) h[k] = o.headers[k];
     return fetch(C.url + path, {
       method: o.method || 'GET',
       headers: h,
@@ -132,7 +133,18 @@
     });
   }
 
+  /* panggilan REST bagi pengguna yang sedang masuk (dipakai shared/data.js).
+     Hasil: {ok,status,json}. Tanpa sesi yang berlaku: ditolak dengan pesan sesi habis. */
+  function api(path, o) {
+    o = o || {};
+    return token().then(function (t) {
+      if (!t) throw new Error('Sesi habis. Masuk lagi.');
+      return req(path, { method: o.method, body: o.body, headers: o.headers, token: t });
+    });
+  }
+
   PCM.auth = {
+    api: api,
     login: login,
     profile: profile,
     requireRole: requireRole,
