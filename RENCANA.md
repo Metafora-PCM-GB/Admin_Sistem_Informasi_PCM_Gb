@@ -34,6 +34,9 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 2. Baris `profil` dibuat otomatis tanpa peran. Beri peran lewat SQL, contoh: `update public.profil set role='sekretaris', nama='Nama' where id='<uuid akun>';`
 3. Matikan "Allow new users to sign up" di Supabase → Authentication → Sign In / Providers, supaya orang luar tidak bisa mendaftar sendiri.
 
+## Akun peran (dibuat 1 Desember 2026)
+Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `aum` (login pakai username saja; dibaca sebagai `<username>@pcmgombong.or.id`). Kata sandi sementara, wajib diganti sebelum dipakai sungguhan. Saat ini hanya `sekretaris` yang bisa membaca data (surat masuk dan surat keluar); lima akun lain belum punya hak apa pun.
+
 ## Batasan yang harus diingat
 - Penjaga halaman berjalan di browser. Yang benar-benar melindungi data adalah RLS di database. File halaman tetap bisa diunduh kalau situsnya publik, tetapi tanpa akun yang sah isinya tidak bisa membaca data.
 - Akun lama dengan `peran = 'staf'` (Majelis) belum punya `role`, jadi tidak bisa masuk `/admin` maupun halaman peran mana pun. Situs Vercel lama tidak diubah dan tetap bisa dipakai akun itu sampai Majelis punya halaman sendiri.
@@ -44,7 +47,8 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 - Workflow deploy GitHub Pages belum pernah dijalankan.
 
 ## Belum dikerjakan
-- Beri akun admin dan akun uji Sekretaris (lihat "Membuat akun"), lalu uji login nyata.
+- Uji login nyata ke enam akun peran, lalu ganti kata sandi sementara mereka sebelum dipakai sungguhan.
+- Beri akun admin (email) lewat SQL: `update public.profil set role='admin' where id='<uuid akun>';`.
 - Tahap 2: panel Bendahara (keuangan, setoran AUM, kas bon, dana) dan inventaris dengan RLS per peran.
 - Beri Sekretaris hak menulis surat lewat fungsi database.
 - Isi halaman peran lain. Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
