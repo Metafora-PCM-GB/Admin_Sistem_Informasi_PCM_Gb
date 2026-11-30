@@ -64,3 +64,74 @@ button.pk-item{width:100%;font:inherit;text-align:left;cursor:pointer}
   .top .menu-btn{display:inline-grid}
 }
 .side .nav{overflow-y:auto;min-height:0;flex:1}
+
+/* form dan isian umum */
+details.adv{border:1px solid var(--line);border-radius:var(--r-in);padding:10px 14px;background:var(--surface-2)}
+details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
+.field.full{grid-column:1/-1}
+.sheet-b .fgrid{gap:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500;color:var(--ink)}
+
+/* ---------- Bendahara: rincian cara bayar, diagram alur ---------- */
+.keu-rek dt.sub{padding-left:12px;color:var(--muted);font-size:12.5px}
+.keu-rek dd.sub{color:var(--muted);font-size:12.5px}
+.keu-rek dt.sub2{padding-left:26px;color:var(--muted);font-size:12px}
+.keu-rek dd.sub2{color:var(--muted);font-size:12px}
+.keu-rek h3{font-size:13px}
+.keu-kpi small{font-size:11.5px;margin-top:2px}
+.chips.scroller{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips.scroller .chip{flex:none}
+.alur-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.alur{display:block;width:100%;max-width:820px;margin:0 auto;height:auto;font-family:var(--f-sans,inherit)}
+.alur .rb{opacity:.34}
+.alur .rb.fg{fill:var(--green)}
+.alur .rb.fr{fill:var(--red)}
+.alur .rb.fn{fill:var(--muted)}
+.alur .nd.fg{fill:var(--green)}
+.alur .nd.fr{fill:var(--red)}
+.alur .nd.fn{fill:var(--muted)}
+.alur .kas{fill:var(--ink);opacity:.9}
+.alur text{fill:var(--ink);font-size:12.5px}
+.alur .tv{font-family:var(--f-mono);font-size:12px;font-weight:600}
+.alur .tv.tg{fill:var(--green)}
+.alur .tv.tr{fill:var(--red)}
+.alur .th{font-size:11px;font-weight:700;letter-spacing:.06em;fill:var(--muted)}
+.alur-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.alur-key span{display:inline-flex;align-items:center;gap:6px}
+.alur-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.alur-key i.fg{background:var(--green)}
+.alur-key i.fr{background:var(--red)}
+.alur-key i.fn{background:var(--muted)}
+
+/* ---------- unit: Majelis, ORTOM, PRM, AUM ---------- */
+.unit-body{display:flex;flex-direction:column;gap:18px;min-width:0}
+@media (max-width:699px){.unit-body{gap:14px}}
+.unit-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-card,16px);background:var(--surface)}
+.unit-bar .eb,.unit-card .eb,.unit-hd .eb{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.unit-bar select{flex:1 1 220px;min-width:0;width:auto}
+.unit-g{font-size:13px;margin:4px 0 8px;display:flex;align-items:baseline;gap:6px}
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:6px}
+.unit-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:var(--r-in,14px);background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-height:84px;transition:border-color .12s,background .12s}
+.unit-card:hover,.unit-card:focus-visible{border-color:var(--green);background:var(--surface-2)}
+.unit-card.on{border-color:var(--green);background:var(--green-soft)}
+.unit-card .eb{color:var(--green)}
+.unit-card b{font-size:15px;line-height:1.3}
+.unit-card small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.unit-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 16px;flex-wrap:wrap}
+.unit-hd h2{margin:2px 0 0;font-size:20px;line-height:1.25}
+.unit-hd .eb{color:var(--green)}
+.unit-dl{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:8px 14px;margin:0;font-size:14px}
+.unit-dl dt{color:var(--muted);font-weight:600}
+.unit-dl dd{margin:0;overflow-wrap:anywhere}
+.st-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+@media (max-width:520px){.st-row{grid-template-columns:minmax(0,1fr) auto}.st-row [data-n]{grid-column:1/2}.st-row .icon-btn{grid-row:1/3;grid-column:2}}
+.dk-th{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dk-th img,.dk-ph,.dk-pdf{width:84px;height:84px;border-radius:10px;border:1px solid var(--line);object-fit:cover;display:block;background:var(--surface-2)}
+.dk-pdf{display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--ink);text-decoration:none}
+
+.act-c{white-space:nowrap}
+.smt-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.smt-grid>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2);display:flex;flex-direction:column;gap:2px;min-width:0}
+.smt-grid span{font-size:11.5px;color:var(--muted);font-weight:600}
+.smt-grid b{font-family:var(--f-mono);font-size:14px}
+@media (max-width:699px){.smt-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

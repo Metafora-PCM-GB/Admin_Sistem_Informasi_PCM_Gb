@@ -1,6 +1,6 @@
 # Rencana dan catatan struktur
 
-Diperbarui 1 Desember 2026.
+Diperbarui 1 Desember 2026 (tahap 3: surat, Bendahara, unit, aset).
 
 ## Prinsip
 Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombong`), satu data surat. Aplikasi Sekretariat yang sudah berjalan tidak dibangun ulang. Yang ditambahkan: pilihan peran sebelum login, halaman per peran, dan pintu masuk `/admin`. Semua halaman membaca data yang sama.
@@ -15,7 +15,7 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 - `index.html`: pilih peran.
 - `sekretaris/`, `bendahara/`, `majelis/`, `prm/`, `ortom/`, `aum/`: masing-masing berisi `index.html` (login) dan `dashboard.html`.
 - `admin/index.html`: aplikasi Sistem Informasi Sekretariat (sama dengan yang berjalan di Vercel) ditambah kertas surat baru (kop, basmalah, TTD, stempel, footer). Memakai Supabase Auth bawaan aplikasi itu.
-- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `ui.js` (ikon, tema terang/gelap, logo), `picker.js` (dropdown peran di halaman awal), `login.js` (layar masuk per peran), `dashboard.js` (kerangka: sidebar, bilah atas, menu bawah HP), `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `app.css` (salinan CSS aplikasi Admin), `roles.css` (tambahan khusus halaman peran).
+- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (baca, tulis, hapus baris, panggil fungsi database, unggah dan buka berkas), `ui.js` (ikon, tema terang/gelap, logo), `kit.js` (format tanggal dan rupiah, tanggal Hijriah, dialog, form, pengecil foto), `master.js` (daftar jenis surat, kode, pokok masalah, kategori keuangan, bank, e-wallet; sama dengan aplikasi Admin), `surat.js` (menu Buat Surat dipakai ke-6 peran), `sekretaris.js` dan `sekretaris-ekstra.js`, `bendahara.js`, `unit.js` (Majelis, PRM, ORTOM, AUM), `aset.js` (menu Aset AUM), `dashboard.js` (kerangka halaman), `picker.js`, `login.js`, `roles.css` (tambahan gaya).
 - Gambar (`kop-*.webp`, `logo-*`) ada di akar repo, dipakai semua halaman.
 - `.github/workflows/deploy.yml`: deploy manual ke GitHub Pages.
 
@@ -23,8 +23,15 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 Acuan tampilan dan cara pakai (UI/UX) adalah aplikasi Admin (`admin/index.html`, hasil transfer proyek lama). Halaman peran meniru bentuknya: layar masuk dua panel (form dan panel hijau merek), sidebar hijau tua dengan menu aktif bergaris lime, bilah atas dengan judul, tombol bulan/matahari, dan kartu pengguna, kartu putih membulat, ringkasan (KPI), tab, tabel, serta menu bawah di HP. Mode terang/gelap memakai kunci `simrat-theme` yang sama dengan aplikasi Admin.
 - `shared/app.css` adalah salinan apa adanya dari blok `<style>` di `admin/index.html` (baris 12 sampai 731). Jangan diubah. Kalau tampilan aplikasi Admin berubah, salin ulang blok itu. Tambahan khusus halaman peran ditulis di `shared/roles.css`.
 - Ikon di `shared/ui.js` disalin dari objek `I` di aplikasi Admin.
-- Tiap peran punya modul panel: `PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }`. Peran tanpa modul otomatis memakai kartu "Modul belum diisi" dengan satu menu Dashboard.
-- Menu Sekretaris: Dashboard, Surat Masuk, Surat Keluar (cari dan saring, hanya baca). Menu Bendahara: satu halaman dengan PIN, filter bulan dan tahun, ringkasan, rekap per kategori, tab Buku kas, Kas bon, Permohonan dana.
+- Tiap peran punya modul panel: `PCM.panels[peran] = { nav: [...], view: function (id, el, ctx), keluar: function () }`. Item menu bertanda `bar: true` tampil di menu bawah HP (maksimal 5 ikon, tanpa tombol Keluar); item lain hanya ada di menu garis tiga. `keluar` (opsional) dipanggil sebelum Keluar. Peran tanpa modul memakai kartu "Modul belum diisi".
+- Menu garis tiga (HP) memuat semua menu, tombol Mode gelap, dan Keluar. Di desktop semua menu ada di sidebar. Menu bawah HP:
+  - Sekretaris: Beranda, Surat (buat surat), Masuk, Keluar, Rapat. Notulensi dan Arsip hanya di menu garis tiga.
+  - Bendahara: Beranda, Masuk (pemasukan), Keluar (pengeluaran), Riwayat (nota dan riwayat), Surat.
+  - Majelis, PRM, ORTOM: Beranda, Surat, Agenda, Terdekat, Dokumen. Sejarah, Profil, Struktur, Kegiatan Terlaksana ada di menu garis tiga.
+  - AUM: Beranda, Surat, Aset, Agenda, Dokumen. Menu Aset juga ada di sidebar desktop.
+- Sekretaris: Dashboard, Buat Surat, Surat Masuk, Surat Keluar (cari dan saring), Jadwal Rapat (tambah, ubah, selesai, batal, hapus), Notulensi Rapat, Arsip Dokumen (tautan atau unggah berkas). Dashboard menampilkan rapat terdekat.
+- Bendahara: Dashboard (ringkasan periode dengan pilihan bulan dan tahun, pengeluaran hari ini, minggu ini, bulan ini, tahun ini, pemasukan per AUM, tunai dan transfer per bank atau e-wallet, diagram alur kas hijau untuk pemasukan dan merah untuk pengeluaran), Pemasukan dan Pengeluaran (catat transaksi, saringan tunai atau transfer lalu bank atau e-wallet lalu nama, selisih periode), Nota dan Riwayat (buku kas, nota, kas bon, permohonan dana; transaksi hanya bisa dibatalkan), Buat Surat. Kunci PIN tidak lagi habis dalam 15 menit: sesi PIN Bendahara berlaku 7 hari, tetap terbuka saat halaman dimuat ulang, dan berakhir saat tombol Kunci atau Keluar ditekan. Super Admin tetap 15 menit.
+- Majelis, PRM, ORTOM, AUM (modul `unit.js`): Dashboard berisi kartu unit (Majelis dan Lembaga, 15 PRM dengan nama ketua, 7 ORTOM, 26 AUM per kelompok), pilih satu unit lalu menu bekerja untuk unit itu: Buat Surat (pengirim terisi nama unit), Sejarah, Profil, Struktur, Agenda Kegiatan, Info Kegiatan Terdekat (semua unit sejenis), Kegiatan Terlaksana, Dokumentasi (foto atau PDF dan tautan). AUM punya menu Aset: ringkasan nilai, barang, tanah, kendaraan, SDM (karyawan, dosen, teknisi IT, tenaga tambahan), dan khusus perguruan tinggi (centang di Profil) fakultas, program studi, mahasiswa semester 1 sampai 8, alumni.
 
 ## Database (proyek lama yang dipakai terus)
 - Supabase proyek `sekretariat-pcm-gombong` (ref `omxtiryjertxhigvmqvx`, ap-southeast-1), sudah dipindah ke organisasi "Metafora-PCM-GB's Org" (akun `metaforapcmgb@gmail.com`).
@@ -34,6 +41,12 @@ Acuan tampilan dan cara pakai (UI/UX) adalah aplikasi Admin (`admin/index.html`,
   - Akun lama dengan `peran = 'sek'` otomatis diberi `role = 'admin'`.
   - Fungsi `private.role_saya()` dan dua kebijakan baca: akun dengan `role = 'sekretaris'` boleh membaca `surat_masuk` dan `surat_keluar`. Peran lain belum diberi hak apa pun.
 - Tahap 2 (migrasi `bendahara_role_baca_keuangan`): fungsi `buka_bendahara` kini menerima juga akun `role = 'bendahara'` (penjaga peran saja yang berubah, isinya sama), dan ada kebijakan baca `keuangan: baca bendahara` yang hanya meloloskan role bendahara saat sesi PIN aktif. Tidak ada hak tulis. Sekretaris dan role lain tetap tidak bisa membaca keuangan.
+- Tahap 3 (migrasi `modul_peran_tabel`, `modul_peran_seed_unit`, `modul_peran_fungsi`, `modul_peran_perbaiki_kas`, hanya menambah):
+  - Tabel baru: `unit` (majelis, prm, ortom, aum; sudah berisi 14 majelis dan lembaga, 15 PRM dengan ketua, 7 ORTOM, 26 AUM), `kegiatan`, `dokumentasi`, `aset`, `aum_prodi`, `aum_data`, `rapat`, `notulensi`, `arsip_dokumen`. RLS: tabel unit hanya terbaca dan terubah oleh peran yang sama atau admin, anak-tabelnya lewat `private.unit_boleh()`, rapat, notulensi, dan arsip hanya untuk peran sekretaris atau admin.
+  - Bucket privat `berkas` (maks 8 MB; jpeg, png, webp, pdf): folder = nama peran, tiap peran hanya membaca, mengunggah, dan menghapus di foldernya; admin bisa membaca semua.
+  - Fungsi `buat_surat_peran(p)` dan `surat_peran_saya()`: ke-6 peran membuat surat keluar berstatus menunggu ACC tanpa nomor (nomor terbit saat Superadmin menyetujui di aplikasi Admin, sama dengan alur Sekretariat). Surat disimpan di tabel `surat_keluar` yang sama.
+  - Fungsi `catat_kas(p)` dan `batalkan_kas(p_id, p_alasan)` untuk peran bendahara dengan sesi PIN aktif; kas baru punya kolom opsional `metode` (tunai atau transfer), `via` (Bank atau E-Wallet), `kanal` (nama bank atau e-wallet). `buka_bendahara` untuk peran bendahara membuat sesi 7 hari.
+  - Kebijakan storage bucket `scan` untuk nota: peran bendahara boleh membaca dan mengunggah berkas yang namanya diawali `u` (nama transaksi kas).
 - Akun hanya dengan `role` (tanpa `peran` lama) tidak bisa memakai fungsi lama: semua RPC menolaknya. Akun baru dari pendaftaran mandiri tidak punya peran sama sekali dan tidak bisa membaca apa pun.
 - Hanya kunci publik (publishable) yang ada di repo. Jangan pernah memasukkan kunci `service_role` ke repo atau halaman.
 
@@ -48,9 +61,9 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 ## Batasan yang harus diingat
 - Penjaga halaman berjalan di browser. Yang benar-benar melindungi data adalah RLS di database. File halaman tetap bisa diunduh kalau situsnya publik, tetapi tanpa akun yang sah isinya tidak bisa membaca data.
 - Akun lama dengan `peran = 'staf'` (Majelis) belum punya `role`, jadi tidak bisa masuk `/admin` maupun halaman peran mana pun. Situs Vercel lama tidak diubah dan tetap bisa dipakai akun itu sampai Majelis punya halaman sendiri.
-- Halaman peran masih hanya baca. Sekretaris belum bisa membuat atau mengubah surat dari halamannya: penulisan harus lewat fungsi database (`ambil_nomor` dan seterusnya) supaya nomor tidak bentrok.
-- Halaman Bendahara hanya menampilkan: saldo awal dan akhir, pemasukan dan pengeluaran per periode (bulan atau setahun), rekap per kategori, kas bon (peminjam, terpakai, sisa), permohonan dana, dan buku kas. Belum ada Setoran AUM, Nota, ekspor Excel/PDF, dan penulisan data. Datanya terbuka setelah PIN Bendahara yang sama dengan aplikasi Sekretariat dimasukkan, dan terkunci lagi setelah 15 menit. Bila sesi PIN dicabut dari tempat lain, server hanya mengembalikan daftar kosong tanpa pesan galat, jadi halaman mengandalkan hitung mundur 15 menitnya sendiri.
-- Halaman Majelis, PRM, ORTOM, dan AUM masih kerangka: login dan kerangka dashboard sudah sama dengan aplikasi Admin, isinya kartu "Modul belum diisi".
+- Surat dari halaman peran tidak langsung bernomor: statusnya menunggu ACC Superadmin dan nomor terbit di aplikasi Admin. Ketentuan isi surat per peran masih memakai jenis, kode, dan pokok masalah dari aplikasi Admin sampai ketentuan rinci diterima.
+- Halaman Bendahara mencatat lewat fungsi database, bukan langsung ke tabel. Transaksi tidak bisa diubah, hanya dibatalkan (alasan wajib) dan dicatat ulang. Kas bon dan permohonan dana masih hanya dibaca. Transaksi lama tanpa data tunai atau transfer ditampilkan sebagai "cara bayar belum dicatat".
+- Akun peran Majelis, PRM, ORTOM, dan AUM masing-masing satu akun koordinator yang memegang semua unit sejenis; belum ada akun per unit. Siapa yang mengisi data unit mana belum dibedakan.
 - Tes otomatis memakai tiruan Supabase karena sandbox tidak bisa menjangkau CDN supabase-js. Login nyata ke Supabase belum diuji sampai akun asli dibuat.
 - GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages. Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama sampai dideploy ulang dari repo ini.
 - Workflow deploy GitHub Pages belum pernah dijalankan.
@@ -58,9 +71,10 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 ## Belum dikerjakan
 - Uji login nyata ke enam akun peran, lalu ganti kata sandi sementara mereka sebelum dipakai sungguhan.
 - Beri akun admin (email) lewat SQL: `update public.profil set role='admin' where id='<uuid akun>';`.
-- Panel Bendahara: setoran AUM per bulan (butuh daftar AUM), inventaris dan aset, laporan. Menulis (catat kas, kas bon, dana) menunggu hak tulis lewat fungsi database.
-- Beri Sekretaris hak menulis surat lewat fungsi database.
-- Isi halaman peran lain. Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
+- Panel Bendahara: kas bon dan permohonan dana belum bisa diajukan atau disetujui dari halaman peran, inventaris dan laporan cetak belum ada.
+- Ketentuan membuat surat yang rinci (menyusul dari pengurus): isi baku per jenis, siapa menandatangani, alur persetujuan per peran.
+- Aturan penyimpanan nota: kebijakan storage `scan` untuk Bendahara masih mensyaratkan sesi PIN aktif (`bendahara_aktif()` membaca header `x-bendahara`). Belum teruji apakah Storage Supabase meneruskan header itu. Bila unggah atau lihat nota gagal di dunia nyata, kebijakan itu perlu dilonggarkan menjadi cukup peran bendahara (data keuangan di tabel `keuangan` tetap terkunci PIN).
+- Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
 - Proyek Supabase `pcm-gombong` (ref `pabuyxjeyyudmwokzxai`) adalah percobaan yang ditinggalkan dan kosong. Hapus lewat dashboard Supabase.
 
 ## Catatan

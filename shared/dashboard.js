@@ -106,7 +106,11 @@
       if (t.closest('[data-act="menu"]')) { drawer(!side.classList.contains('open')); return; }
       if (t.id === 'scrim') { drawer(false); return; }
       if (t.closest('#nav a')) { drawer(false); return; }
-      if (t.closest('[data-act="logout"]')) PCM.auth.signOut().then(function () { location.replace('../'); });
+      if (t.closest('[data-act="logout"]')) {
+        /* panel boleh menutup sesinya dulu (mis. PIN Bendahara) sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
+        var dulu = mod.keluar ? Promise.resolve().then(function () { return mod.keluar(); }).then(null, function () {}) : Promise.resolve();
+        dulu.then(function () { return PCM.auth.signOut(); }).then(function () { location.replace('../'); });
+      }
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && side.classList.contains('open')) { drawer(false); menuBtn.focus(); }

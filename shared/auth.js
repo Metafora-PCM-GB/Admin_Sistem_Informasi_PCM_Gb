@@ -33,7 +33,7 @@
     return fetch(C.url + path, {
       method: o.method || 'GET',
       headers: h,
-      body: o.body ? JSON.stringify(o.body) : undefined
+      body: o.raw ? o.body : (o.body ? JSON.stringify(o.body) : undefined)
     }).then(function (r) {
       return r.text().then(function (t) {
         var j = null;
@@ -143,7 +143,7 @@
     o = o || {};
     return token().then(function (t) {
       if (!t) throw new Error('Sesi habis. Masuk lagi.');
-      return req(path, { method: o.method, body: o.body, headers: o.headers, token: t });
+      return req(path, { method: o.method, body: o.body, headers: o.headers, token: t, raw: o.raw });
     });
   }
 

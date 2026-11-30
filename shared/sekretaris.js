@@ -31,22 +31,32 @@
     if (cache && !force) return cache;
     cache = Promise.all([
       PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status', 1000),
-      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak', 1000)
+      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak', 1000),
+      PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat&status=eq.terjadwal&order=tanggal.asc&limit=5').then(null, function () { return []; })
     ]).then(function (x) {
-      return { masuk: x[0].sort(baru), keluar: x[1].sort(baru) };
+      return { masuk: x[0].sort(baru), keluar: x[1].sort(baru), rapat: x[2] };
     });
     cache.then(null, function () { cache = null; });
     return cache;
   }
 
   PCM.panels.sekretaris = {
+    /* menu bawah di HP: 5 pertama; Notulensi dan Arsip hanya di menu garis 3 */
     nav: [
-      { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home' },
-      { id: 'masuk', t: 'Surat Masuk', s: 'Masuk', i: 'inbox' },
-      { id: 'keluar', t: 'Surat Keluar', s: 'Keluar', i: 'send' }
+      { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
+      { id: 'surat', t: 'Buat Surat', s: 'Buat', i: 'doc', bar: true },
+      { id: 'masuk', t: 'Surat Masuk', s: 'Masuk', i: 'inbox', bar: true },
+      { id: 'keluar', t: 'Surat Keluar', s: 'Keluar', i: 'send', bar: true },
+      { id: 'rapat', t: 'Jadwal Rapat', s: 'Rapat', i: 'cal', bar: true },
+      { id: 'notulensi', t: 'Notulensi Rapat', s: 'Notulensi', i: 'pen' },
+      { id: 'arsip', t: 'Arsip Dokumen', s: 'Arsip', i: 'archive' }
     ],
     view: function (id, el, ctx) {
       var esc = ctx.esc, ic = ctx.ic;
+      if (id === 'surat') { PCM.surat.view(el, ctx, { asal: 'Sekretaris PCM' }); return; }
+      if (id === 'rapat') { PCM.sek.rapat(el, ctx); return; }
+      if (id === 'notulensi') { PCM.sek.notulensi(el, ctx); return; }
+      if (id === 'arsip') { PCM.sek.arsip(el, ctx); return; }
       var UI = { mQ: '', mKat: 'Semua', kQ: '', kF: 'Semua' };
 
       function pill(map, cls, s) { return '<span class="pill ' + (cls[s] || 'p-wait') + '">' + esc(map[s] || s || '-') + '</span>'; }
@@ -61,6 +71,15 @@
             '<button class="btn" type="button" id="muatUlang">Coba lagi</button></div>';
           document.getElementById('muatUlang').addEventListener('click', function () { muat(true); load(); });
         });
+      }
+
+      function rapatTerdekat(rs) {
+        if (!rs.length) return '<div class="empty">Belum ada rapat terjadwal.</div>';
+        return rs.map(function (r) {
+          var d = PCM.kit.hari(r.tanggal), b = d === 0 ? ['Hari ini', 'p-urg'] : d === 1 ? ['Besok', 'p-wait'] : d > 0 ? ['H-' + d, 'p-proc'] : ['Terlewat', 'p-late'];
+          return '<div class="task"><div class="tx"><b>' + esc(r.judul) + '</b><small>' + esc(PCM.kit.tglPanjang(r.tanggal)) + (r.jam ? ' · ' + esc(r.jam.slice(0, 5)) + ' WIB' : '') + (r.tempat ? ' · ' + esc(r.tempat) : '') + '</small></div>' +
+            '<span class="pill ' + b[1] + '">' + b[0] + '</span></div>';
+        }).join('');
       }
 
       /* ---------- dashboard ---------- */
@@ -102,7 +121,8 @@
             '<div class="card"><div class="card-h"><h2>Surat masuk terbaru</h2><a class="btn ghost sm" href="#masuk">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + terbaruM + '</div></div>' +
             '<div class="card"><div class="card-h"><h2>Surat keluar terbaru</h2><a class="btn ghost sm" href="#keluar">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + terbaruK + '</div></div>' +
           '</div>' +
-          '<p class="hint">Data ini sama dengan yang dikelola Admin. Untuk sementara halaman ini hanya menampilkan.</p>';
+          '<div class="card"><div class="card-h"><h2>Jadwal rapat terdekat</h2><a class="btn ghost sm" href="#rapat">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + rapatTerdekat(D.rapat || []) + '</div></div>' +
+          '<p class="hint">Surat masuk dan surat keluar sama dengan yang dikelola Admin. Surat baru dari halaman ini menunggu ACC Superadmin.</p>';
       }
 
       /* ---------- surat masuk ---------- */
