@@ -15,9 +15,16 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 - `index.html`: pilih peran.
 - `sekretaris/`, `bendahara/`, `majelis/`, `prm/`, `ortom/`, `aum/`: masing-masing berisi `index.html` (login) dan `dashboard.html`.
 - `admin/index.html`: aplikasi Sistem Informasi Sekretariat (sama dengan yang berjalan di Vercel) ditambah kertas surat baru (kop, basmalah, TTD, stempel, footer). Memakai Supabase Auth bawaan aplikasi itu.
-- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `login.js`, `dashboard.js`, `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `style.css`.
+- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `ui.js` (ikon, tema terang/gelap, logo), `login.js` (layar masuk), `dashboard.js` (kerangka: sidebar, bilah atas, menu bawah HP), `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `app.css` (salinan CSS aplikasi Admin), `roles.css` (tambahan khusus halaman peran).
 - Gambar (`kop-*.webp`, `logo-*`) ada di akar repo, dipakai semua halaman.
 - `.github/workflows/deploy.yml`: deploy manual ke GitHub Pages.
+
+## Tampilan
+Acuan tampilan dan cara pakai (UI/UX) adalah aplikasi Admin (`admin/index.html`, hasil transfer proyek lama). Halaman peran meniru bentuknya: layar masuk dua panel (form dan panel hijau merek), sidebar hijau tua dengan menu aktif bergaris lime, bilah atas dengan judul, tombol bulan/matahari, dan kartu pengguna, kartu putih membulat, ringkasan (KPI), tab, tabel, serta menu bawah di HP. Mode terang/gelap memakai kunci `simrat-theme` yang sama dengan aplikasi Admin.
+- `shared/app.css` adalah salinan apa adanya dari blok `<style>` di `admin/index.html` (baris 12 sampai 731). Jangan diubah. Kalau tampilan aplikasi Admin berubah, salin ulang blok itu. Tambahan khusus halaman peran ditulis di `shared/roles.css`.
+- Ikon di `shared/ui.js` disalin dari objek `I` di aplikasi Admin.
+- Tiap peran punya modul panel: `PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }`. Peran tanpa modul otomatis memakai kartu "Modul belum diisi" dengan satu menu Dashboard.
+- Menu Sekretaris: Dashboard, Surat Masuk, Surat Keluar (cari dan saring, hanya baca). Menu Bendahara: satu halaman dengan PIN, filter bulan dan tahun, ringkasan, rekap per kategori, tab Buku kas, Kas bon, Permohonan dana.
 
 ## Database (proyek lama yang dipakai terus)
 - Supabase proyek `sekretariat-pcm-gombong` (ref `omxtiryjertxhigvmqvx`, ap-southeast-1), sudah dipindah ke organisasi "Metafora-PCM-GB's Org" (akun `metaforapcmgb@gmail.com`).
@@ -42,8 +49,8 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 - Penjaga halaman berjalan di browser. Yang benar-benar melindungi data adalah RLS di database. File halaman tetap bisa diunduh kalau situsnya publik, tetapi tanpa akun yang sah isinya tidak bisa membaca data.
 - Akun lama dengan `peran = 'staf'` (Majelis) belum punya `role`, jadi tidak bisa masuk `/admin` maupun halaman peran mana pun. Situs Vercel lama tidak diubah dan tetap bisa dipakai akun itu sampai Majelis punya halaman sendiri.
 - Halaman peran masih hanya baca. Sekretaris belum bisa membuat atau mengubah surat dari halamannya: penulisan harus lewat fungsi database (`ambil_nomor` dan seterusnya) supaya nomor tidak bentrok.
-- Halaman Bendahara hanya menampilkan: saldo kas, pemasukan dan pengeluaran bulan ini, kas bon berjalan, pengajuan dana menunggu, dan transaksi terbaru. Datanya terbuka setelah PIN Bendahara yang sama dengan aplikasi Sekretariat dimasukkan, dan terkunci lagi setelah 15 menit. Bila sesi PIN dicabut dari tempat lain, server hanya mengembalikan daftar kosong tanpa pesan galat, jadi halaman mengandalkan hitung mundur 15 menitnya sendiri.
-- Halaman Majelis, PRM, ORTOM, dan AUM masih kerangka (login dan dashboard kosong).
+- Halaman Bendahara hanya menampilkan: saldo awal dan akhir, pemasukan dan pengeluaran per periode (bulan atau setahun), rekap per kategori, kas bon (peminjam, terpakai, sisa), permohonan dana, dan buku kas. Belum ada Setoran AUM, Nota, ekspor Excel/PDF, dan penulisan data. Datanya terbuka setelah PIN Bendahara yang sama dengan aplikasi Sekretariat dimasukkan, dan terkunci lagi setelah 15 menit. Bila sesi PIN dicabut dari tempat lain, server hanya mengembalikan daftar kosong tanpa pesan galat, jadi halaman mengandalkan hitung mundur 15 menitnya sendiri.
+- Halaman Majelis, PRM, ORTOM, dan AUM masih kerangka: login dan kerangka dashboard sudah sama dengan aplikasi Admin, isinya kartu "Modul belum diisi".
 - Tes otomatis memakai tiruan Supabase karena sandbox tidak bisa menjangkau CDN supabase-js. Login nyata ke Supabase belum diuji sampai akun asli dibuat.
 - GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages. Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama sampai dideploy ulang dari repo ini.
 - Workflow deploy GitHub Pages belum pernah dijalankan.
