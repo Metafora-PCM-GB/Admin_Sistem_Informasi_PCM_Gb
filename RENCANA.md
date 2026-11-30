@@ -6,16 +6,16 @@ Diperbarui 1 Desember 2026.
 Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombong`), satu data surat. Aplikasi Sekretariat yang sudah berjalan tidak dibangun ulang. Yang ditambahkan: pilihan peran sebelum login, halaman per peran, dan pintu masuk `/admin`. Semua halaman membaca data yang sama.
 
 ## Alur masuk
-1. Halaman awal (`index.html`): pengguna memilih peran: Sekretaris, Bendahara, Majelis, PRM, ORTOM, atau AUM.
-2. Halaman login peran (`<peran>/index.html`): pengguna mengisi username atau email dan kata sandi. Username tanpa "@" dibaca sebagai `username@pcmgombong.or.id`.
-3. Dashboard peran (`<peran>/dashboard.html`): hanya terbuka untuk akun dengan peran yang sama. Selain itu dilempar kembali ke halaman login.
+1. Halaman awal (`index.html`): satu dropdown "Pilih peran". Setelah dibuka tampil enam bar: Sekretaris, Bendahara, Majelis, PRM, ORTOM, AUM. Memilih satu bar memunculkan form login di halaman yang sama (username atau email dan kata sandi; username tanpa "@" dibaca sebagai `username@pcmgombong.or.id`). Peran yang berhasil login diingat di perangkat (kunci `pcm-role`). Kalau sesi login masih aktif, halaman awal langsung masuk ke dashboard peran akun itu.
+2. Halaman login per peran (`<peran>/index.html`) tetap ada sebagai tautan langsung, isinya form yang sama.
+3. Dashboard peran (`<peran>/dashboard.html`): hanya terbuka untuk akun dengan peran yang sama. Akun lain dikembalikan ke halaman awal, lalu diteruskan ke dashboard perannya sendiri. Tombol Keluar juga kembali ke halaman awal.
 4. Admin tidak memilih peran. Tautan "Masuk sebagai Admin" di halaman awal membuka `admin/`, yaitu aplikasi Sistem Informasi Sekretariat lengkap dengan layar login sendiri (email dan kata sandi). Aplikasi ini hanya terbuka untuk akun dengan `role = 'admin'`.
 
 ## Struktur folder
 - `index.html`: pilih peran.
 - `sekretaris/`, `bendahara/`, `majelis/`, `prm/`, `ortom/`, `aum/`: masing-masing berisi `index.html` (login) dan `dashboard.html`.
 - `admin/index.html`: aplikasi Sistem Informasi Sekretariat (sama dengan yang berjalan di Vercel) ditambah kertas surat baru (kop, basmalah, TTD, stempel, footer). Memakai Supabase Auth bawaan aplikasi itu.
-- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `ui.js` (ikon, tema terang/gelap, logo), `login.js` (layar masuk), `dashboard.js` (kerangka: sidebar, bilah atas, menu bawah HP), `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `app.css` (salinan CSS aplikasi Admin), `roles.css` (tambahan khusus halaman peran).
+- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `ui.js` (ikon, tema terang/gelap, logo), `picker.js` (dropdown peran di halaman awal), `login.js` (layar masuk per peran), `dashboard.js` (kerangka: sidebar, bilah atas, menu bawah HP), `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `app.css` (salinan CSS aplikasi Admin), `roles.css` (tambahan khusus halaman peran).
 - Gambar (`kop-*.webp`, `logo-*`) ada di akar repo, dipakai semua halaman.
 - `.github/workflows/deploy.yml`: deploy manual ke GitHub Pages.
 

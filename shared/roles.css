@@ -38,3 +38,22 @@ table.tbl.lst td.num,table.tbl.lst th.num{width:1%}
 .card-h .lock-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cd{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .tbl th.num{text-align:right}
+
+/* dropdown peran di halaman awal */
+button.pk-item{width:100%;font:inherit;text-align:left;cursor:pointer}
+.pk-item[aria-selected="true"]{border-color:var(--green);background:var(--green-soft)}
+.dd{position:relative}
+.dd-btn{width:100%;display:flex;align-items:center;gap:14px;padding:12px 15px;border:1px solid var(--line-2);border-radius:var(--r-in);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:68px}
+.dd-btn:hover,.dd.open .dd-btn{border-color:var(--green)}
+.dd-btn .ph{color:var(--muted)}
+.pk-ic.dim{background:var(--surface-2);color:var(--muted)}
+.dd-chev{margin-left:auto;color:var(--muted);flex:none;display:grid;place-items:center;transition:transform .15s}
+.dd.open .dd-chev{transform:rotate(180deg)}
+.dd-list{margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:8px;display:flex;flex-direction:column;gap:8px}
+.dd-list[hidden]{display:none}
+.pk-form{display:flex;flex-direction:column;gap:18px}
+.pk-form[hidden]{display:none}
+.pk-mount{display:flex;flex-direction:column;gap:18px}
+.dd-list .pk-item{padding:9px 12px}
+.dd-list .pk-ic{width:36px;height:36px;border-radius:10px}
+.dd-list .pk-ic svg.i{width:19px;height:19px}

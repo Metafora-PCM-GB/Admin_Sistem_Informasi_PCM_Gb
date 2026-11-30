@@ -43,6 +43,7 @@
   I.flag='<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>';
   I.building='<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>';
   I.house='<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>';
+  I.chev='<path d="M6 9l6 6 6-6"/>';
   I.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
 
   function ic(n, cls) {

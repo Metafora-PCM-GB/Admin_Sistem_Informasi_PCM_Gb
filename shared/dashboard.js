@@ -20,7 +20,7 @@
       '</div>';
   }
 
-  PCM.auth.requireRole(role, './').then(function (p) {
+  PCM.auth.requireRole(role, '../').then(function (p) {
     var mod = (PCM.panels && PCM.panels[role]) || {};
     var nav = mod.nav || NAV_DEFAULT;
     var nama = p.nama || p.email || 'pengguna';
@@ -86,7 +86,7 @@
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-act="logout"]');
       if (!b) return;
-      PCM.auth.signOut().then(function () { location.replace('./'); });
+      PCM.auth.signOut().then(function () { location.replace('../'); });
     });
     window.addEventListener('hashchange', show);
 
