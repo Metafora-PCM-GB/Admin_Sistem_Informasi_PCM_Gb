@@ -57,3 +57,10 @@ button.pk-item{width:100%;font:inherit;text-align:left;cursor:pointer}
 .dd-list .pk-item{padding:9px 12px}
 .dd-list .pk-ic{width:36px;height:36px;border-radius:10px}
 .dd-list .pk-ic svg.i{width:19px;height:19px}
+
+/* tombol garis 3 (menu samping) hanya di HP */
+.top .menu-btn{display:none}
+@media (max-width:699px){
+  .top .menu-btn{display:inline-grid}
+}
+.side .nav{overflow-y:auto;min-height:0;flex:1}

@@ -1,6 +1,8 @@
 /* Kerangka dashboard satu peran, bentuknya sama dengan aplikasi Admin: sidebar hijau, bilah atas, area isi, menu bawah di HP.
    Hanya tampil untuk akun dengan peran yang sama; selain itu kembali ke halaman login.
-   Isi tiap peran ada di modul panel (shared/<peran>.js): PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }. */
+   Isi tiap peran ada di modul panel (shared/<peran>.js): PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }.
+   Menu bawah di HP maksimal 5 ikon: item nav yang diberi bar:true, atau 5 item pertama bila tidak ada yang diberi tanda.
+   Sisanya, mode gelap, dan Keluar ada di menu samping yang dibuka tombol garis 3 di bilah atas (HP). */
 (function () {
   'use strict';
   var PCM = window.PCM, U = PCM.ui, ic = U.ic, esc = U.esc, role = document.body.dataset.role;
@@ -23,6 +25,9 @@
   PCM.auth.requireRole(role, '../').then(function (p) {
     var mod = (PCM.panels && PCM.panels[role]) || {};
     var nav = mod.nav || NAV_DEFAULT;
+    var bar = nav.filter(function (m) { return m.bar; });
+    if (!bar.length) bar = nav.slice(0, 5);
+    bar = bar.slice(0, 5);
     var nama = p.nama || p.email || 'pengguna';
     var ini = U.initial(p.nama || p.email);
 
@@ -40,14 +45,16 @@
         '</aside>' +
         '<div class="main">' +
           '<header class="top">' +
+            '<button class="icon-btn menu-btn" type="button" data-act="menu" id="menuBtn" aria-label="Buka menu" aria-controls="side" aria-expanded="false">' + ic('menu') + '</button>' +
             '<div class="top-mark"><img data-emblem="auto" alt="Logo Muhammadiyah"></div>' +
             '<div class="top-ttl"><h1 id="pageTitle">' + esc(nav[0].t) + '</h1></div>' +
-            '<button class="icon-btn" type="button" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
+            '<button class="icon-btn" type="button" id="themeBtn" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
             '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(R.label) + '</span></div></div>' +
           '</header>' +
           '<main class="view" id="view"></main>' +
         '</div>' +
-        '<nav class="bnav" id="bnav" aria-label="Navigasi bawah" style="grid-template-columns:repeat(' + (nav.length + 1) + ',minmax(0,1fr))"></nav>' +
+        '<nav class="bnav" id="bnav" aria-label="Navigasi bawah" style="grid-template-columns:repeat(' + bar.length + ',minmax(0,1fr))"></nav>' +
+        '<div class="scrim" id="scrim" hidden></div>' +
       '</div>';
 
     var navEl = document.getElementById('nav'), bnav = document.getElementById('bnav');
@@ -65,15 +72,25 @@
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '" title="' + esc(m.t) + '"' + (on ? ' aria-current="page"' : '') + '>' +
           ic(m.i) + '<span class="lbl">' + esc(m.t) + '</span></a>';
       }).join('');
-      bnav.innerHTML = nav.map(function (m) {
+      bnav.innerHTML = bar.map(function (m) {
         var on = m.id === cur.id;
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' +
           ic(m.i) + '<span class="lbl">' + esc(m.s || m.t) + '</span></a>';
-      }).join('') + '<button type="button" data-act="logout" aria-label="Keluar">' + ic('logout') + '<span class="lbl">Keluar</span></button>';
+      }).join('');
+    }
+
+    var side = document.getElementById('side'), scrim = document.getElementById('scrim'), menuBtn = document.getElementById('menuBtn');
+    function drawer(on) {
+      side.classList.toggle('open', on);
+      scrim.hidden = !on;
+      menuBtn.setAttribute('aria-expanded', String(on));
+      menuBtn.setAttribute('aria-label', on ? 'Tutup menu' : 'Buka menu');
+      menuBtn.innerHTML = ic(on ? 'x' : 'menu');
     }
 
     function show() {
       var cur = current();
+      drawer(false);
       paintNav(cur);
       title.textContent = cur.t;
       document.title = cur.t + ' · ' + R.label + ' · PCM Gombong';
@@ -84,10 +101,17 @@
     }
 
     document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-act="logout"]');
-      if (!b) return;
-      PCM.auth.signOut().then(function () { location.replace('../'); });
+      var t = e.target.closest ? e.target : null;
+      if (!t) return;
+      if (t.closest('[data-act="menu"]')) { drawer(!side.classList.contains('open')); return; }
+      if (t.id === 'scrim') { drawer(false); return; }
+      if (t.closest('#nav a')) { drawer(false); return; }
+      if (t.closest('[data-act="logout"]')) PCM.auth.signOut().then(function () { location.replace('../'); });
     });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && side.classList.contains('open')) { drawer(false); menuBtn.focus(); }
+    });
+    window.addEventListener('resize', function () { if (window.innerWidth >= 700) drawer(false); });
     window.addEventListener('hashchange', show);
 
     U.applyTheme(U.lsGet('simrat-theme'));
