@@ -412,7 +412,7 @@
             return p.then(function () {
               return k.kecil(f, 1600, 0.85).then(function (b) {
                 var path = id + '/' + k.uid(16) + '.' + k.ext(b);
-                return PCM.data.upload('scan', path, b).then(function () { out.push('sb:' + path); });
+                return PCM.data.upload('scan', path, b, hdr()).then(function () { out.push('sb:' + path); });
               });
             });
           }, Promise.resolve()).then(function () { return out; }, function (e) {
@@ -499,7 +499,7 @@
     if (!xs.length) { box.innerHTML = '<p class="hint" style="margin:0">Belum ada nota di periode ini. Lampirkan foto nota saat mencatat transaksi.</p>'; return; }
     var paths = []; xs.forEach(function (r) { notaItems(r).slice(0, 4).forEach(function (n) { paths.push(n.path); }); });
     box.innerHTML = '<div class="empty">Memuat nota…</div>';
-    PCM.data.signed('scan', paths.slice(0, 120)).then(function (u) {
+    PCM.data.signed('scan', paths.slice(0, 120), hdr()).then(function (u) {
       if (!box.isConnected) return;
       box.innerHTML = '<div class="nota-grid">' + xs.map(function (r) {
         return notaItems(r).slice(0, 4).map(function (n) {

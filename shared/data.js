@@ -68,9 +68,11 @@
 
   /* ---------- penyimpanan berkas ---------- */
   function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
-  function upload(bucket, path, blob) {
+  /* extra (opsional): header tambahan, mis. {'x-bendahara': token} untuk bucket yang aturannya mensyaratkan PIN Bendahara */
+  function plus(base, extra) { if (extra) for (var k in extra) base[k] = extra[k]; return base; }
+  function upload(bucket, path, blob, extra) {
     return A.api('/storage/v1/object/' + bucket + '/' + encPath(path), {
-      method: 'POST', raw: true, body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }
+      method: 'POST', raw: true, body: blob, headers: plus({ 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, extra)
     }).then(function (r) {
       if (!r.ok) throw new Error('Unggah gagal: ' + ((r.json && (r.json.message || r.json.error)) || 'kode ' + r.status));
       return path;
@@ -81,9 +83,9 @@
   }
   var SIGNED = {};
   /* alamat sementara untuk melihat berkas pribadi; hasil disimpan di memori supaya tidak diminta ulang */
-  function signed(bucket, paths) {
+  function signed(bucket, paths, extra) {
     var need = paths.filter(function (p) { return !SIGNED[bucket + '/' + p]; });
-    var done = need.length ? A.api('/storage/v1/object/sign/' + bucket, { method: 'POST', body: { expiresIn: 3600, paths: need } }).then(function (r) {
+    var done = need.length ? A.api('/storage/v1/object/sign/' + bucket, { method: 'POST', headers: plus({}, extra), body: { expiresIn: 3600, paths: need } }).then(function (r) {
       if (!r.ok || !Array.isArray(r.json)) return;
       r.json.forEach(function (x) {
         if (x && x.signedURL && x.path) SIGNED[bucket + '/' + x.path] = C.url + '/storage/v1' + x.signedURL;
