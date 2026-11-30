@@ -15,7 +15,7 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 - `index.html`: pilih peran.
 - `sekretaris/`, `bendahara/`, `majelis/`, `prm/`, `ortom/`, `aum/`: masing-masing berisi `index.html` (login) dan `dashboard.html`.
 - `admin/index.html`: aplikasi Sistem Informasi Sekretariat (sama dengan yang berjalan di Vercel) ditambah kertas surat baru (kop, basmalah, TTD, stempel, footer). Memakai Supabase Auth bawaan aplikasi itu.
-- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar surat, hanya baca), `login.js`, `dashboard.js`, `sekretaris.js` (panel surat di halaman Sekretaris), `style.css`.
+- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar dan panggilan fungsi database, hanya baca), `login.js`, `dashboard.js`, `sekretaris.js` (panel surat di halaman Sekretaris), `bendahara.js` (panel keuangan di halaman Bendahara), `style.css`.
 - Gambar (`kop-*.webp`, `logo-*`) ada di akar repo, dipakai semua halaman.
 - `.github/workflows/deploy.yml`: deploy manual ke GitHub Pages.
 
@@ -26,6 +26,7 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
   - Kolom `profil.role` (`admin`, `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `aum`), `profil.unit`, `profil.aktif`.
   - Akun lama dengan `peran = 'sek'` otomatis diberi `role = 'admin'`.
   - Fungsi `private.role_saya()` dan dua kebijakan baca: akun dengan `role = 'sekretaris'` boleh membaca `surat_masuk` dan `surat_keluar`. Peran lain belum diberi hak apa pun.
+- Tahap 2 (migrasi `bendahara_role_baca_keuangan`): fungsi `buka_bendahara` kini menerima juga akun `role = 'bendahara'` (penjaga peran saja yang berubah, isinya sama), dan ada kebijakan baca `keuangan: baca bendahara` yang hanya meloloskan role bendahara saat sesi PIN aktif. Tidak ada hak tulis. Sekretaris dan role lain tetap tidak bisa membaca keuangan.
 - Akun hanya dengan `role` (tanpa `peran` lama) tidak bisa memakai fungsi lama: semua RPC menolaknya. Akun baru dari pendaftaran mandiri tidak punya peran sama sekali dan tidak bisa membaca apa pun.
 - Hanya kunci publik (publishable) yang ada di repo. Jangan pernah memasukkan kunci `service_role` ke repo atau halaman.
 
@@ -41,7 +42,8 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 - Penjaga halaman berjalan di browser. Yang benar-benar melindungi data adalah RLS di database. File halaman tetap bisa diunduh kalau situsnya publik, tetapi tanpa akun yang sah isinya tidak bisa membaca data.
 - Akun lama dengan `peran = 'staf'` (Majelis) belum punya `role`, jadi tidak bisa masuk `/admin` maupun halaman peran mana pun. Situs Vercel lama tidak diubah dan tetap bisa dipakai akun itu sampai Majelis punya halaman sendiri.
 - Halaman peran masih hanya baca. Sekretaris belum bisa membuat atau mengubah surat dari halamannya: penulisan harus lewat fungsi database (`ambil_nomor` dan seterusnya) supaya nomor tidak bentrok.
-- Halaman Bendahara, Majelis, PRM, ORTOM, dan AUM masih kerangka (login dan dashboard kosong).
+- Halaman Bendahara hanya menampilkan: saldo kas, pemasukan dan pengeluaran bulan ini, kas bon berjalan, pengajuan dana menunggu, dan transaksi terbaru. Datanya terbuka setelah PIN Bendahara yang sama dengan aplikasi Sekretariat dimasukkan, dan terkunci lagi setelah 15 menit. Bila sesi PIN dicabut dari tempat lain, server hanya mengembalikan daftar kosong tanpa pesan galat, jadi halaman mengandalkan hitung mundur 15 menitnya sendiri.
+- Halaman Majelis, PRM, ORTOM, dan AUM masih kerangka (login dan dashboard kosong).
 - Tes otomatis memakai tiruan Supabase karena sandbox tidak bisa menjangkau CDN supabase-js. Login nyata ke Supabase belum diuji sampai akun asli dibuat.
 - GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages. Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama sampai dideploy ulang dari repo ini.
 - Workflow deploy GitHub Pages belum pernah dijalankan.
@@ -49,7 +51,7 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 ## Belum dikerjakan
 - Uji login nyata ke enam akun peran, lalu ganti kata sandi sementara mereka sebelum dipakai sungguhan.
 - Beri akun admin (email) lewat SQL: `update public.profil set role='admin' where id='<uuid akun>';`.
-- Tahap 2: panel Bendahara (keuangan, setoran AUM, kas bon, dana) dan inventaris dengan RLS per peran.
+- Panel Bendahara: setoran AUM per bulan (butuh daftar AUM), inventaris dan aset, laporan. Menulis (catat kas, kas bon, dana) menunggu hak tulis lewat fungsi database.
 - Beri Sekretaris hak menulis surat lewat fungsi database.
 - Isi halaman peran lain. Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
 - Proyek Supabase `pcm-gombong` (ref `pabuyxjeyyudmwokzxai`) adalah percobaan yang ditinggalkan dan kosong. Hapus lewat dashboard Supabase.

@@ -121,3 +121,10 @@ img{max-width:100%}
   .lg-main{padding-block:24px}
 }
 @media (prefers-reduced-motion:reduce){.role-card{transition:none}.role-card:hover{transform:none}}
+.tag.out{background:var(--red-soft);color:var(--red)}
+.pinform{display:flex;flex-direction:column;gap:12px;max-width:320px}
+.pinform .in{letter-spacing:.3em;text-align:center}
+.lockbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--green-soft);color:var(--green);font-size:13px;font-weight:600}
+.lockbar .btn.ghost{min-height:34px;padding:0 14px;font-size:13px}
+.nw{white-space:nowrap}
+.stats.rp .stat b{font-size:21px}
