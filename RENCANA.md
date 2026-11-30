@@ -1,50 +1,55 @@
 # Rencana dan catatan struktur
 
-Diperbarui 30 November 2026.
+Diperbarui 1 Desember 2026.
+
+## Prinsip
+Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombong`), satu data surat. Aplikasi Sekretariat yang sudah berjalan tidak dibangun ulang. Yang ditambahkan: pilihan peran sebelum login, halaman per peran, dan pintu masuk `/admin`. Semua halaman membaca data yang sama.
 
 ## Alur masuk
 1. Halaman awal (`index.html`): pengguna memilih peran: Sekretaris, Bendahara, Majelis, PRM, ORTOM, atau AUM.
 2. Halaman login peran (`<peran>/index.html`): pengguna mengisi username atau email dan kata sandi. Username tanpa "@" dibaca sebagai `username@pcmgombong.or.id`.
 3. Dashboard peran (`<peran>/dashboard.html`): hanya terbuka untuk akun dengan peran yang sama. Selain itu dilempar kembali ke halaman login.
-4. Admin tidak memilih peran. Tautan "Masuk sebagai Admin" di halaman awal membuka `admin/`. Setelah login, aplikasi lengkap (`admin/app.html`) terbuka. Aplikasi ini hanya untuk akun admin.
+4. Admin tidak memilih peran. Tautan "Masuk sebagai Admin" di halaman awal membuka `admin/`, yaitu aplikasi Sistem Informasi Sekretariat lengkap dengan layar login sendiri (email dan kata sandi). Aplikasi ini hanya terbuka untuk akun dengan `role = 'admin'`.
 
 ## Struktur folder
 - `index.html`: pilih peran.
 - `sekretaris/`, `bendahara/`, `majelis/`, `prm/`, `ortom/`, `aum/`: masing-masing berisi `index.html` (login) dan `dashboard.html`.
-- `admin/index.html`: login admin. `admin/app.html`: aplikasi sistem informasi yang lama.
-- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login, sesi, `PCM.auth.api`), `data.js` (baca/simpan surat ke Supabase), `login.js`, `dashboard.js`, `sekretaris.js` (panel surat di halaman Sekretaris), `style.css`.
+- `admin/index.html`: aplikasi Sistem Informasi Sekretariat (sama dengan yang berjalan di Vercel) ditambah kertas surat baru (kop, basmalah, TTD, stempel, footer). Memakai Supabase Auth bawaan aplikasi itu.
+- `shared/`: `config.js` (alamat dan kunci publik Supabase), `auth.js` (login dan sesi halaman peran, `PCM.auth.api`), `data.js` (daftar surat, hanya baca), `login.js`, `dashboard.js`, `sekretaris.js` (panel surat di halaman Sekretaris), `style.css`.
 - Gambar (`kop-*.webp`, `logo-*`) ada di akar repo, dipakai semua halaman.
 - `.github/workflows/deploy.yml`: deploy manual ke GitHub Pages.
 
-## Login dan database
-- Supabase, proyek `pcm-gombong` (ref `pabuyxjeyyudmwokzxai`, wilayah ap-southeast-1), akun `metaforapcmgb@gmail.com`.
-- Tabel `public.profiles` menyimpan peran tiap akun: `admin`, `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `aum`. RLS aktif: pengguna hanya melihat profilnya sendiri, hanya admin melihat dan mengubah semua.
-- Data surat bersama (tahap 1): tabel `surat_masuk`, `surat_keluar` (satu baris = satu surat, isinya di kolom `data` jsonb) dan `pengaturan` (penghitung nomor). Admin boleh baca, tambah, ubah, hapus. Sekretaris hanya boleh membaca surat. Peran lain tidak melihat apa pun. Waktu dan pengubah diisi server.
-- Aplikasi admin memuat surat dari tabel saat dibuka dan menyimpan perubahan (hanya surat yang berubah) setelah tiap aksi. Bila memuat gagal, aplikasi tidak jalan dan tidak menulis apa pun. Penghapusan massal ditahan.
-- Akun baru otomatis dibuatkan profil tanpa peran. Tanpa peran berarti tidak bisa masuk ke halaman mana pun.
-- Hanya kunci publik (anon) yang ada di repo. Jangan pernah memasukkan kunci `service_role` ke repo atau halaman.
+## Database (proyek lama yang dipakai terus)
+- Supabase proyek `sekretariat-pcm-gombong` (ref `omxtiryjertxhigvmqvx`, ap-southeast-1), sudah dipindah ke organisasi "Metafora-PCM-GB's Org" (akun `metaforapcmgb@gmail.com`).
+- Tabel yang sudah ada dan tidak diubah: `surat_masuk`, `surat_keluar`, `keuangan`, `inventaris` (satu baris = satu dokumen jsonb di kolom `data`), `notifikasi`, `nomor`, `pengaturan`, `profil`. Fungsi dan edge function lama (`ambil_nomor`, `setujui_keluar`, `telegram`, `baca-surat`, dan seterusnya) tetap seperti semula.
+- Tambahan (migrasi `peran_baru_tambahan`, hanya menambah):
+  - Kolom `profil.role` (`admin`, `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `aum`), `profil.unit`, `profil.aktif`.
+  - Akun lama dengan `peran = 'sek'` otomatis diberi `role = 'admin'`.
+  - Fungsi `private.role_saya()` dan dua kebijakan baca: akun dengan `role = 'sekretaris'` boleh membaca `surat_masuk` dan `surat_keluar`. Peran lain belum diberi hak apa pun.
+- Akun hanya dengan `role` (tanpa `peran` lama) tidak bisa memakai fungsi lama: semua RPC menolaknya. Akun baru dari pendaftaran mandiri tidak punya peran sama sekali dan tidak bisa membaca apa pun.
+- Hanya kunci publik (publishable) yang ada di repo. Jangan pernah memasukkan kunci `service_role` ke repo atau halaman.
 
 ## Membuat akun
 1. Supabase → Authentication → Users → Add user (centang auto-confirm). Email boleh `username@pcmgombong.or.id`.
-2. Beri peran lewat SQL: `update public.profiles set role='admin', nama='Nama' where email='...';`
+2. Baris `profil` dibuat otomatis tanpa peran. Beri peran lewat SQL, contoh: `update public.profil set role='sekretaris', nama='Nama' where id='<uuid akun>';`
 3. Matikan "Allow new users to sign up" di Supabase → Authentication → Sign In / Providers, supaya orang luar tidak bisa mendaftar sendiri.
 
 ## Batasan yang harus diingat
-- Penjaga halaman berjalan di browser. Ia mencegah pengguna biasa masuk, tetapi file `admin/app.html` tetap bisa diunduh kalau situsnya publik. Selama isinya hanya data contoh, itu tidak berbahaya.
-- Hanya surat masuk dan surat keluar yang sudah di Supabase. Keuangan (kas, setoran AUM, kas bon, dana) dan inventaris masih contoh di `localStorage` browser. Itu tahap 2.
-- Database dimulai kosong. Tombol "Isi data contoh" di aplikasi admin mengisi surat contoh hanya saat tabel masih kosong. Nomor urut awal mengikuti prototipe (011), sesuaikan bila perlu.
-- Scan surat disimpan langsung di kolom `data` (base64). Cukup untuk uji, tetapi berat. Nanti dipindah ke Supabase Storage.
-- Penghitung nomor dan id belum atomik. Aman selama hanya satu admin yang menulis. Sebelum Sekretaris ikut menulis, nomor harus diambil lewat fungsi database.
-- Tidak ada pembaruan otomatis: perubahan dari akun lain terlihat setelah halaman dimuat ulang.
-- Halaman peran lain masih kerangka (login dan dashboard kosong). Halaman Sekretaris menampilkan angka dan daftar surat, hanya baca.
-- GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages.
+- Penjaga halaman berjalan di browser. Yang benar-benar melindungi data adalah RLS di database. File halaman tetap bisa diunduh kalau situsnya publik, tetapi tanpa akun yang sah isinya tidak bisa membaca data.
+- Akun lama dengan `peran = 'staf'` (Majelis) belum punya `role`, jadi tidak bisa masuk `/admin` maupun halaman peran mana pun. Situs Vercel lama tidak diubah dan tetap bisa dipakai akun itu sampai Majelis punya halaman sendiri.
+- Halaman peran masih hanya baca. Sekretaris belum bisa membuat atau mengubah surat dari halamannya: penulisan harus lewat fungsi database (`ambil_nomor` dan seterusnya) supaya nomor tidak bentrok.
+- Halaman Bendahara, Majelis, PRM, ORTOM, dan AUM masih kerangka (login dan dashboard kosong).
+- Tes otomatis memakai tiruan Supabase karena sandbox tidak bisa menjangkau CDN supabase-js. Login nyata ke Supabase belum diuji sampai akun asli dibuat.
+- GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages. Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama sampai dideploy ulang dari repo ini.
+- Workflow deploy GitHub Pages belum pernah dijalankan.
 
 ## Belum dikerjakan
-- Tahap 2: pindahkan keuangan (Bendahara) dan inventaris ke tabel Supabase dengan RLS, lalu panel Bendahara di halamannya.
-- Beri Sekretaris hak menulis surat (setelah nomor atomik), lalu isi modul peran lain.
-- Pindahkan scan ke Storage.
-- Folder bidang lain. Daftar bidang belum ada: minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek peran tabel `profiles`).
-- Pengingat terjadwal: 1 Desember 2026, 08.00 WIB, menanyakan daftar bidang lain.
+- Beri akun admin dan akun uji Sekretaris (lihat "Membuat akun"), lalu uji login nyata.
+- Tahap 2: panel Bendahara (keuangan, setoran AUM, kas bon, dana) dan inventaris dengan RLS per peran.
+- Beri Sekretaris hak menulis surat lewat fungsi database.
+- Isi halaman peran lain. Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
+- Proyek Supabase `pcm-gombong` (ref `pabuyxjeyyudmwokzxai`) adalah percobaan yang ditinggalkan dan kosong. Hapus lewat dashboard Supabase.
 
 ## Catatan
 - Repo ini privat karena memuat gambar TTD dan stempel resmi PCM. Jangan dijadikan publik tanpa pertimbangan.
+- Salinan aplikasi lama tanpa kertas surat baru ada di riwayat git (commit `b62baa6`, file `sistem-asli.html`).

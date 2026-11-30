@@ -1,5 +1,5 @@
 /* Login Supabase tanpa library: memakai REST API Auth (GoTrue) dan PostgREST langsung.
-   Sesi disimpan di localStorage pada kunci "pcm-auth". Peran dibaca dari tabel public.profiles,
+   Sesi disimpan di localStorage pada kunci "pcm-auth". Peran dibaca dari kolom role di tabel public.profil,
    dan tabel itu dilindungi RLS, jadi peran tidak bisa dipalsukan dari browser. */
 (function () {
   'use strict';
@@ -87,8 +87,12 @@
     return token().then(function (t) {
       var s = load();
       if (!t || !s || !s.user) return null;
-      return req('/rest/v1/profiles?select=id,email,nama,unit,role,aktif&id=eq.' + encodeURIComponent(s.user.id), { token: t }).then(
-        function (r) { return r.ok && r.json && r.json[0] ? r.json[0] : null; },
+      return req('/rest/v1/profil?select=id,nama,unit,role,aktif&id=eq.' + encodeURIComponent(s.user.id), { token: t }).then(
+        function (r) {
+          if (!(r.ok && r.json && r.json[0])) return null;
+          r.json[0].email = s.user.email;
+          return r.json[0];
+        },
         function () { return null; }
       );
     });
