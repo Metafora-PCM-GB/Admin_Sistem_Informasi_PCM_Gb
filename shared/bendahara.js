@@ -34,7 +34,7 @@
   function admin() { return !!(ctx && ctx.p && ctx.p.role === 'admin'); }
   function hdr() { return admin() ? {} : { 'x-bendahara': S.token }; }
 
-  var S = { token: '', rows: null, tab: 'kas', y: new Date().getFullYear(), m: new Date().getMonth(), metode: 'semua', via: 'semua', kanal: 'semua' };
+  var S = { token: '', rows: null, tab: 'kas', setor: 'Infak AUM', y: new Date().getFullYear(), m: new Date().getMonth(), metode: 'semua', via: 'semua', kanal: 'semua' };
   var host = null, ctx = null, cur = 'dashboard', R = 0;
 
   /* ---------- kunci PIN ---------- */
@@ -482,8 +482,8 @@
     var dana = S.rows.filter(function (r) { return r.tipe === 'dana'; }).sort(function (a, b) { return Number(b.t) - Number(a.t); });
     var nKb = kasbon.filter(function (x) { return x.status === 'diajukan'; }).length, nDana = dana.filter(function (x) { return x.status === 'menunggu'; }).length;
     var nNota = list.filter(function (r) { return notaItems(r).length; }).length;
-    var tabs = [['kas', 'Buku kas'], ['nota', 'Nota' + (nNota ? ' (' + nNota + ')' : '')], ['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')]];
-    var body = S.tab === 'kasbon' ? tabKasbon(kasbon, pakai) : S.tab === 'dana' ? tabDana(dana) : S.tab === 'nota' ? '<div class="card-b" id="bdNotaBox"></div>' : tabKas(list, awal);
+    var tabs = [['kas', 'Buku kas'], ['setor', 'Setoran AUM'], ['nota', 'Nota' + (nNota ? ' (' + nNota + ')' : '')], ['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')]];
+    var body = S.tab === 'setor' ? tabSetor(all) : S.tab === 'kasbon' ? tabKasbon(kasbon, pakai) : S.tab === 'dana' ? tabDana(dana) : S.tab === 'nota' ? '<div class="card-b" id="bdNotaBox"></div>' : tabKas(list, awal);
     host.innerHTML =
       '<div class="card">' + judulBar('Riwayat') + '</div>' +
       '<div class="card"><div class="card-h"><div class="keu-tabs">' +
@@ -491,8 +491,35 @@
       '</div></div>' + body + '</div>';
     pasangBar();
     [].forEach.call(host.querySelectorAll('.keu-tabs [data-t]'), function (b) { b.addEventListener('click', function () { S.tab = b.getAttribute('data-t'); render(cur); }); });
+    [].forEach.call(host.querySelectorAll('[data-sj]'), function (b) { b.addEventListener('click', function () { S.setor = b.getAttribute('data-sj'); render(cur); }); });
     if (S.tab === 'nota') gridNota(list);
     wireRow();
+  }
+
+  /* setoran AUM: siapa sudah dan belum setor di bulan terpilih, dan tabel tiap AUM per bulan selama setahun (Infak AUM dan SWO AUM) */
+  function tabSetor(all) {
+    var esc = ctx.esc, BL = K().BULAN, BLN = K().BLN, AUM = PCM.master.MASTER.AUM;
+    var kat = S.setor, y = S.y, mm = S.m === 'all' ? new Date().getMonth() : S.m;
+    var sw = all.filter(function (r) { return ok(r) && r.jenis === 'masuk' && r.kat === kat && new Date(Number(r.t)).getFullYear() === y; });
+    function bulan(r) { return new Date(Number(r.t)).getMonth(); }
+    var sudah = {};
+    sw.filter(function (r) { return bulan(r) === mm; }).forEach(function (r) { sudah[r.sub] = 1; });
+    var nSudah = AUM.filter(function (a) { return sudah[a]; }).length;
+    var belum = AUM.filter(function (a) { return !sudah[a]; });
+    function cell(a, mo) { return sw.filter(function (r) { return r.sub === a && (mo < 0 || bulan(r) === mo); }).reduce(function (t, r) { return t + nom(r); }, 0); }
+    function tot(mo) { return sw.filter(function (r) { return mo < 0 || bulan(r) === mo; }).reduce(function (t, r) { return t + nom(r); }, 0); }
+    function short(n) { return n ? (n / 1000).toLocaleString('id-ID') + ' rb' : '<span class="hint">–</span>'; }
+    var pct = Math.round(nSudah / AUM.length * 100);
+    return '<div class="card-b stack" style="padding-bottom:0"><div class="chips">' +
+        ['Infak AUM', 'SWO AUM'].map(function (k) { return '<button class="chip ' + (kat === k ? 'on' : '') + '" type="button" data-sj="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+      '<div class="setor"><div class="row2"><div class="lbl"><b>' + esc(BL[mm] + ' ' + y) + '</b><span>' + nSudah + ' dari ' + AUM.length + ' AUM sudah setor</span></div>' +
+        '<div class="kb-bar"><i style="width:' + pct + '%"></i></div>' +
+        (belum.length ? '<details open><summary>Belum setor (' + belum.length + ')</summary>' + belum.map(esc).join(' · ') + '</details>' : '<span class="hint">Semua AUM sudah setor.</span>') + '</div></div>' +
+      '<p class="hint" style="margin:0">Tabel ' + esc(kat) + ' tiap AUM selama ' + y + ' (dalam ribu rupiah). Tanda – berarti belum setor bulan itu.</p></div>' +
+      '<div class="tbl-wrap"><table class="tbl swo"><colgroup><col style="width:230px">' + BLN.map(function () { return '<col style="width:62px">'; }).join('') + '<col style="width:120px"></colgroup>' +
+      '<thead><tr><th>AUM</th>' + BLN.map(function (b) { return '<th class="num">' + b + '</th>'; }).join('') + '<th class="num">Total</th></tr></thead><tbody>' +
+      AUM.map(function (a) { return '<tr><td>' + esc(a) + '</td>' + BLN.map(function (_, i) { return '<td class="num">' + short(cell(a, i)) + '</td>'; }).join('') + '<td class="num"><b>' + rp(cell(a, -1)) + '</b></td></tr>'; }).join('') +
+      '<tr><td><b>Total</b></td>' + BLN.map(function (_, i) { return '<td class="num"><b>' + short(tot(i)) + '</b></td>'; }).join('') + '<td class="num"><b>' + rp(tot(-1)) + '</b></td></tr></tbody></table></div>';
   }
 
   function gridNota(list) {
