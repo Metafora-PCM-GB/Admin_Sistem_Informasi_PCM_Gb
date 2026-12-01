@@ -2487,7 +2487,9 @@ const nilaiInv=x=>(+x.jumlah||0)*(+x.nilai||0);
 async function invHapus(id){const {error}=await sb.from('inventaris').delete().eq('id',id);if(error)throw error;SNAP.inv.delete(id);}
 function viewInventaris(){
  if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Super Admin</h2></div>';
- const tab=UI.inv.tab,inv=(S.inv||[]).filter(x=>x.tipe==='inv'),aset=(S.inv||[]).filter(x=>x.tipe==='aset');
+ const inv=(S.inv||[]).filter(x=>x.tipe==='inv'),aset=(S.inv||[]).filter(x=>x.tipe==='aset');
+ // sebelum tab dipilih sendiri: buka tab yang berisi data (inventaris kosong tetapi ada aset -> Aset)
+ const tab=UI.inv.pilih?UI.inv.tab:(!inv.length&&aset.length?'aset':'inv');
  let body;
  if(tab==='inv'){
   const tot=inv.reduce((a,x)=>a+nilaiInv(x),0),cnt=k=>inv.filter(x=>x.kondisi===k).reduce((a,x)=>a+(+x.jumlah||0),0);
@@ -2506,7 +2508,7 @@ function viewInventaris(){
  '<div class="lap-ctl"><button class="btn lime sm" data-act="ivNew">'+ic('plus','i-s')+'Tambah</button><button class="btn sm" data-act="ivXls">'+ic('grid','i-s')+'Excel</button></div></div>'+body+'</div>';
 }
 function openIv(x){
- const t=x?x.tipe:UI.inv.tab;
+ const t=x?x.tipe:(document.querySelector('.keu-tabs .chip.on[data-act="ivTab"]')||{dataset:{t:UI.inv.tab}}).dataset.t;
  IV=x?JSON.parse(JSON.stringify(x)):(t==='inv'?{tipe:'inv',nama:'',jumlah:1,satuan:'unit',kondisi:'Baik',tahun:new Date().getFullYear(),pengadaan:'Pembelian',nilai:'',lokasi:'Kantor PCM',ket:''}:{tipe:'aset',pemilik:'PCM Gombong',jenis:'Tanah & bangunan',nama:'',status:'Wakaf',lokasi:'',sertifikat:'',tahun:'',luasTanah:'',nilaiM2:'',luasBangunan:'',nilaiBangunan:'',merk:'',nopol:'',nilai:'',ket:''});
  openModal((x?'Ubah ':'Tambah ')+(t==='inv'?'inventaris':'aset'),ivBody(),'<button class="btn" data-act="close">Batal</button><button class="btn lime" data-act="ivSave">'+ic('check','i-s')+'Simpan</button>',true);
 }
@@ -2674,7 +2676,7 @@ Object.assign(ACT,{
   closeModal();save();render();toast('Nota '+rp(n)+' terkirim ke Bendahara.');
  },
  /* inventaris & aset */
- ivTab:el=>{UI.inv.tab=el.dataset.t;render();},
+ ivTab:el=>{UI.inv.tab=el.dataset.t;UI.inv.pilih=true;render();},
  ivNew:()=>openIv(null),
  ivEdit:el=>{const x=(S.inv||[]).find(v=>v.id===el.dataset.id);if(x)openIv(x);},
  ivSave:()=>{
@@ -2682,7 +2684,7 @@ Object.assign(ACT,{
   if(IV.tipe==='inv'&&!(+IV.jumlah>0)){toast('Isi jumlah barang.');return;}
   const x=Object.assign({},IV,{nama:String(IV.nama).trim(),diubah:now(),oleh:me().name});
   if(!x.id){x.id=kid('i');x.dibuat=now();S.inv.push(x);}else{const i=S.inv.findIndex(v=>v.id===x.id);if(i>=0)S.inv[i]=x;}
-  UI.inv.tab=x.tipe;closeModal();save();render();toast('Tersimpan.');
+  UI.inv.tab=x.tipe;UI.inv.pilih=true;closeModal();save();render();toast('Tersimpan.');
  },
  ivDel:el=>{const x=(S.inv||[]).find(v=>v.id===el.dataset.id);if(!x)return;
   openModal('Hapus '+(x.tipe==='inv'?'inventaris':'aset'),'<p style="margin:0">Hapus <b>'+esc(x.nama)+'</b>? Data yang dihapus tidak bisa dikembalikan.</p>','<button class="btn" data-act="close">Batal</button><button class="btn urg" data-act="ivDelOk" data-id="'+x.id+'">Hapus</button>',true);},
