@@ -364,6 +364,25 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 .ttd-t{padding-top:.3cqw}
 .ttd-t .sp{height:8.4cqw}
 .place{text-align:right;margin-top:18px}
+.lisi table.kvl{border-collapse:collapse;margin:0;width:100%;text-align:left}
+.lisi table.kvl td{padding:0;vertical-align:top;white-space:normal}
+.lisi table.kvl .kp,.lisi table.kvl .kk{white-space:nowrap}
+.lisi table.kvl .kp{padding-right:.45em}
+.lisi table.kvl .kk{padding-right:.35em}
+.lisi table.kvl .kc{padding-right:.5em}
+.lisi table.kvl .kv2{width:100%}
+.ttd-t.wk{font-size:1.75cqw;line-height:1.35;width:84%}
+.ttd{break-inside:avoid}
+/* cetak: hanya kertas surat, satu lembar A4 tanpa menu atau jendela (salinan kertas ditaruh di #printHost oleh tombol Cetak atau Ctrl+P) */
+#printHost{display:none}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{background:#fff!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.cetak>*:not(#printHost){display:none!important}
+ body.cetak #printHost{display:block!important}
+ #printHost .kw{width:210mm}
+ #printHost .paper{width:210mm;min-height:296mm;box-shadow:none;border:0;border-radius:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .urgstamp{display:inline-block;border:2px solid #b0241a;color:#b0241a;font-family:var(--f-ui);font-weight:800;font-size:11px;letter-spacing:.12em;padding:2px 8px;transform:rotate(-4deg);margin-bottom:8px}
 
 /* steps & timeline */
@@ -1166,6 +1185,9 @@ function listen(){
  .subscribe();
 }
 window.addEventListener('online',()=>{if(saveFailed)save();});
+/* cetak (tombol Cetak maupun Ctrl+P): salin kertas surat yang terbuka ke #printHost, CSS cetak menyembunyikan sisanya */
+window.addEventListener('beforeprint',()=>{const o=document.getElementById('printHost');if(o)o.remove();const kw=document.querySelector('#modal:not([hidden]) #sheetB .kw');if(!kw)return;const h=document.createElement('div');h.id='printHost';h.appendChild(kw.cloneNode(true));document.body.appendChild(h);document.body.classList.add('cetak');});
+window.addEventListener('afterprint',()=>{const o=document.getElementById('printHost');if(o)o.remove();document.body.classList.remove('cetak');});
 
 /* ---------- akun: Supabase Auth, peran dari tabel profil ---------- */
 const SB_URL='https://omxtiryjertxhigvmqvx.supabase.co',SB_KEY='sb_publishable_vm_zooUWDiLSrEw21x9mMg_KU4Q9ePQ';
@@ -1733,7 +1755,18 @@ function viewLaporan(){
 const PEJABAT={ketua:['Ketua','Ir. H. M. Yahya Fuad, SE.','785 135'],wakil:['Wakil Ketua','Widijantoro Triatmadji, S.Pd., M.M.','883 818'],sek:['Sekretaris','Muhammad Ramli, S.H.I., M.H.','975 267']};
 const tglM=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+' '+BULAN[d.getMonth()]+' '+d.getFullYear()+' M';};
 /* teks surat: salam dicetak miring seperti surat PCM */
-const isiHtml=t=>esc(t).split('\n').map(l=>/^\s*(Assalamu|Wassalamu|Billahi|Nasrun|Nashrun)/i.test(l)?'<i>'+l+'</i>':l).join('\n');
+/* baris "label : isi" (Hari, Waktu, Tempat / Nama, NBM, Jabatan) disusun sebagai tabel supaya titik dua sejajar dan isi yang panjang turun rapi; kata-katanya tidak berubah */
+const KVL=/^\s*(▪|•|\d+\.)?\s*([^:\n]{1,28}?)\s*:\s+(\S.*)$/;
+const isiHtml=t=>{
+ const out=[];let rows=[],txt=[];
+ const fl=()=>{if(txt.length){out.push(txt.join('\n'));txt=[];}},fr=()=>{if(rows.length){out.push('<table class="kvl">'+rows.join('')+'</table>');rows=[];}};
+ esc(t).split('\n').forEach(l=>{
+  const m=KVL.exec(l);
+  if(m&&m[2].trim().split(/\s+/).length<=4){fl();rows.push('<tr><td class="kp">'+(m[1]||'')+'</td><td class="kk">'+m[2]+'</td><td class="kc">:</td><td class="kv2">'+m[3]+'</td></tr>');}
+  else{fr();txt.push(/^\s*(Assalamu|Wassalamu|Billahi|Nasrun|Nashrun)/i.test(l)?'<i>'+l+'</i>':l);}
+ });
+ fl();fr();return out.join('');
+};
 function letter(o){
  const tp=TPL[o.tpl]||TPL['Bebas'],judul=tp.judul||'',isi=o.isi||'',majelis=+o.unsur>0;
  const salamTutup='\nBillahi fii sabilillhaq fastabiqul khairat.\nNasrun minallah wa fathun qarieb.\nWassalamu’alaikum Wr. Wb.';
@@ -1743,9 +1776,9 @@ function letter(o){
  const kp=String(o.kepada||'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
  const kpd=kp.length>1?'<ol class="kpd">'+kp.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol>':'<b>'+esc(kp[0]||'…')+'</b><br>';
  /* TTD & stempel dari Surat_kosong.docx: Ketua + Sekretaris PCM. Wakil Ketua dan Majelis belum punya gambar TTD, jadi tetap kolom kosong bernama. */
- const tdt=p=>'<div class="ttd-t">'+p[0]+'<div class="sp"></div><b>'+esc(p[1])+'</b>'+(p[2]?'<br>NBM. '+p[2]:'')+'</div>';
+ const tdt=(p,c)=>'<div class="ttd-t'+(c?' '+c:'')+'">'+p[0]+'<div class="sp"></div><b>'+esc(p[1])+'</b>'+(p[2]?'<br>NBM. '+p[2]:'')+'</div>';
  const ttd=majelis?'<div class="ttd">'+tdt(['Ketua','(………………………)',''])+tdt(['Sekretaris','(………………………)',''])+'</div>'
- :'<div class="ttd">'+(o.ttd==='wakil'?tdt(PEJABAT.wakil):'<img src="../kop-ttd-ketua.webp" alt="Tanda tangan Ketua, '+esc(PEJABAT.ketua[1])+'">')+'<img src="../kop-ttd-sekretaris.webp" alt="Tanda tangan Sekretaris, '+esc(PEJABAT.sek[1])+'"><img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
+ :'<div class="ttd">'+(o.ttd==='wakil'?tdt(PEJABAT.wakil,'wk'):'<img src="../kop-ttd-ketua.webp" alt="Tanda tangan Ketua, '+esc(PEJABAT.ketua[1])+'">')+'<img src="../kop-ttd-sekretaris.webp" alt="Tanda tangan Sekretaris, '+esc(PEJABAT.sek[1])+'"><img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
  const kop='<div class="kop"><img class="kop-logo" src="../kop-logo.webp" alt="Logo Muhammadiyah"><div class="kop-t">'+(majelis?'<div class="kop-mj">'+esc(unsurNama(+o.unsur).toUpperCase())+'</div>':'')+'<div class="kop-1">PIMPINAN CABANG<br>MUHAMMADIYAH<br>GOMBONG</div></div><div class="kop-en"><div class="kop-ar" lang="ar" dir="rtl">الرئاسة الفرعية للجمعية المحمدية</div>THE BRANCH BOARD<br>OF MUHAMMADIYAH GOMBONG</div></div><img class="kop-bsm" src="../kop-basmalah.webp" alt="Bismillahirrahmanirrahim">';
  const foot='<div class="lft"><div class="lfoot"><div><b>Alamat</b>Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01<br>Gombong, Kebumen, Jawa Tengah, 54411</div><div><b>Call Center</b>0287 4760 413<br>+62 822 4235 2088</div><div><b>Email</b>sekrepcmgb@gmail.com</div></div><div class="lbar"><img src="../kop-footer.webp" alt=""><span>www.pcmgombong.or.id</span></div></div>';
  const head=judul?'<div class="ljudul"><u>'+esc(judul)+'</u><div>'+(o.tpl==='Surat Tugas'?'No. ':'Nomor : ')+noTx+'</div></div>':
@@ -1926,7 +1959,7 @@ function kBody(x){
  const s3=i>=3?'<span class="hint">'+esc(x.metode||'Antar langsung')+'</span>':(i===2?(staf?'<div class="box"><div class="field"><label for="k_met">Cara kirim</label><select class="in" id="k_met">'+['Antar langsung','WhatsApp','Email','Pos'].map(m=>'<option>'+m+'</option>').join('')+'</select></div><button class="btn pri sm" data-act="kSend" data-id="'+x.id+'">'+ic('send','i-s')+'Tandai sudah dikirim</button></div>':wait):lockMsg('Tombol kirim terkunci sampai surat discan'));
  const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/*,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
  return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
- '<div class="stack"><div class="toolbar">'+stK(x)+'</div>'+
+ '<div class="stack"><div class="toolbar">'+stK(x)+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button></div>'+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan Superadmin:</b> '+esc(x.catStaf)+'</span></div>':'')+
  '<div class="steps">'+st(1,'Cetak & tanda tangan',s1)+st(2,'Scan sebelum kirim',s2)+st(3,'Kirim ke tujuan',s3)+st(4,'Scan bukti terima',s4)+'</div>'+
  (role==='sek'&&macet(x)?'<div><button class="btn" data-act="remind" data-id="'+x.id+'">'+ic('wa','i-s')+'Ingatkan Majelis</button></div>':'')+
@@ -2090,6 +2123,7 @@ const ACT={
    await kirimKeluar(x,sup?'admin':'ajukan');
   }finally{saving=false;if(btn&&document.contains(btn))btn.disabled=false;}
  },
+ cetakK:()=>{if(!document.querySelector('#modal:not([hidden]) #sheetB .kw')){toast('Buka suratnya dulu.');return;}window.print();},
  kStep:el=>{const x=findK(el.dataset.id);x.status='dicetak';logPush(x,{aksi:'Dicetak, ditandatangani & distempel'});bg();refreshK(x);},
  kScanSample:el=>kScanDone(findK(el.dataset.id),'sample'),
  kSend:el=>{const x=findK(el.dataset.id);x.metode=$('#k_met').value;x.status='dikirim';logPush(x,{aksi:'Dikirim ke tujuan',cat:'Metode: '+x.metode});waPush('ramli','🚚 Surat No. '+x.no+' sedang dikirim ke '+x.ent+' ('+x.metode+').');logPush(x,{aksi:'Notifikasi terkirim ke Superadmin',wa:true});bg();refreshK(x);},
