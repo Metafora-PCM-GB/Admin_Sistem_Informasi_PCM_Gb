@@ -22,7 +22,7 @@
   }
 
   /* daftar ringan tanpa isi scan. cols contoh: "id,perihal:data->>perihal". Terbaru dulu.
-     headers (opsional): tambahan header, mis. {'x-bendahara': token} untuk data keuangan. */
+     headers (opsional): tambahan header untuk permintaan khusus. */
   function list(table, cols, limit, headers) {
     return A.api('/rest/v1/' + table + '?select=' + encodeURIComponent(cols) + '&order=diubah.desc&limit=' + (limit || 500), { headers: headers }).then(function (r) {
       return must(r, 'Memuat daftar') || [];
@@ -68,7 +68,7 @@
 
   /* ---------- penyimpanan berkas ---------- */
   function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
-  /* extra (opsional): header tambahan, mis. {'x-bendahara': token} untuk bucket yang aturannya mensyaratkan PIN Bendahara */
+  /* extra (opsional): header tambahan untuk permintaan khusus */
   function plus(base, extra) { if (extra) for (var k in extra) base[k] = extra[k]; return base; }
   function upload(bucket, path, blob, extra) {
     return A.api('/storage/v1/object/' + bucket + '/' + encPath(path), {

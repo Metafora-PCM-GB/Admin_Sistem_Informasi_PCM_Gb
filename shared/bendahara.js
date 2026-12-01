@@ -1,7 +1,7 @@
-/* Panel Bendahara. Data keuangan sama dengan menu Bendahara di aplikasi Admin (tabel keuangan) dan dikunci PIN Bendahara yang sama.
-   PIN diperiksa server (fungsi buka_bendahara). Untuk akun Bendahara, sesi PIN tidak habis sendiri: tetap terbuka sampai tombol
-   Kunci atau Keluar ditekan (server menutup sesinya). Mencatat pemasukan, pengeluaran, dan pembatalan lewat fungsi database catat_kas
-   dan batalkan_kas, yang memeriksa peran dan sesi PIN. Transaksi yang sudah tercatat tidak bisa diubah, hanya dibatalkan. */
+/* Panel Bendahara. Data keuangan sama dengan menu Bendahara di aplikasi Admin (tabel keuangan).
+   Tidak ada PIN: akun Bendahara dan Superadmin masuk lewat login dan role, dan database (fungsi bendahara_aktif) meloloskan
+   hanya kedua role itu. Mencatat pemasukan, pengeluaran, dan pembatalan lewat fungsi database catat_kas dan batalkan_kas, yang
+   memeriksa role. Transaksi yang sudah tercatat tidak bisa diubah, hanya dibatalkan. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -30,80 +30,15 @@
   function jumlah(list, j, k) {
     return list.filter(function (r) { return ok(r) && r.jenis === j && (!k || katAum(r) === k); }).reduce(function (a, r) { return a + nom(r); }, 0);
   }
-  function ssGet() { try { return sessionStorage.getItem(SS) || ''; } catch (e) { return ''; } }
-  function ssSet(v) { try { if (v) sessionStorage.setItem(SS, v); else sessionStorage.removeItem(SS); } catch (e) {} }
-  /* akun Admin (Superadmin) tidak memakai PIN: server meloloskannya langsung, jadi tidak ada header PIN */
-  function admin() { return !!(ctx && ctx.p && ctx.p.role === 'admin'); }
-  function hdr() { return admin() ? {} : { 'x-bendahara': S.token }; }
+  /* login dan role sudah cukup: tidak ada header PIN */
+  function hdr() { return {}; }
 
-  var S = { token: '', rows: null, tab: 'kas', setor: 'Infak AUM', y: new Date().getFullYear(), m: new Date().getMonth(), metode: 'semua', via: 'semua', kanal: 'semua' };
+  var S = { rows: null, tab: 'kas', setor: 'Infak AUM', y: new Date().getFullYear(), m: new Date().getMonth(), metode: 'semua', via: 'semua', kanal: 'semua' };
   var host = null, ctx = null, cur = 'dashboard', R = 0;
-
-  /* ---------- kunci PIN ---------- */
-  function kunci(pesan) {
-    var esc = ctx.esc, ic = ctx.ic;
-    S.token = ''; S.rows = null; ssSet('');
-    host.innerHTML =
-      '<div class="card lock-card">' + ic('wallet') + '<h2>Menu Bendahara terkunci</h2>' +
-        '<p class="hint" style="margin:0">Data keuangan dikunci. Masukkan PIN Bendahara untuk membukanya. Setelah terbuka, data tetap terbuka sampai Anda menekan Kunci atau Keluar.</p>' +
-        '<form id="bdF" novalidate>' +
-          '<div class="lg-err" id="bdErr" role="alert"' + (pesan ? '' : ' hidden') + '>' + esc(pesan || '') + '</div>' +
-          '<div class="field"><label for="bdPin">PIN Bendahara (4–8 angka)</label>' +
-            '<input class="in pin" id="bdPin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••••"></div>' +
-          '<button class="btn lime" type="submit" id="bdGo">' + ic('key') + 'Buka</button>' +
-        '</form></div>';
-    var f = document.getElementById('bdF'), pin = document.getElementById('bdPin');
-    var err = document.getElementById('bdErr'), go = document.getElementById('bdGo');
-    var goHtml = go.innerHTML;
-    function tampil(m) { err.textContent = m; err.hidden = !m; }
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = pin.value.trim();
-      if (!/^\d{4,8}$/.test(v)) { tampil('PIN berupa 4 sampai 8 angka.'); pin.focus(); return; }
-      tampil('');
-      go.disabled = true;
-      go.textContent = 'Memeriksa…';
-      PCM.data.rpc('buka_bendahara', { p_pin: v }).then(function (r) {
-        if (r && r.baru) { throw new Error('PIN Bendahara belum dibuat. Buat dulu di aplikasi Admin.'); }
-        if (!r || !r.ok || !r.token) { throw new Error('PIN salah.'); }
-        S.token = r.token;
-        ssSet(r.token);
-        return muat().then(function () { render(cur); });
-      }).then(null, function (ex) {
-        var gagal = ex.message || 'Gagal membuka. Coba lagi.';
-        /* PIN benar tetapi data gagal dimuat: gambar ulang kunci dan tutup sesi di server */
-        if (S.token) { tutup(gagal); return; }
-        tampil(gagal);
-        go.disabled = false;
-        go.innerHTML = goHtml;
-        pin.value = '';
-        pin.focus();
-      });
-    });
-    pin.focus();
-  }
-
-  function tutup(pesan) {
-    var ada = S.token;
-    kunci(pesan);
-    if (ada) PCM.data.rpc('tutup_bendahara').then(function () {}, function () {});
-  }
 
   function muat() {
     return PCM.data.list('keuangan', COLS, 3000, hdr()).then(function (rows) { S.rows = rows; }, function (e) {
       throw new Error('Data keuangan belum bisa dimuat: ' + (e.message || 'periksa koneksi internet.'));
-    });
-  }
-
-  /* sesi PIN yang tersimpan (tab ini) dipakai lagi setelah muat ulang halaman, bila server masih menganggapnya aktif */
-  function pastikan() {
-    if (S.token && S.rows) return Promise.resolve(true);
-    var t = S.token || ssGet();
-    if (!t) return Promise.resolve(false);
-    S.token = t;
-    return PCM.data.rpc('bendahara_aktif', {}, hdr()).then(function (a) { return a === true; }, function () { return false; }).then(function (a) {
-      if (!a) { S.token = ''; ssSet(''); return false; }
-      return muat().then(function () { return true; }, function () { S.token = ''; ssSet(''); return false; });
     });
   }
 
@@ -134,11 +69,9 @@
         BL.map(function (b, i) { return '<option value="' + i + '"' + (m === i ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select>' +
       '<select class="in" id="bdThn" style="width:auto;border-radius:999px" aria-label="Tahun">' +
         tahun.map(function (v) { return '<option' + (v === y ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></div>' +
-      '<div class="lap-ctl">' + (extra || '') + (admin() ? '' : '<button class="btn sm ghost" type="button" id="bdKunci" title="Kunci menu Bendahara sekarang">' + ic('lock', 'i-s') + 'Kunci</button>') + '</div></div>';
+      '<div class="lap-ctl">' + (extra || '') + '</div></div>';
   }
   function pasangBar() {
-    var b = document.getElementById('bdKunci');
-    if (b) b.addEventListener('click', function () { tutup(''); });
     var bl = document.getElementById('bdBln'), th = document.getElementById('bdThn');
     if (bl) bl.addEventListener('change', function (e) { S.pilih = true; S.m = e.target.value === 'all' ? 'all' : Number(e.target.value); render(cur); });
     if (th) th.addEventListener('change', function (e) { S.pilih = true; S.y = Number(e.target.value); render(cur); });
@@ -614,7 +547,7 @@
   /* ---------- arah tampilan ---------- */
   function render(id) {
     cur = id;
-    if (!S.rows || (!S.token && !admin())) { kunci(''); return; }
+    if (!S.rows) return;
     perAwal();
     if (id === 'masuk') vKas('masuk');
     else if (id === 'keluar') vKas('keluar');
@@ -637,30 +570,11 @@
       if (S.lastId !== id) { S.metode = 'semua'; S.via = 'semua'; S.kanal = 'semua'; S.lastId = id; }
       var mine = ++R;
       if (id === 'surat') { PCM.surat.view(el, c, { asal: 'Bendahara PCM' }); return; }
-      if (admin()) {
-        /* Superadmin: langsung muat data keuangan tanpa PIN */
-        if (S.rows) { render(id); return; }
-        el.innerHTML = '<div class="card"><div class="empty">Memuat data keuangan…</div></div>';
-        muat().then(function () { if (mine === R) render(id); }, function (ex) {
-          if (mine === R) el.innerHTML = '<div class="card"><div class="empty">' + c.esc(ex.message || 'Data keuangan belum bisa dimuat.') + '</div></div>';
-        });
-        return;
-      }
-      if (S.token && S.rows) { render(id); return; }
-      if (!S.token && !ssGet()) { kunci(''); return; }
+      if (S.rows) { render(id); return; }
       el.innerHTML = '<div class="card"><div class="empty">Memuat data keuangan…</div></div>';
-      pastikan().then(function (aktif) {
-        if (mine !== R) return;
-        if (aktif) render(id); else kunci('');
+      muat().then(function () { if (mine === R) render(id); }, function (ex) {
+        if (mine === R) el.innerHTML = '<div class="card"><div class="empty">' + c.esc(ex.message || 'Data keuangan belum bisa dimuat.') + '</div></div>';
       });
-    },
-    /* dipanggil sebelum Keluar: tutup sesi PIN di server dan hapus dari tab ini */
-    keluar: function () {
-      var ada = S.token || ssGet();
-      S.token = ''; S.rows = null;
-      var hdrs = ada ? { 'x-bendahara': ada } : null;
-      ssSet('');
-      return ada ? PCM.data.rpc('tutup_bendahara', {}, hdrs).then(function () {}, function () {}) : Promise.resolve();
     }
   };
 })();

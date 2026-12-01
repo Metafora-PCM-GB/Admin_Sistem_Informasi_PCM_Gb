@@ -119,7 +119,7 @@
       if (t.closest('[data-act="keAdmin"]')) { e.preventDefault(); PCM.auth.keAdmin(); location.href = '../admin/'; return; }
       if (t.closest('#nav a')) { drawer(false); return; }
       if (t.closest('[data-act="logout"]')) {
-        /* panel boleh menutup sesinya dulu (mis. PIN Bendahara) sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
+        /* panel boleh menutup sesinya dulu sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
         var dulu = mod.keluar ? Promise.resolve().then(function () { return mod.keluar(); }).then(null, function () {}) : Promise.resolve();
         dulu.then(function () { return PCM.auth.signOut(); }).then(function () { if (admin) PCM.auth.bersihAdmin(); location.replace('../'); });
       }
