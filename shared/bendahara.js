@@ -850,6 +850,23 @@
     });
   }
 
+  /* ---------- menu Kas Bon: kas bon dan permohonan dana dalam satu halaman ---------- */
+  function vKasbon() {
+    var esc = ctx.esc, all = kas();
+    function pakai(id) { return all.filter(function (r) { return ok(r) && r.kasbon === id; }).reduce(function (a, r) { return a + nom(r); }, 0); }
+    var kasbon = S.rows.filter(function (r) { return r.tipe === 'kasbon'; }).sort(function (a, b) { return Number(b.t) - Number(a.t); });
+    var dana = S.rows.filter(function (r) { return r.tipe === 'dana'; }).sort(function (a, b) { return Number(b.t) - Number(a.t); });
+    var nKb = kasbon.filter(function (x) { return x.status === 'diajukan'; }).length, nDana = dana.filter(function (x) { return x.status === 'menunggu'; }).length;
+    var tab = S.kbTab === 'dana' ? 'dana' : 'kasbon';
+    var tabs = [['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')]];
+    host.innerHTML =
+      '<div class="card"><div class="card-h"><div class="keu-tabs">' +
+        tabs.map(function (t) { return '<button class="chip ' + (tab === t[0] ? 'on' : '') + '" type="button" data-kt="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
+      '</div></div>' + (tab === 'dana' ? tabDana(dana) : tabKasbon(kasbon, pakai)) + '</div>';
+    [].forEach.call(host.querySelectorAll('.keu-tabs [data-kt]'), function (b) { b.addEventListener('click', function () { S.kbTab = b.getAttribute('data-kt'); render(cur); }); });
+    wireKb();
+  }
+
   /* ---------- arah tampilan ---------- */
   function render(id) {
     cur = id;
@@ -858,16 +875,18 @@
     if (id === 'masuk') vKas('masuk');
     else if (id === 'keluar') vKas('keluar');
     else if (id === 'riwayat') vRiwayat();
+    else if (id === 'kasbon') vKasbon();
     else vDashboard();
   }
 
   PCM.panels.bendahara = {
-    /* Pemasukan dan Pengeluaran di menu bawah HP; semuanya 5 ikon */
+    /* menu bawah HP memuat 5 ikon; Kas Bon hanya di menu garis tiga */
     nav: [
       { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
       { id: 'masuk', t: 'Pemasukan', s: 'Masuk', i: 'down', bar: true },
       { id: 'keluar', t: 'Pengeluaran', s: 'Keluar', i: 'up', bar: true },
       { id: 'riwayat', t: 'Nota dan Riwayat', s: 'Riwayat', i: 'receipt', bar: true },
+      { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'cash' },
       { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true }
     ],
     view: function (id, el, c) {
