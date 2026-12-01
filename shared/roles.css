@@ -27,6 +27,7 @@ html.pcm-wait body{visibility:hidden}
 .row .ag.ic{display:flex;align-items:center;color:var(--muted)}
 .row .ag.urg{color:var(--red)}
 .hero-grid.one{grid-template-columns:minmax(0,1fr)}
+.hero-num .big.rp{font-size:clamp(30px,4.4vw,52px);letter-spacing:-.03em;line-height:1}
 .lock-card form{width:min(320px,100%);display:flex;flex-direction:column;gap:12px;text-align:left;margin-top:6px}
 .lock-card .in.pin{letter-spacing:.35em;text-align:center;font-family:var(--f-mono)}
 .restricted .acct{font-size:12.5px;color:var(--muted);margin:2px 0 0}

@@ -226,7 +226,84 @@
     });
   }
 
+  /* ---------- hero dashboard: bentuk dan kelas sama dengan dashboard aplikasi Admin ----------
+     Dipakai dashboard keenam peran. Tiap peran mengisi angka, grafik, dan tiga ringkasan sesuai bidangnya. */
+  var heroTampil = false;
+  /* n bulan berurutan; mulai = geseran bulan pertama dari bulan ini (bawaan: n bulan terakhir, bulan ini paling kanan) */
+  function bulanN(n, mulai) {
+    var d = new Date(), out = [], st = mulai == null ? -(n - 1) : mulai;
+    for (var i = 0; i < n; i++) { var t = new Date(d.getFullYear(), d.getMonth() + st + i, 1); out.push({ y: t.getFullYear(), m: t.getMonth(), label: BLN[t.getMonth()] }); }
+    return out;
+  }
+  /* hitungan (atau jumlah nilai(r)) per bulan: { labels: [...], v: [...] } */
+  function perBulan(list, tf, n, nilai, mulai) {
+    var bl = bulanN(n || 6, mulai), v = bl.map(function () { return 0; });
+    list.forEach(function (r) {
+      var d = toDate(tf(r));
+      if (isNaN(d)) return;
+      for (var i = 0; i < bl.length; i++) if (bl[i].y === d.getFullYear() && bl[i].m === d.getMonth()) { v[i] += nilai ? nilai(r) : 1; break; }
+    });
+    return { labels: bl.map(function (b) { return b.label; }), v: v };
+  }
+  /* Rp 2.500.000 -> "2,5 jt" untuk sumbu grafik */
+  function singkat(x) {
+    var a = Math.abs(x), z = x < 0 ? '−' : '';
+    function f(q, u) { return z + String(Math.round(q * 10) / 10).replace('.', ',') + ' ' + u; }
+    if (a >= 1e9) return f(a / 1e9, 'M');
+    if (a >= 1e6) return f(a / 1e6, 'jt');
+    if (a >= 1e3) return f(a / 1e3, 'rb');
+    return z + String(Math.round(a));
+  }
+  function nice(max) {
+    if (!(max > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), f = max / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  /* c: { judul, sub, legend: [[warna, nama], [warna, nama]], labels, a, b, min, fmt, kiri, fokus, badge }
+     a = garis hijau bergaris isi, b = garis putih putus-putus */
+  function grafik(c) {
+    var ph = window.matchMedia && matchMedia('(max-width:699px)').matches;
+    var W = ph ? 300 : 520, H = ph ? 170 : 176, L = c.kiri || 30, Rt = 12, T = 24, B = 24, n = c.labels.length;
+    var top = nice(Math.max.apply(null, [c.min || 1].concat(c.a, c.b))), fmt = c.fmt || String;
+    var X = function (i) { return L + i * (W - L - Rt) / (n - 1); }, Y = function (v) { return T + (H - T - B) * (1 - v / top); };
+    var pts = function (a) { return a.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }); };
+    var pa = pts(c.a), pb = pts(c.b), fo = c.fokus == null ? n - 1 : c.fokus, g = '', k;
+    for (k = 0; k <= 2; k++) {
+      var v = top * k / 2, y = Y(v).toFixed(1);
+      g += '<line x1="' + L + '" x2="' + (W - Rt) + '" y1="' + y + '" y2="' + y + '" style="stroke:rgba(255,255,255,.08)"/>' +
+        '<text x="' + (L - 8) + '" y="' + (+y + 4) + '" text-anchor="end" style="fill:var(--hero-muted);font-size:11px">' + esc(fmt(v)) + '</text>';
+    }
+    var xl = c.labels.map(function (l, i) { return '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--hero-muted);font-size:11px">' + esc(l) + '</text>'; }).join('');
+    var lx = X(fo), ly = Y(c.a[fo]), bw = Math.max(78, 16 + String(c.badge || '').length * 6.4), by = Math.max(2, ly - 30);
+    return '<div class="hero-card spot"><div class="hc-h"><b>' + esc(c.judul) + '</b><span>' + esc(c.sub || '') + '</span><span class="legend">' +
+      c.legend.map(function (l) { return '<span><i style="background:' + l[0] + '"></i>' + esc(l[1]) + '</span>'; }).join('') + '</span></div>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik ' + esc(c.judul.toLowerCase()) + ' ' + esc(c.sub || '') + '"><defs><linearGradient id="hgm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F24D" stop-opacity=".42"/><stop offset="1" stop-color="#C9F24D" stop-opacity="0"/></linearGradient></defs>' + g +
+      '<polygon points="' + X(0) + ',' + Y(0) + ' ' + pa.join(' ') + ' ' + X(n - 1) + ',' + Y(0) + '" style="fill:url(#hgm)"/>' +
+      '<polyline points="' + pa.join(' ') + '" style="fill:none;stroke:var(--lime);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>' +
+      '<polyline points="' + pb.join(' ') + '" style="fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.8;stroke-dasharray:5 4;stroke-linejoin:round"/>' +
+      '<circle cx="' + lx + '" cy="' + ly + '" r="5" style="fill:var(--lime);stroke:var(--deep);stroke-width:2"/>' +
+      '<rect x="' + Math.max(2, lx - bw - 8) + '" y="' + by + '" width="' + bw + '" height="20" rx="10" style="fill:rgba(3,33,26,.9);stroke:rgba(201,242,77,.4)"/>' +
+      '<text x="' + (Math.max(2, lx - bw - 8) + bw / 2) + '" y="' + (by + 14) + '" text-anchor="middle" style="fill:var(--hero-ink);font-size:11px;font-weight:600">' + esc(c.badge || '') + '</text>' + xl + '</svg></div>';
+  }
+  /* o: { tag, eyebrow, big, kecil (angka rupiah: huruf lebih kecil), judul, teks, sub: [[warna|null, teks]], aksi: html,
+          grafik: c, stat: [[angka, nama, href, peringatan, ikon]] } */
+  function hero(o) {
+    var logo = U.LOGO.banner, ch = o.grafik ? grafik(o.grafik) : '', anim = heroTampil ? '' : ' anim';
+    heroTampil = true;
+    var sub = (o.sub || []).filter(Boolean).map(function (s) { return '<span>' + (s[0] ? '<i style="background:' + s[0] + '"></i>' : '') + esc(s[1]) + '</span>'; }).join('');
+    var st = (o.stat || []).map(function (a) {
+      return '<a href="' + a[2] + '" class="' + (a[3] ? 'warn' : '') + '">' + ic(a[4] || 'arrow') + '<span style="display:flex;flex-direction:column;gap:3px"><b>' + esc(a[0]) + '</b><span>' + esc(a[1]) + '</span></span></a>';
+    }).join('');
+    return '<section class="hero' + anim + '">' +
+      '<div class="hero-top">' + (logo ? '<div class="hero-logo"><img src="' + esc(logo) + '" alt="PCM Gombong · Besar Membesarkan"></div>' : '') + (o.tag ? '<span class="hero-tag plain">' + esc(o.tag) + '</span>' : '') + '</div>' +
+      '<div class="hero-grid' + (ch ? '' : ' one') + '"><div class="hero-num"><span class="eyebrow">' + esc(o.eyebrow) + '</span>' +
+        '<span class="big' + (o.kecil ? ' rp' : '') + '">' + esc(o.big) + '</span>' + (o.judul ? '<h2>' + esc(o.judul) + '</h2>' : '') + (o.teks ? '<p>' + esc(o.teks) + '</p>' : '') +
+        (sub ? '<div class="hero-sub">' + sub + '</div>' : '') + (o.aksi ? '<div class="hero-actions">' + o.aksi + '</div>' : '') + '</div>' + ch + '</div>' +
+      (st ? '<div class="hstats">' + st + '</div>' : '') + '</section>';
+  }
+
   PCM.kit = {
+    hero: hero, perBulan: perBulan, singkat: singkat,
     BULAN: BULAN, BLN: BLN, rp: rp, num: num, tgl: tgl, tglPanjang: tglPanjang, iso: iso, fromIso: fromIso, hari: hari, hijri: hijri,
     uid: uid, hex16: hex16, unggah: unggah, aman: aman, galeri: galeri, toast: toast, modal: modal, form: form, konfirmasi: konfirmasi, kecil: kecil, ext: ext,
     opt: opt, F: F, inp: inp, ta: ta, sel: sel, v: v, n: n, angka: angka

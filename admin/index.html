@@ -604,6 +604,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .view.dash .hero-card svg.chart{max-height:138px}
   .view.dash .hstats{margin-top:12px}
   .view.dash .hstats a{padding:10px 14px}
+  .view.dashc .hero{padding:16px 22px 18px}
+  .view.dashc .hero-top{margin-bottom:10px}
+  .view.dashc .hero-grid{gap:20px}
+  .view.dashc .hero-num{gap:8px}
+  .view.dashc .hero-num .big:not(.btn){font-size:clamp(46px,5vw,64px)}
+  .view.dashc .hero-card svg.chart{max-height:138px}
+  .view.dashc .hstats{margin-top:12px}
+  .view.dashc .hstats a{padding:10px 14px}
   .view.dash .proto{flex:none}
   .view.dash .dash-low{flex:1;min-height:0}
   .view.dash .dash-low>.card{display:flex;flex-direction:column;min-height:0}
@@ -1559,7 +1567,7 @@ function chartCard(){
 }
 function hstats(arr){return '<div class="hstats">'+arr.map(a=>'<a href="'+a[2]+'" class="'+(a[3]?'warn':'')+'">'+ic(a[4]||'arrow')+'<span style="display:flex;flex-direction:column;gap:3px"><b data-count="'+a[0]+'">'+a[0]+'</b><span>'+esc(a[1])+'</span></span></a>').join('')+'</div>';}
 
-/* dashboard Super Admin: hanya pratinjau surat masuk, surat keluar, dan keuangan; setiap kartu tersambung ke peran yang memegangnya (Sekretaris, Bendahara) */
+/* dashboard Super Admin: di bawah hero, pratinjau surat masuk, surat keluar, dan keuangan; setiap kartu tersambung ke peran yang memegangnya (Sekretaris, Bendahara) */
 function viewDashSuper(){
  const c=counts(),d0=new Date(),y=d0.getFullYear(),m=d0.getMonth();
  bendPastikan();
@@ -1586,7 +1594,6 @@ function viewDashSuper(){
  return '<div class="pv-grid">'+cMasuk+cKeluar+cKeu+'</div>';
 }
 function viewDashboard(){
- if(role==='sek')return viewDashSuper();
  const c=counts();const mon=new Date().getMonth(),yr=new Date().getFullYear();
  const inMon=t=>{const d=new Date(t);return d.getMonth()===mon&&d.getFullYear()===yr;};
  const late=S.masuk.map(x=>({x,r:macet(x),k:'m'})).concat(S.keluar.map(x=>({x,r:macet(x),k:'k'}))).filter(o=>o.r);
@@ -1604,12 +1611,15 @@ function viewDashboard(){
   '<div class="card"><div class="card-h"><h2>Perlu perhatian</h2></div><div>'+alerts+'</div></div></div>';
  }
  const cd=chartData(),sm=cd.m.reduce((a,b)=>a+b,0),sk=cd.k.reduce((a,b)=>a+b,0);
- return '<section class="hero'+heroAnimCls()+'">'+heroTop('Sekretariat')+
+ const heroSek='<section class="hero'+heroAnimCls()+'">'+heroTop('Sekretariat')+
   '<div class="hero-grid"><div class="hero-num"><span class="eyebrow">Surat tercatat · 6 bulan terakhir</span><span class="big" data-count="'+(sm+sk)+'">'+(sm+sk)+'</span>'+
   '<div class="hero-sub"><span><i style="background:var(--lime)"></i>'+sm+' masuk</span><span><i style="background:#fff"></i>'+sk+' keluar</span><span>'+S.masuk.filter(x=>inMon(x.t)).length+' masuk bulan ini</span></div>'+
   '<div class="hero-actions"><button class="btn lime" data-act="newK">'+ic('plus')+'Buat Surat Keluar</button></div></div>'+chartCard()+'</div>'+
   hstats([[c.masuk,'Menunggu disposisi Anda','#disposisi',c.masuk>0,'forward'],[c.acc,'Menunggu ACC Superadmin','#keluar',c.acc>0,'shield'],[late.length,'Surat macet','#tracking',late.length>0,'alert']])+
- '</section>'+PROTO+
+ '</section>';
+ // Super Admin: hero tetap, lalu pratinjau surat masuk, surat keluar, dan keuangan (tanpa daftar panjang)
+ if(role==='sek')return heroSek+viewDashSuper();
+ return heroSek+PROTO+
  setorCard()+'<div class="dash-low"><div class="card"><div class="card-h"><h2>Perlu perhatian</h2><span class="hint" title="Disposisi 24 jam · ACC 24 jam · bukti terima 2 hari · mendesak 3 jam">batas 24 jam · 2 hari · 3 jam</span></div><div>'+alerts+'</div></div>'+
   '<div class="card"><div class="card-h"><h2>Surat masuk terbaru</h2><a class="btn ghost sm" href="#masuk">Semua '+ic('arrow','i-s')+'</a></div><div>'+S.masuk.slice(0,5).map(x=>'<div class="task"><div class="tx"><b>'+esc(x.perihal)+'</b><small>'+katTag(x.kat,x.ent)+' · '+ago(x.t)+'</small></div>'+stM(x)+'<button class="btn sm" data-act="openM" data-id="'+x.id+'">Buka</button></div>').join('')+'</div></div>'+
   '<div class="card"><div class="card-h"><h2>Surat keluar terbaru</h2><a class="btn ghost sm" href="#keluar">Semua '+ic('arrow','i-s')+'</a></div><div>'+S.keluar.slice(0,5).map(x=>'<div class="task"><div class="tx"><b>'+esc(x.perihal)+'</b><small><span class="mono">'+esc(x.no)+'</span> · '+esc(x.ent)+'</small></div>'+(x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+mini(x)+'<button class="btn sm" data-act="openK" data-id="'+x.id+'">Buka</button></div>').join('')+'</div></div>'+
@@ -1943,7 +1953,7 @@ function render(){
  renderNav(v);updateTop();updateWaBtn();
  $('#pageTitle').textContent=(VIEWS_META.find(m=>m.id===v)||{t:'Dashboard'}).t;
  $('#topClock').hidden=v!=='dashboard';tickClock();
- $('#view').className='view'+(v==='dashboard'&&role!=='sek'?' dash':'');
+ $('#view').className='view'+(v==='dashboard'?(role==='sek'?' dashc':' dash'):'');
  $('#view').innerHTML=VIEWS[v]();
  if(v==='dashboard'&&wasHero)countUp($('#view'));
  closeDrawer();

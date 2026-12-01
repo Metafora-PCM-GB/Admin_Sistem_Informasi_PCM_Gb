@@ -104,6 +104,7 @@
       paintNav(cur);
       title.textContent = cur.t;
       document.title = cur.t + ' · ' + R.label + ' · PCM Gombong';
+      view.classList.toggle('dashc', cur.id === 'dashboard');
       view.scrollTop = 0;
       window.scrollTo(0, 0);
       var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R };

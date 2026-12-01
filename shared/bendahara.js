@@ -252,7 +252,25 @@
     var maks = names.length ? aum[names[0]].infak + aum[names[0]].swo : 1, totAum = names.reduce(function (a, n) { return a + aum[n].infak + aum[n].swo; }, 0);
     var belum = PCM.master.MASTER.AUM.filter(function (n) { return !aum[n]; });
 
-    host.innerHTML =
+    /* hero: saldo kas sekarang dan arus kas 6 bulan terakhir, tidak ikut pilihan bulan dan tahun di bawahnya */
+    var hk = K(), hn = new Date(), bulanIni = all.filter(function (r) { return inPer(r.t, hn.getFullYear(), hn.getMonth()); });
+    var tfT = function (r) { return r.t; };
+    var gm = hk.perBulan(all.filter(function (r) { return ok(r) && r.jenis === 'masuk'; }), tfT, 6, nom);
+    var gk = hk.perBulan(all.filter(function (r) { return ok(r) && r.jenis === 'keluar'; }), tfT, 6, nom);
+    var danaTunggu = S.rows.filter(function (r) { return r.tipe === 'dana' && r.status === 'menunggu'; }).length;
+    var heroHtml = hk.hero({
+      tag: 'Bendahara', eyebrow: 'Saldo kas PCM', big: rp(jumlah(all, 'masuk') - jumlah(all, 'keluar')), kecil: true,
+      sub: [['var(--lime)', 'Masuk ' + rp(jumlah(bulanIni, 'masuk')) + ' bulan ini'], ['#fff', 'Keluar ' + rp(jumlah(bulanIni, 'keluar')) + ' bulan ini']],
+      aksi: '<a class="btn lime" href="#masuk">' + ctx.ic('plus') + 'Catat Pemasukan</a><a class="btn glass" href="#keluar">' + ctx.ic('plus') + 'Catat Pengeluaran</a>',
+      grafik: { judul: 'Arus kas', sub: 'per bulan', legend: [['var(--lime)', 'Pemasukan'], ['#fff', 'Pengeluaran']], labels: gm.labels, a: gm.v, b: gk.v, min: 100000, fmt: hk.singkat, kiri: 46, badge: 'Masuk ' + hk.singkat(gm.v[gm.v.length - 1]) },
+      stat: [
+        [rp(kbOut), 'Kas bon belum kembali', '#riwayat', kbOut > 0, 'wallet'],
+        [danaTunggu, 'Permohonan dana menunggu', '#riwayat', danaTunggu > 0, 'doc'],
+        [rp(jumlah(bulanIni, 'masuk', 'Infak AUM') + jumlah(bulanIni, 'masuk', 'SWO AUM')), 'Setoran AUM bulan ini', '#masuk', false, 'down']
+      ]
+    });
+
+    host.innerHTML = heroHtml +
       '<div class="card">' + judulBar('Ringkasan keuangan') + '<div class="card-b stack">' +
         '<div class="keu-kpi">' +
           '<div><span>Saldo awal</span><b>' + rp(awal) + '</b></div>' +

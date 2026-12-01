@@ -595,6 +595,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .view.dash .hstats{margin-top:12px}
   .view.dash .hstats a{padding:10px 14px}
   .view.dash .proto{flex:none}
+  .view.dashc .hero{padding:16px 22px 18px}
+  .view.dashc .hero-top{margin-bottom:10px}
+  .view.dashc .hero-grid{gap:20px}
+  .view.dashc .hero-num{gap:8px}
+  .view.dashc .hero-num .big:not(.btn){font-size:clamp(46px,5vw,64px)}
+  .view.dashc .hero-num .big.rp{font-size:clamp(30px,3.6vw,46px)}
+  .view.dashc .hero-card svg.chart{max-height:138px}
+  .view.dashc .hstats{margin-top:12px}
+  .view.dashc .hstats a{padding:10px 14px}
   .view.dash .dash-low{flex:1;min-height:0}
   .view.dash .dash-low>.card{display:flex;flex-direction:column;min-height:0}
   .view.dash .dash-low>.card>.card-h{flex:none}

@@ -89,11 +89,9 @@
         var acc = k.filter(function (r) { return r.status === 'menunggu_acc'; }).length;
         var proses = k.filter(function (r) { return PROSES.indexOf(r.status) >= 0; }).length;
         var now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+        var tfT = function (r) { return r.t; }, pm = PCM.kit.perBulan(m, tfT), pk = PCM.kit.perBulan(k, tfT);
+        var sm = pm.v.reduce(function (x, y2) { return x + y2; }, 0), sk = pk.v.reduce(function (x, y2) { return x + y2; }, 0);
         var bulanIni = m.filter(function (r) { var d = new Date(Number(r.t)); return d.getFullYear() === y && d.getMonth() === mo; }).length;
-        function hs(n, label, href, warn, icon) {
-          return '<a href="' + href + '" class="' + (warn ? 'warn' : '') + '">' + ic(icon) +
-            '<span style="display:flex;flex-direction:column;gap:3px"><b>' + n + '</b><span>' + esc(label) + '</span></span></a>';
-        }
         var terbaruM = m.slice(0, 5).map(function (r) {
           return '<div class="task"><div class="tx"><b>' + esc(r.perihal || '(tanpa perihal)') + '</b><small>' + kat(r.kat, r.asal) + ' · ' + esc(tgl(r.t)) + '</small></div>' +
             pill(MASUK, MASUK_PILL, r.status) + '</div>';
@@ -105,18 +103,17 @@
         }).join('') || '<div class="empty">Belum ada surat keluar.</div>';
 
         el.innerHTML =
-          '<section class="hero">' +
-            '<div class="hero-top"><div class="hero-logo"><img src="' + ctx.ui.LOGO.banner + '" alt="PCM Gombong"></div><span class="hero-tag">Sekretaris</span></div>' +
-            '<div class="hero-grid one"><div class="hero-num"><span class="eyebrow">Surat tercatat</span>' +
-              '<span class="big">' + (m.length + k.length) + '</span>' +
-              '<div class="hero-sub"><span><i style="background:var(--lime)"></i>' + m.length + ' masuk</span><span><i style="background:#fff"></i>' + k.length + ' keluar</span><span>' + bulanIni + ' masuk bulan ini</span></div>' +
-            '</div></div>' +
-            '<div class="hstats">' +
-              hs(menunggu, 'Menunggu disposisi', '#masuk', menunggu > 0, 'forward') +
-              hs(acc, 'Menunggu ACC', '#keluar', acc > 0, 'shield') +
-              hs(proses, 'Surat keluar dalam proses', '#keluar', false, 'send') +
-            '</div>' +
-          '</section>' +
+          PCM.kit.hero({
+            tag: 'Sekretaris', eyebrow: 'Surat tercatat · 6 bulan terakhir', big: sm + sk,
+            sub: [['var(--lime)', sm + ' masuk'], ['#fff', sk + ' keluar'], [null, bulanIni + ' masuk bulan ini']],
+            aksi: '<a class="btn lime" href="#surat">' + ic('plus') + 'Buat Surat Keluar</a>',
+            grafik: { judul: 'Arus surat', sub: 'per bulan', legend: [['var(--lime)', 'Masuk'], ['#fff', 'Keluar']], labels: pm.labels, a: pm.v, b: pk.v, min: 5, badge: pm.v[pm.v.length - 1] + ' bulan ini' },
+            stat: [
+              [menunggu, 'Menunggu disposisi', '#masuk', menunggu > 0, 'forward'],
+              [acc, 'Menunggu ACC', '#keluar', acc > 0, 'shield'],
+              [proses, 'Surat keluar dalam proses', '#keluar', false, 'send']
+            ]
+          }) +
           '<div class="dash-low two">' +
             '<div class="card"><div class="card-h"><h2>Surat masuk terbaru</h2><a class="btn ghost sm" href="#masuk">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + terbaruM + '</div></div>' +
             '<div class="card"><div class="card-h"><h2>Surat keluar terbaru</h2><a class="btn ghost sm" href="#keluar">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + terbaruK + '</div></div>' +
