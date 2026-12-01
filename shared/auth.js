@@ -113,7 +113,8 @@
       if (!p || !p.aktif || !p.role) {
         return signOut().then(function () { throw new Error('Akun ini belum diberi akses. Hubungi admin.'); });
       }
-      if (p.role !== role) {
+      /* akun Admin (Superadmin) boleh masuk ke panel peran mana pun */
+      if (p.role !== role && p.role !== 'admin') {
         return signOut().then(function () {
           throw new Error(role === 'admin'
             ? 'Akun ini bukan akun Admin. Pilih peran Anda di halaman awal.'
@@ -124,12 +125,12 @@
     });
   }
 
-  /* penjaga halaman: lolos hanya untuk akun dengan peran yang sama, selain itu kembali ke halaman login */
+  /* penjaga halaman: lolos untuk akun dengan peran yang sama dan untuk akun Admin (Superadmin), selain itu kembali ke halaman login */
   function requireRole(role, loginUrl) {
     function go() { location.replace(loginUrl); return new Promise(function () {}); }
     if (!load()) return go();
     return profile().then(function (p) {
-      if (p && p.aktif && p.role === role) {
+      if (p && p.aktif && (p.role === role || (p.role === 'admin' && role !== 'admin'))) {
         document.documentElement.classList.remove('pcm-wait');
         return p;
       }
@@ -147,8 +148,31 @@
     });
   }
 
+  /* Admin pindah dari panel peran kembali ke aplikasi Admin: sesi terbaru dikembalikan ke penyimpanan aplikasi Admin
+     (kunci simrat-auth) supaya token penyegar yang dipakai kedua halaman tetap satu garis dan tidak saling membatalkan. */
+  function keAdmin() {
+    var s = load();
+    if (!s) return;
+    var u = null;
+    try { u = JSON.parse(sessionStorage.getItem('pcm-admin-user') || 'null'); } catch (e) {}
+    var j = JSON.stringify({
+      access_token: s.access_token, token_type: 'bearer', expires_in: 3600, expires_at: s.expires_at, refresh_token: s.refresh_token,
+      user: u || { id: s.user && s.user.id, email: s.user && s.user.email, aud: 'authenticated', role: 'authenticated' }
+    });
+    try {
+      if (sessionStorage.getItem('simrat-auth') !== null) sessionStorage.setItem('simrat-auth', j);
+      else localStorage.setItem('simrat-auth', j);
+    } catch (e) {}
+  }
+  /* Keluar dari akun Admin lewat panel peran: sesi di penyimpanan aplikasi Admin ikut dihapus */
+  function bersihAdmin() {
+    try { localStorage.removeItem('simrat-auth'); sessionStorage.removeItem('simrat-auth'); sessionStorage.removeItem('pcm-admin-user'); } catch (e) {}
+  }
+
   PCM.auth = {
     api: api,
+    keAdmin: keAdmin,
+    bersihAdmin: bersihAdmin,
     login: login,
     profile: profile,
     requireRole: requireRole,

@@ -1,6 +1,6 @@
 # Rencana dan catatan struktur
 
-Diperbarui 1 Desember 2026 (tahap 3: surat, Bendahara, unit, aset).
+Diperbarui 1 Desember 2026 (tahap 4: Superadmin tanpa kunci ganda, Panel Peran, deploy GitHub Pages).
 
 ## Prinsip
 Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombong`), satu data surat. Aplikasi Sekretariat yang sudah berjalan tidak dibangun ulang. Yang ditambahkan: pilihan peran sebelum login, halaman per peran, dan pintu masuk `/admin`. Semua halaman membaca data yang sama.
@@ -9,7 +9,8 @@ Sistem ini satu kesatuan. Satu database (Supabase proyek `sekretariat-pcm-gombon
 1. Halaman awal (`index.html`): satu dropdown "Pilih peran". Setelah dibuka tampil enam bar: Sekretaris, Bendahara, Majelis, PRM, ORTOM, AUM. Memilih satu bar memunculkan form login di halaman yang sama (username atau email dan kata sandi; username tanpa "@" dibaca sebagai `username@pcmgombong.or.id`). Peran yang berhasil login diingat di perangkat (kunci `pcm-role`). Kalau sesi login masih aktif, halaman awal langsung masuk ke dashboard peran akun itu.
 2. Halaman login per peran (`<peran>/index.html`) tetap ada sebagai tautan langsung, isinya form yang sama.
 3. Dashboard peran (`<peran>/dashboard.html`): hanya terbuka untuk akun dengan peran yang sama. Akun lain dikembalikan ke halaman awal, lalu diteruskan ke dashboard perannya sendiri. Tombol Keluar juga kembali ke halaman awal.
-4. Admin tidak memilih peran. Tautan "Masuk sebagai Admin" di halaman awal membuka `admin/`, yaitu aplikasi Sistem Informasi Sekretariat lengkap dengan layar login sendiri (email dan kata sandi). Aplikasi ini hanya terbuka untuk akun dengan `role = 'admin'`.
+4. Superadmin (akun dengan `role = 'admin'`) boleh masuk ke ke-6 panel peran tanpa kunci dan tanpa login ulang. Ada dua jalan: menu "Panel Peran" di aplikasi Admin (kartu enam peran; sesi Admin disalin ke sesi panel), atau login biasa lewat dropdown peran dengan akun admin untuk peran mana pun. Di panel, label pengguna tampil "Admin · <peran>", sidebar memuat bagian "Panel peran" untuk pindah antar panel dan tautan "Kembali ke Admin" (menyalin sesi terbaru kembali ke aplikasi Admin). Keluar dari panel menghapus kedua sesi.
+5. Admin tidak memilih peran. Tautan "Masuk sebagai Admin" di halaman awal membuka `admin/`, yaitu aplikasi Sistem Informasi Sekretariat lengkap dengan layar login sendiri (email dan kata sandi). Aplikasi ini hanya terbuka untuk akun dengan `role = 'admin'`.
 
 ## Struktur folder
 - `index.html`: pilih peran.
@@ -30,7 +31,7 @@ Acuan tampilan dan cara pakai (UI/UX) adalah aplikasi Admin (`admin/index.html`,
   - Majelis, PRM, ORTOM: Beranda, Surat, Agenda, Terdekat, Dokumen. Sejarah, Profil, Struktur, Kegiatan Terlaksana ada di menu garis tiga.
   - AUM: Beranda, Surat, Aset, Agenda, Dokumen. Menu Aset juga ada di sidebar desktop.
 - Sekretaris: Dashboard, Buat Surat, Surat Masuk, Surat Keluar (cari dan saring), Jadwal Rapat (tambah, ubah, selesai, batal, hapus), Notulensi Rapat, Arsip Dokumen (tautan atau unggah berkas). Dashboard menampilkan rapat terdekat.
-- Bendahara: Dashboard (ringkasan periode dengan pilihan bulan dan tahun, pengeluaran hari ini, minggu ini, bulan ini, tahun ini, pemasukan per AUM, tunai dan transfer per bank atau e-wallet, diagram alur kas hijau untuk pemasukan dan merah untuk pengeluaran), Pemasukan dan Pengeluaran (catat transaksi, saringan tunai atau transfer lalu bank atau e-wallet lalu nama, selisih periode), Nota dan Riwayat (buku kas, nota, kas bon, permohonan dana; transaksi hanya bisa dibatalkan), Buat Surat. Kunci PIN tidak lagi habis dalam 15 menit: sesi PIN Bendahara berlaku 7 hari, tetap terbuka saat halaman dimuat ulang, dan berakhir saat tombol Kunci atau Keluar ditekan. Super Admin tetap 15 menit.
+- Bendahara: Dashboard (ringkasan periode dengan pilihan bulan dan tahun, pengeluaran hari ini, minggu ini, bulan ini, tahun ini, pemasukan per AUM, tunai dan transfer per bank atau e-wallet, diagram alur kas hijau untuk pemasukan dan merah untuk pengeluaran), Pemasukan dan Pengeluaran (catat transaksi, saringan tunai atau transfer lalu bank atau e-wallet lalu nama, selisih periode), Nota dan Riwayat (buku kas, nota, kas bon, permohonan dana; transaksi hanya bisa dibatalkan), Buat Surat. Kunci PIN tidak lagi habis dalam 15 menit: sesi PIN Bendahara berlaku 7 hari, tetap terbuka saat halaman dimuat ulang, dan berakhir saat tombol Kunci atau Keluar ditekan. Akun Superadmin tidak memakai PIN ini: data keuangan langsung terbuka di panel Bendahara maupun menu Bendahara di aplikasi Admin.
 - Majelis, PRM, ORTOM, AUM (modul `unit.js`): Dashboard berisi kartu unit (Majelis dan Lembaga, 15 PRM dengan nama ketua, 7 ORTOM, 26 AUM per kelompok), pilih satu unit lalu menu bekerja untuk unit itu: Buat Surat (pengirim terisi nama unit), Sejarah, Profil, Struktur, Agenda Kegiatan, Info Kegiatan Terdekat (semua unit sejenis), Kegiatan Terlaksana, Dokumentasi (foto atau PDF dan tautan). AUM punya menu Aset: ringkasan nilai, barang, tanah, kendaraan, SDM (karyawan, dosen, teknisi IT, tenaga tambahan), dan khusus perguruan tinggi (centang di Profil) fakultas, program studi, mahasiswa semester 1 sampai 8, alumni.
 
 ## Database (proyek lama yang dipakai terus)
@@ -48,6 +49,12 @@ Acuan tampilan dan cara pakai (UI/UX) adalah aplikasi Admin (`admin/index.html`,
   - Fungsi `catat_kas(p)` dan `batalkan_kas(p_id, p_alasan)` untuk peran bendahara dengan sesi PIN aktif; kas baru punya kolom opsional `metode` (tunai atau transfer), `via` (Bank atau E-Wallet), `kanal` (nama bank atau e-wallet). `buka_bendahara` untuk peran bendahara membuat sesi 7 hari.
   - Kebijakan storage bucket `scan` untuk nota: peran bendahara boleh membaca dan mengunggah berkas yang namanya diawali `u` (nama transaksi kas).
 - Akun hanya dengan `role` (tanpa `peran` lama) tidak bisa memakai fungsi lama: semua RPC menolaknya. Akun baru dari pendaftaran mandiri tidak punya peran sama sekali dan tidak bisa membaca apa pun.
+- Tahap 4 (migrasi `admin_tanpa_kunci_surat_bendahara`, hanya melonggarkan untuk Superadmin; peran lain tidak berubah):
+  - `bendahara_aktif()` mengembalikan benar untuk akun Superadmin (`peran = 'sek'` dan `role = 'admin'`) tanpa header `x-bendahara`. Akun Bendahara tetap wajib PIN.
+  - `setujui_keluar` dan `tolak_keluar` hanya memeriksa `peran_saya() = 'sek'`; kunci Superadmin tidak lagi diminta (nilai `p_pin` diabaikan). `cek_kunci`, `kunci_benar`, dan `atur_kunci` tidak berubah: kunci Superadmin masih dipakai untuk pengaturan Telegram dan "ganti kunci" (edge function `telegram` memeriksanya).
+  - `catat_kas` dan `batalkan_kas` menerima peran `bendahara` atau `admin`.
+  - `buat_surat_peran`: Superadmin boleh membuat surat atas nama peran lain lewat panel (klien mengirim `peran`; nilai `admin` atau di luar enam peran ditolak).
+  - Kebijakan storage `berkas` (unggah, hapus) dan `scan` (baca, unggah nota) juga meloloskan Superadmin; folder `berkas` tetap harus salah satu dari enam peran.
 - Hanya kunci publik (publishable) yang ada di repo. Jangan pernah memasukkan kunci `service_role` ke repo atau halaman.
 
 ## Membuat akun
@@ -65,18 +72,20 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 - Halaman Bendahara mencatat lewat fungsi database, bukan langsung ke tabel. Transaksi tidak bisa diubah, hanya dibatalkan (alasan wajib) dan dicatat ulang. Kas bon dan permohonan dana masih hanya dibaca. Transaksi lama tanpa data tunai atau transfer ditampilkan sebagai "cara bayar belum dicatat".
 - Akun peran Majelis, PRM, ORTOM, dan AUM masing-masing satu akun koordinator yang memegang semua unit sejenis; belum ada akun per unit. Siapa yang mengisi data unit mana belum dibedakan.
 - Tes otomatis memakai tiruan Supabase karena sandbox tidak bisa menjangkau CDN supabase-js. Login nyata ke Supabase belum diuji sampai akun asli dibuat.
-- GitHub Pages untuk repo privat butuh paket berbayar. Alternatif: Vercel atau Cloudflare Pages. Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama sampai dideploy ulang dari repo ini.
-- Workflow deploy GitHub Pages belum pernah dijalankan.
+- Akibat Superadmin tanpa kunci kedua: siapa pun yang memegang kata sandi akun Superadmin kini bisa menyetujui atau menolak surat dan membuka keuangan. Kata sandi akun itu harus kuat dan tidak dibagikan. Bendahara tetap memakai PIN-nya sendiri.
+- Situs hidup ada di GitHub Pages (`https://metafora-pcm-gb.github.io/Admin_Sistem_Informasi_PCM_Gb/`), dideploy lewat workflow `deploy.yml` (jalankan manual dari tab Actions, sumber Pages = GitHub Actions). Situs Vercel `sekretariat-pcm-gombong` masih memakai file lama dan tidak dipakai lagi dari repo ini (aplikasi GitHub Vercel belum punya akses ke organisasi).
 
 ## Belum dikerjakan
 - Uji login nyata ke enam akun peran, lalu ganti kata sandi sementara mereka sebelum dipakai sungguhan.
 - Beri akun admin (email) lewat SQL: `update public.profil set role='admin' where id='<uuid akun>';`.
 - Panel Bendahara: kas bon dan permohonan dana belum bisa diajukan atau disetujui dari halaman peran, inventaris dan laporan cetak belum ada.
 - Ketentuan membuat surat yang rinci (menyusul dari pengurus): isi baku per jenis, siapa menandatangani, alur persetujuan per peran.
+- Matikan "Allow new users to sign up" (masih menyala) dan nyalakan perlindungan kata sandi bocor di Supabase → Authentication.
+- Isi menu Admin akan disesuaikan lagi (permintaan pengelola): termasuk menu Superadmin yang belum ada di enam peran.
 - Aturan penyimpanan nota: kebijakan storage `scan` untuk Bendahara masih mensyaratkan sesi PIN aktif (`bendahara_aktif()` membaca header `x-bendahara`). Belum teruji apakah Storage Supabase meneruskan header itu. Bila unggah atau lihat nota gagal di dunia nyata, kebijakan itu perlu dilonggarkan menjadi cukup peran bendahara (data keuangan di tabel `keuangan` tetap terkunci PIN).
 - Folder bidang lain: daftar bidang belum ada. Minta ke pengurus, lalu buat satu folder per bidang dengan pola yang sama (`index.html` dan `dashboard.html`, tambahkan di `PCM.roles` dan di cek `profil.role`).
 - Proyek Supabase `pcm-gombong` (ref `pabuyxjeyyudmwokzxai`) adalah percobaan yang ditinggalkan dan kosong. Hapus lewat dashboard Supabase.
 
 ## Catatan
-- Repo ini privat karena memuat gambar TTD dan stempel resmi PCM. Jangan dijadikan publik tanpa pertimbangan.
+- Repo ini sudah dijadikan publik supaya GitHub Pages bisa dipakai tanpa paket berbayar. Konsekuensinya gambar TTD dan stempel resmi PCM (`kop-ttd-*.webp`, `kop-stempel.webp`) dan seluruh kode bisa dilihat siapa saja. Data tetap aman di database (RLS), tetapi pertimbangkan mengganti gambar TTD dan stempel dengan versi yang boleh dibuka publik, atau memindahkan situs ke hosting dengan repo privat.
 - Salinan aplikasi lama tanpa kertas surat baru ada di riwayat git (commit `b62baa6`, file `sistem-asli.html`).

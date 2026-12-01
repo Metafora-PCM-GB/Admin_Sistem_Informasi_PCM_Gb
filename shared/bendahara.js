@@ -30,7 +30,9 @@
   }
   function ssGet() { try { return sessionStorage.getItem(SS) || ''; } catch (e) { return ''; } }
   function ssSet(v) { try { if (v) sessionStorage.setItem(SS, v); else sessionStorage.removeItem(SS); } catch (e) {} }
-  function hdr() { return { 'x-bendahara': S.token }; }
+  /* akun Admin (Superadmin) tidak memakai PIN: server meloloskannya langsung, jadi tidak ada header PIN */
+  function admin() { return !!(ctx && ctx.p && ctx.p.role === 'admin'); }
+  function hdr() { return admin() ? {} : { 'x-bendahara': S.token }; }
 
   var S = { token: '', rows: null, tab: 'kas', y: new Date().getFullYear(), m: new Date().getMonth(), metode: 'semua', via: 'semua', kanal: 'semua' };
   var host = null, ctx = null, cur = 'dashboard', R = 0;
@@ -121,7 +123,7 @@
         BL.map(function (b, i) { return '<option value="' + i + '"' + (m === i ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select>' +
       '<select class="in" id="bdThn" style="width:auto;border-radius:999px" aria-label="Tahun">' +
         tahun.map(function (v) { return '<option' + (v === y ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></div>' +
-      '<div class="lap-ctl">' + (extra || '') + '<button class="btn sm ghost" type="button" id="bdKunci" title="Kunci menu Bendahara sekarang">' + ic('lock', 'i-s') + 'Kunci</button></div></div>';
+      '<div class="lap-ctl">' + (extra || '') + (admin() ? '' : '<button class="btn sm ghost" type="button" id="bdKunci" title="Kunci menu Bendahara sekarang">' + ic('lock', 'i-s') + 'Kunci</button>') + '</div></div>';
   }
   function pasangBar() {
     var b = document.getElementById('bdKunci');
@@ -556,7 +558,7 @@
   /* ---------- arah tampilan ---------- */
   function render(id) {
     cur = id;
-    if (!S.token || !S.rows) { kunci(''); return; }
+    if (!S.rows || (!S.token && !admin())) { kunci(''); return; }
     if (id === 'masuk') vKas('masuk');
     else if (id === 'keluar') vKas('keluar');
     else if (id === 'riwayat') vRiwayat();
@@ -578,6 +580,15 @@
       if (S.lastId !== id) { S.metode = 'semua'; S.via = 'semua'; S.kanal = 'semua'; S.lastId = id; }
       var mine = ++R;
       if (id === 'surat') { PCM.surat.view(el, c, { asal: 'Bendahara PCM' }); return; }
+      if (admin()) {
+        /* Superadmin: langsung muat data keuangan tanpa PIN */
+        if (S.rows) { render(id); return; }
+        el.innerHTML = '<div class="card"><div class="empty">Memuat data keuangan…</div></div>';
+        muat().then(function () { if (mine === R) render(id); }, function (ex) {
+          if (mine === R) el.innerHTML = '<div class="card"><div class="empty">' + c.esc(ex.message || 'Data keuangan belum bisa dimuat.') + '</div></div>';
+        });
+        return;
+      }
       if (S.token && S.rows) { render(id); return; }
       if (!S.token && !ssGet()) { kunci(''); return; }
       el.innerHTML = '<div class="card"><div class="empty">Memuat data keuangan…</div></div>';

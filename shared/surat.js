@@ -106,6 +106,7 @@
         PCM.data.rpc('buat_surat_peran', {
           p: {
             perihal: per, ent: ent, kat: K.v(el, 'srKat'), tpl: K.v(el, 'srTpl'), kode: K.v(el, 'srKode'), masalah: K.v(el, 'srMas'),
+            peran: ctx.role, /* dipakai server hanya bila pembuatnya akun Admin: surat dicatat atas nama panel yang sedang dibuka */
             isi: isi, asal: K.v(el, 'srAsal'), catatan: K.v(el, 'srCat'), ttd: K.v(el, 'srTtd'), tglSurat: tg, hijri: K.hijri(tg),
             lamp: Math.max(0, Math.min(999, Number(K.v(el, 'srLamp')) || 0))
           }

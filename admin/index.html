@@ -729,6 +729,13 @@ table.swo td:first-child,table.swo th:first-child{position:sticky;left:0;backgro
 .lg-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:100vh;font-weight:600;color:var(--muted)}
 .btn.wait{opacity:.6;pointer-events:none}
 img[data-sb]{min-height:120px;background:var(--surface-2)}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pr-card{display:flex;align-items:center;gap:14px;padding:14px 15px;border:1px solid var(--line);border-radius:var(--r-in);background:var(--surface);color:inherit;text-decoration:none;transition:border-color .15s,background-color .15s,transform .15s}
+.pr-card:hover,.pr-card:focus-visible{border-color:var(--green);background:var(--surface-2);transform:translateY(-1px)}
+.pr-ic{width:42px;height:42px;flex:none;border-radius:12px;background:var(--green-soft);color:var(--green);display:grid;place-items:center}
+.pr-ic svg.i{width:22px;height:22px}
+.pr-t{min-width:0;flex:1}.pr-t b{display:block;font-size:15px}.pr-t small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);line-height:1.35}
+@media (prefers-reduced-motion:reduce){.pr-card{transition:none}}
 </style>
 
 <div id="login" class="login" hidden></div>
@@ -1077,7 +1084,7 @@ async function ambilNomor(nama){const {data,error}=await sb.rpc('ambil_nomor',{p
 function terimaBaris(d){if(!d||!d.id)return;SNAP.keluar.set(d.id,JSON.stringify(d));const i=S.keluar.findIndex(x=>x.id===d.id);if(i>=0)S.keluar[i]=d;else S.keluar.unshift(d);}
 async function tgCall(body){const {data,error}=await sb.functions.invoke('telegram',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.pesan)m=j.pesan;}catch(e){}throw new Error(m);}return data;}
 const ajukanTele=id=>tgCall({aksi:'ajukan',id});
-const teleMsg=(r,ok)=>r&&r.ok?ok:(r&&r.pesan)||'Telegram belum tersambung. Pak Ramli bisa meninjau surat ini dari aplikasi dengan kunci Superadmin.';
+const teleMsg=(r,ok)=>r&&r.ok?ok:(r&&r.pesan)||'Telegram belum tersambung. Pak Ramli bisa meninjau surat ini langsung dari aplikasi (menu Surat Keluar).';
 async function kirimKeluar(x,sup){
  await save();if(saveFailed)throw new Error('surat belum tersimpan ke server');
  if(sup!=='ajukan'){const {data,error}=sup==='super'?await sb.rpc('setujui_keluar',{p_pin:SUPER.pin,p_id:x.id,p_via:'Superadmin'}):await sb.rpc('terbitkan_keluar',{p_id:x.id});const em=error?error.message:data&&data.error;if(em){if(/kunci/i.test(em))lockSuper();toast('Surat tersimpan sebagai "Menunggu ACC", tapi belum terbit: '+em);bg();return;}terimaBaris(data);bg();toast('Surat terbit. Nomor: '+data.no);}
@@ -1135,7 +1142,9 @@ let role='sek';
 // dibuka dengan kunci yang hanya Pak Ramli tahu, dan terkunci lagi otomatis.
 const SUPER_MS=15*60e3;
 let SUPER={until:0,pin:''},kunciGagal=0,kunciJeda=0,afterUnlock=null;
-const isSuper=()=>role==='sek'&&SUPER.until>now();
+/* Superadmin tidak lagi memakai kunci untuk surat (ACC, tolak, surat mendesak). Kunci tinggal untuk pengaturan Telegram dan ganti kunci. */
+const isSuper=()=>role==='sek';
+const kunciAktif=()=>role==='sek'&&SUPER.until>now();
 const superLeft=()=>Math.max(1,Math.ceil((SUPER.until-now())/60e3))+' mnt';
 async function cekKunci(pin){const {data,error}=await sb.rpc('cek_kunci',{p_pin:pin});if(error)throw error;return data;}
 async function aturKunci(lama,baru){const {error}=await sb.rpc('atur_kunci',{p_lama:lama,p_baru:baru});return error?error.message:'';}
@@ -1373,7 +1382,7 @@ async function enter(sess){
  PROF=p;session=sess;
  $('#login').hidden=false;$('#login').innerHTML='<div class="lg-loading"><span class="spin"></span>Memuat data sekretariat…</div>';
  try{await loadAll();}catch(err){loginErr='Gagal memuat data: '+(err.message||err);await sb.auth.signOut();session=null;PROF=null;S=null;showLogin();return;}
- listen();showApp();
+ BENDMUAT=0;bendPastikan();listen();showApp();
 }
 function showApp(){
  role=me().role;heroShown=false;
@@ -1382,7 +1391,7 @@ function showApp(){
  render();
 }
 function showLogin(){
- closeModal();closeDrawer();SUPER={until:0,pin:''};$('#wa').hidden=true;$('#app').hidden=true;$('#login').hidden=false;renderLogin();
+ closeModal();closeDrawer();SUPER={until:0,pin:''};BENDMUAT=0;$('#wa').hidden=true;$('#app').hidden=true;$('#login').hidden=false;renderLogin();
 }
 
 /* ---------- count up ---------- */
@@ -1419,10 +1428,10 @@ function renderNav(v){
  $('#bnav').innerHTML=bi(M('dashboard'))+bi(M('masuk'))+'<button type="button" class="fab" data-act="'+fab.act+'" aria-label="'+(role==='staf'?'Scan surat masuk':'Buat surat keluar')+'"><span class="f">'+ic(fab.i,'i-l')+'</span><span class="lbl">'+fab.l+'</span></button>'+bi(M('keluar'))+'<button type="button" data-act="menu" aria-label="Menu lainnya">'+ic('grid')+'<span class="lbl">Lainnya</span></button>';
 }
 function renderSu(){
- const b=$('#suBtn');if(!b)return;b.hidden=role!=='sek';if(b.hidden)return;
- const on=isSuper();b.className='su-btn'+(on?' on':'');b.dataset.act=on?'lockSuper':'unlock';
- b.title=on?'Mode Superadmin aktif ('+superLeft()+'). Ketuk untuk mengunci.':'Buka mode Superadmin (khusus Pak Ramli)';b.setAttribute('aria-label',b.title);
- b.innerHTML=ic(on?'shield':'lock')+'<span class="t">'+(on?'Superadmin · '+superLeft():'Mode Admin')+'</span>';
+ const b=$('#suBtn');if(!b)return;b.hidden=!(role==='sek'&&kunciAktif());if(b.hidden)return;
+ b.className='su-btn on';b.dataset.act='lockSuper';
+ b.title='Pengaturan Telegram dan kunci terbuka ('+superLeft()+'). Ketuk untuk mengunci.';b.setAttribute('aria-label',b.title);
+ b.innerHTML=ic('shield')+'<span class="t">Pengaturan · '+superLeft()+'</span>';
 }
 function updateWaBtn(){const b=$('#waBtn');if(!b)return;b.innerHTML=ic('wa')+(S.unread?'<span class="badge">'+S.unread+'</span>':'');}
 function updateTop(){
@@ -1561,7 +1570,6 @@ function mdTs(){return hijriToTs(MD.hd,MD.hm,MD.hy);}
 function mdLetter(ts,no){return letter({no,perihal:MD.perihal||'…',kepada:MD.yth||'…',isi:MD.isi||'…',ts:ts||now(),hijri:ts?MD.hd+' '+HIJRI_M[MD.hm-1]+' '+MD.hy+' H':'',mendesak:true,lamp:0});}
 function viewMendesak(){
  if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Admin (Pak Ramli)</h2><p class="hint">Masuk dengan akun Admin untuk membuat surat mendesak.</p></div>';
- if(!isSuper())return '<div class="card restricted">'+ic('key')+'<h2>Surat mendesak khusus Superadmin</h2><p class="hint">Hanya Pak Ramli yang bisa membuat surat mendesak. Buka dengan kunci Superadmin.</p><button class="btn lime" data-act="unlock">'+ic('key')+'Masukkan kunci untuk menulis surat mendesak</button></div>';
  if(!MD){const p=hijriParts(now())||{d:1,m:1,y:1448};MD={perihal:'',yth:'',isi:'',masalah:'A',hd:p.d,hm:p.m,hy:p.y};}
  const ts=mdTs(),no=nomorKeluar('',MD.masalah,ts||now());
  const hy=hijriParts(now());const years=hy?[hy.y-1,hy.y,hy.y+1]:[1447,1448,1449];
@@ -1581,9 +1589,12 @@ function viewMendesak(){
    '<div class="toolbar"><button class="btn urg big" data-act="sendMD">'+ic('bolt')+'Kirim Sekarang ke Majelis</button><span class="hint">Majelis langsung mendapat notifikasi berlabel MENDESAK.</span></div>'+
   '</div>'+
   '<div style="min-width:0"><div class="flabel" style="margin-bottom:8px">Pratinjau surat</div><div id="mdPrev">'+mdLetter(ts,no)+'</div></div>'+
- '</div></div></div>'+superPanel();
+ '</div></div></div>'+(kunciAktif()?superPanel():superTutup());
 }
-/* pengaturan Superadmin: hanya tampil di halaman Surat Mendesak setelah kunci dibuka */
+/* pengaturan Superadmin (Telegram, ganti kunci): hanya tampil di halaman Surat Mendesak setelah kunci dibuka */
+function superTutup(){
+ return '<div class="card su-panel"><div class="card-h"><h2>Pengaturan Superadmin</h2></div><div class="card-b stack"><p class="hint" style="margin:0">Sambungan Telegram dan penggantian kunci masih memakai kunci Superadmin.</p><div class="toolbar"><button class="btn" data-act="settings">'+ic('key','i-s')+'Buka pengaturan</button></div></div></div>';
+}
 function superPanel(){
  return '<div class="card su-panel"><div class="card-h"><h2>Pengaturan Superadmin</h2><span class="hint">Mode aktif · terkunci otomatis '+superLeft()+' lagi</span><button class="btn sm" data-act="lockSuper" style="margin-left:auto">'+ic('lock','i-s')+'Kunci sekarang</button></div>'+
  '<div class="card-b stack"><p class="hint" style="margin:0">Surat keluar dari Admin dikirim ke Telegram Pak Ramli dengan tombol <b>Setujui</b> dan <b>Tolak</b>. Nomor surat terbit otomatis setelah disetujui.</p>'+
@@ -1804,7 +1815,7 @@ function openK(id){const x=findK(id);if(!x)return;PROC={id,terima:null,pen:''};o
 function accBody(x){
  const pend=x.status==='menunggu_acc';let act='';
  if(pend){
-  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Mode Superadmin aktif. Periksa isi surat, lalu setujui atau tolak.</span></div><div class="field"><label for="acc_al">Alasan bila ditolak</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
+  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Periksa isi surat, lalu setujui atau tolak.</span></div><div class="field"><label for="acc_al">Alasan bila ditolak</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
    :'<div class="reading neutral">'+ic('tg')+'<span>Permintaan ACC sudah dikirim ke Telegram Pak Ramli. Nomor surat terbit otomatis setelah disetujui.</span></div><div class="toolbar">'+(role==='sek'?'<button class="btn" data-act="unlock">'+ic('key','i-s')+'Tinjau di sini (kunci Superadmin)</button>':'')+'<button class="btn ghost" data-act="tgResend" data-id="'+x.id+'">'+ic('tg','i-s')+'Kirim ulang ke Telegram</button></div>';
  }else{
   act='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+ic('x')+'<span><b>Ditolak Pak Ramli.</b> '+esc((x.acc&&x.acc.alasan)||'Tanpa catatan.')+'</span></div><div><button class="btn" data-act="remakeK" data-id="'+x.id+'">'+ic('doc','i-s')+'Perbaiki & ajukan ulang</button></div>';
@@ -1909,7 +1920,7 @@ const ACT={
   SUPER={until:now()+SUPER_MS,pin:a};closeModal();updateTop();render();toast('Kunci Superadmin tersimpan. Mode Superadmin aktif.');
  },
  gantiKunci:()=>openKunciBaru(true),
- settings:()=>{if(!isSuper()){openKunci(()=>ACT.settings());return;}openSettings();},
+ settings:()=>{if(!kunciAktif()){openKunci(()=>ACT.settings());return;}openSettings();},
  tgPair:async()=>{const el=$('#tgStat');if(el)el.innerHTML='<span class="hint">Menyiapkan link…</span>';try{const r=await tgCall({aksi:'pasang',pin:SUPER.pin});if(!r.ok){if(el)el.innerHTML='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+esc(r.pesan||'Gagal')+'</div>';return;}if(el)el.innerHTML='<div class="stack" style="gap:8px"><span>Buka link ini <b>dari HP Pak Ramli</b> (aplikasi Telegram), lalu tekan <b>Start</b>. Link berlaku 15 menit.</span><a class="btn lime" href="'+esc(r.link)+'" target="_blank" rel="noopener">'+ic('tg','i-s')+'Buka Telegram</a><span class="mono" style="font-size:12px;word-break:break-all">'+esc(r.link)+'</span></div>';}catch(err){if(el)el.innerHTML='<span class="hint">Gagal: '+esc(err.message||err)+'</span>';}},
  themeRow:()=>{ACT.theme();},
  accK:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc')return;if(!isSuper()){openKunci(()=>openK(x.id));return;}liveAcc(x.id,true);},
@@ -2061,8 +2072,30 @@ Object.assign(ACT,{
 I.wallet='<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/><path d="M16 13.5h2"/>';
 I.receipt='<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>';
 I.box='<path d="M3 7.5l9-4.5 9 4.5-9 4.5z"/><path d="M3 7.5v9l9 4.5 9-4.5v-9"/><path d="M12 12v9"/>';
-(function(){const i=VIEWS_META.findIndex(m=>m.id==='laporan');VIEWS_META.splice(i,0,{id:'bendahara',t:'Bendahara',s:'Bendahara',i:'wallet',sek:true},{id:'kasbon',t:'Kas Bon',s:'Kas bon',i:'receipt'},{id:'inventaris',t:'Inventaris & Aset',s:'Inventaris',i:'box',sek:true});})();
-Object.assign(VIEWS,{bendahara:viewBendahara,kasbon:viewKasbon,inventaris:viewInventaris});
+(function(){const i=VIEWS_META.findIndex(m=>m.id==='laporan');VIEWS_META.splice(i,0,{id:'bendahara',t:'Bendahara',s:'Bendahara',i:'wallet',sek:true},{id:'kasbon',t:'Kas Bon',s:'Kas bon',i:'receipt'},{id:'inventaris',t:'Inventaris & Aset',s:'Inventaris',i:'box',sek:true},{id:'peran',t:'Panel Peran',s:'Peran',i:'users',sek:true});})();
+Object.assign(VIEWS,{bendahara:viewBendahara,kasbon:viewKasbon,inventaris:viewInventaris,peran:viewPeran});
+/* --- Panel peran: Superadmin masuk ke 6 panel peran tanpa kunci dan tanpa login ulang --- */
+I.users='<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.6 3 4.7"/>';
+I.house='<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>';
+I.flag='<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>';
+I.building='<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>';
+const PERAN6=[['sekretaris','Sekretaris','Buat surat, surat masuk dan keluar, rapat, notulensi, arsip','inbox'],['bendahara','Bendahara','Pemasukan, pengeluaran, nota, riwayat','wallet'],['majelis','Majelis','14 majelis dan lembaga','users'],['prm','PRM','15 Pimpinan Ranting Muhammadiyah','house'],['ortom','ORTOM','7 organisasi otonom','flag'],['aum','AUM','26 amal usaha: aset, SDM, kegiatan','building']];
+function viewPeran(){
+ if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Super Admin</h2></div>';
+ return '<div class="card"><div class="card-h"><h2>Panel 6 peran</h2><span class="hint">Masuk sebagai Super Admin, tanpa kunci dan tanpa login ulang</span></div><div class="card-b"><div class="pr-grid">'+
+  PERAN6.map(r=>'<a class="pr-card" href="../'+r[0]+'/dashboard.html" data-act="bukaPeran" data-r="'+r[0]+'"><span class="pr-ic">'+ic(r[3])+'</span><span class="pr-t"><b>'+r[1]+'</b><small>'+r[2]+'</small></span>'+ic('arrow','i-s')+'</a>').join('')+
+  '</div></div></div>';
+}
+/* sesi Admin disalin ke penyimpanan panel peran (pcm-auth); data pengguna asli disimpan supaya sesi bisa dikembalikan saat kembali ke Admin */
+async function bukaPeran(r){
+ const {data}=await sb.auth.getSession();const se=data&&data.session;
+ if(!se){toast('Sesi habis. Masuk lagi.');return;}
+ try{
+  localStorage.setItem('pcm-auth',JSON.stringify({access_token:se.access_token,refresh_token:se.refresh_token,expires_at:se.expires_at,user:{id:se.user.id,email:se.user.email}}));
+  sessionStorage.setItem('pcm-admin-user',JSON.stringify(se.user));
+ }catch(e){toast('Browser menolak menyimpan sesi.');return;}
+ location.href='../'+r+'/dashboard.html';
+}
 const KEU={
  masuk:{'Infak AUM':()=>MASTER.AUM,'SWO AUM':()=>MASTER.AUM,'Infak Umum':()=>['Dana share kegiatan','Infak personal','Lain-lain'],'Piutang':()=>[]},
  keluar:{'Sekretariat':()=>[],'Majelis':()=>MASTER.Majelis,'Hutang':()=>[],'Lain-lain':()=>[]}
@@ -2090,7 +2123,14 @@ const kbBerjalan=()=>(S.kasbon||[]).filter(k=>k.status==='berjalan').reduce((a,k
 /* --- kunci Bendahara (prototipe: disimpan di browser; versi online: diperiksa server) --- */
 const BEND_MS=15*60e3;
 let BEND={until:0,token:''},bendGagal=0,bendJeda=0;
-const isBend=()=>role==='sek'&&BEND.until>now();
+const isBend=()=>role==='sek';
+/* data keuangan dimuat sekali setelah masuk: 0 belum, 1 memuat, 2 selesai, -1 gagal */
+let BENDMUAT=0;
+function bendPastikan(){
+ if(role!=='sek'||BENDMUAT!==0)return;
+ BENDMUAT=1;
+ bendMuat().then(()=>{BENDMUAT=2;if(session&&!$('#app').hidden)render();},err=>{BENDMUAT=-1;toast('Gagal memuat data keuangan: '+(err.message||err));if(session&&!$('#app').hidden)render();});
+}
 async function bendCek(pin){const {data,error}=await sb.rpc('buka_bendahara',{p_pin:pin});if(error)throw error;if(data&&data.baru)return null;return data&&data.ok?{token:data.token}:false;}
 async function bendAtur(lama,baru){const {error}=await sb.rpc('atur_kunci_bendahara',{p_lama:lama,p_baru:baru});return error?error.message:'';}
 async function bendMuat(){const {data,error}=await sb.from('keuangan').select('id,data');if(error)throw error;S.keu=[];S.dana=[];S.kasbon=[];['keu','dana','kasbon'].forEach(k=>SNAP[k].clear());data.forEach(r=>{const k=r.data.tipe==='dana'?'dana':r.data.tipe==='kasbon'?'kasbon':'keu';S[k].push(r.data);SNAP[k].set(r.id,JSON.stringify(r.data));});}
@@ -2120,8 +2160,8 @@ async function bendMasuk(pin){
 
 /* --- halaman Bendahara --- */
 function viewBendahara(){
- if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Bendahara</h2><p class="hint">Masuk dengan akun Super Admin, lalu buka dengan kunci Bendahara.</p></div>';
- if(!isBend())return '<div class="card lock-card">'+ic('wallet')+'<h2>Menu Bendahara terkunci</h2><p class="hint" style="margin:0">Hanya Bendahara yang bisa membuka menu keuangan.</p><button class="btn lime" data-act="bendKunci">'+ic('key')+'Masukkan kunci Bendahara</button></div>';
+ if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Super Admin</h2><p class="hint">Masuk dengan akun Super Admin.</p></div>';
+ if(BENDMUAT!==2){bendPastikan();return '<div class="card"><div class="empty">'+(BENDMUAT===-1?'Data keuangan gagal dimuat. <button class="btn sm" data-act="bendUlang">Coba lagi</button>':'Memuat data keuangan…')+'</div></div>';}
  const {y,m,tab}=UI.keu,list=keuPeriod(y,m),awal=saldoSebelum(perStart(y,m)),tm=sumJ(list,'masuk'),tk=sumJ(list,'keluar'),kbOut=kbBerjalan();
  const nDana=(S.dana||[]).filter(d=>d.status==='menunggu').length,nKb=(S.kasbon||[]).filter(k=>k.status==='diajukan').length;
  const rek=j=>'<div><h3>'+(j==='masuk'?'Pemasukan':'Pengeluaran')+'</h3><dl>'+Object.keys(KEU[j]).map(k=>'<dt>'+esc(k)+'</dt><dd>'+rp(sumJ(list,j,k))+'</dd>').join('')+'<dt class="tot">Total</dt><dd class="tot">'+rp(sumJ(list,j))+'</dd></dl></div>';
@@ -2130,12 +2170,12 @@ function viewBendahara(){
  return '<div class="card"><div class="card-h lap-h"><h2>Bendahara · '+perLabel(y,m)+'</h2>'+
  '<div class="lap-ctl"><select class="in" style="width:auto;border-radius:999px" data-ch="keuPer" data-f="m" aria-label="Bulan"><option value="all" '+(m==='all'?'selected':'')+'>Setahun</option>'+BULAN.map((b,i)=>'<option value="'+i+'" '+(m===i?'selected':'')+'>'+b+'</option>').join('')+'</select>'+
  '<select class="in" style="width:auto;border-radius:999px" data-ch="keuPer" data-f="y" aria-label="Tahun">'+[y-2,y-1,y,y+1].map(v=>'<option '+(v===y?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
- '<div class="lap-ctl"><button class="btn sm" data-act="keuNew" data-j="masuk">'+ic('plus','i-s')+'Pemasukan</button><button class="btn sm" data-act="keuNew" data-j="keluar">'+ic('plus','i-s')+'Pengeluaran</button><button class="btn sm ghost" data-act="bendLock" title="Kunci menu Bendahara sekarang">'+ic('lock','i-s')+'Kunci</button></div></div>'+
+ '<div class="lap-ctl"><button class="btn sm" data-act="keuNew" data-j="masuk">'+ic('plus','i-s')+'Pemasukan</button><button class="btn sm" data-act="keuNew" data-j="keluar">'+ic('plus','i-s')+'Pengeluaran</button></div></div>'+
  '<div class="card-b stack">'+
  '<div class="keu-kpi"><div><span>Saldo awal</span><b>'+rp(awal)+'</b></div><div class="km"><span>Pemasukan</span><b>'+rp(tm)+'</b></div><div class="kk"><span>Pengeluaran</span><b>'+rp(tk)+'</b></div><div><span>Saldo akhir</span><b>'+rp(awal+tm-tk)+'</b></div><div class="kb"><span>Kas bon berjalan</span><b>'+rp(kbOut)+'</b></div></div>'+
  (kbOut?'<p class="hint" style="margin:0">Uang di tangan Bendahara = saldo akhir − sisa kas bon yang masih dipegang peminjam = <b>'+rp(awal+tm-tk-kbOut)+'</b>.</p>':'')+
  '<div class="keu-rek">'+rek('masuk')+rek('keluar')+'</div>'+
- '<div class="toolbar"><button class="btn lime sm" data-act="keuXls" data-k="bulan">'+ic('grid','i-s')+'Excel '+(m==='all'?BULAN[new Date().getMonth()]:BULAN[m])+' '+y+'</button><button class="btn sm" data-act="keuXls" data-k="tahun">'+ic('grid','i-s')+'Excel tahunan '+y+'</button><button class="btn sm" data-act="keuNotaPdf">'+ic('doc','i-s')+'PDF nota '+perLabel(y,m)+'</button><button class="btn sm ghost" data-act="bendGanti">'+ic('key','i-s')+'Ganti kunci</button></div>'+
+ '<div class="toolbar"><button class="btn lime sm" data-act="keuXls" data-k="bulan">'+ic('grid','i-s')+'Excel '+(m==='all'?BULAN[new Date().getMonth()]:BULAN[m])+' '+y+'</button><button class="btn sm" data-act="keuXls" data-k="tahun">'+ic('grid','i-s')+'Excel tahunan '+y+'</button><button class="btn sm" data-act="keuNotaPdf">'+ic('doc','i-s')+'PDF nota '+perLabel(y,m)+'</button><button class="btn sm ghost" data-act="bendGanti">'+ic('key','i-s')+'Ganti PIN Bendahara</button></div>'+
  '<p class="hint" style="margin:0">File Excel bisa diedit: total, saldo, dan rekap memakai rumus, jadi ikut berubah bila angka di dalamnya diubah.</p>'+
  '</div></div>'+
  '<div class="card"><div class="card-h"><div class="keu-tabs">'+tabs.map(t=>'<button class="chip '+(tab===t[0]?'on':'')+'" data-act="keuTab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div></div>'+body+'</div>';
@@ -2468,6 +2508,8 @@ function invSeed(){
 }
 
 Object.assign(ACT,{
+ bendUlang:()=>{BENDMUAT=0;render();},
+ bukaPeran:el=>bukaPeran(el.dataset.r),
  bendKunci:()=>openKunciBend(),
  bendLock:()=>lockBend('Menu Bendahara dikunci.'),
  bendGanti:()=>openKunciBendBaru(true),

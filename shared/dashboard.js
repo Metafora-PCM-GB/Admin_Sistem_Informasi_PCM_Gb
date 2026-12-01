@@ -29,6 +29,9 @@
     if (!bar.length) bar = nav.slice(0, 5);
     bar = bar.slice(0, 5);
     var nama = p.nama || p.email || 'pengguna';
+    var admin = p.role === 'admin';
+    var PANEL = [['sekretaris', 'Sekretaris', 'mail'], ['bendahara', 'Bendahara', 'wallet'], ['majelis', 'Majelis', 'users'], ['prm', 'PRM', 'house'], ['ortom', 'ORTOM', 'flag'], ['aum', 'AUM', 'building']];
+    var label = admin ? 'Admin · ' + R.label : R.label;
     var ini = U.initial(p.nama || p.email);
 
     root.innerHTML =
@@ -38,7 +41,7 @@
             '<div class="brand-t"><b>Sistem Informasi</b><span>PCM Gombong</span></div></div>' +
           '<nav class="nav" id="nav"></nav>' +
           '<div class="side-foot">' +
-            '<div class="ucard"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(R.label) + '</span></div></div>' +
+            '<div class="ucard"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
             '<button class="side-btn m-only" type="button" data-act="themeRow">' + U.themeLabel() + '</button>' +
             '<button class="side-btn" type="button" data-act="logout" title="Keluar">' + ic('logout', 'i-s') + '<span class="lbl">Keluar</span></button>' +
           '</div>' +
@@ -49,7 +52,7 @@
             '<div class="top-mark"><img data-emblem="auto" alt="Logo Muhammadiyah"></div>' +
             '<div class="top-ttl"><h1 id="pageTitle">' + esc(nav[0].t) + '</h1></div>' +
             '<button class="icon-btn" type="button" id="themeBtn" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
-            '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(R.label) + '</span></div></div>' +
+            '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
           '</header>' +
           '<main class="view" id="view"></main>' +
         '</div>' +
@@ -72,6 +75,13 @@
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '" title="' + esc(m.t) + '"' + (on ? ' aria-current="page"' : '') + '>' +
           ic(m.i) + '<span class="lbl">' + esc(m.t) + '</span></a>';
       }).join('');
+      /* akun Admin: pindah ke panel peran lain atau kembali ke aplikasi Admin, tanpa kunci */
+      if (admin) {
+        navEl.innerHTML += '<div class="nav-label">Panel peran</div>' + PANEL.map(function (x) {
+          var on = x[0] === role;
+          return '<a href="../' + x[0] + '/dashboard.html" class="' + (on ? 'on' : '') + '" data-pindah title="' + esc(x[1]) + '">' + ic(x[2]) + '<span class="lbl">' + esc(x[1]) + '</span></a>';
+        }).join('') + '<a href="../admin/" data-act="keAdmin" title="Kembali ke Admin">' + ic('shield') + '<span class="lbl">Kembali ke Admin</span></a>';
+      }
       bnav.innerHTML = bar.map(function (m) {
         var on = m.id === cur.id;
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' +
@@ -105,11 +115,12 @@
       if (!t) return;
       if (t.closest('[data-act="menu"]')) { drawer(!side.classList.contains('open')); return; }
       if (t.id === 'scrim') { drawer(false); return; }
+      if (t.closest('[data-act="keAdmin"]')) { e.preventDefault(); PCM.auth.keAdmin(); location.href = '../admin/'; return; }
       if (t.closest('#nav a')) { drawer(false); return; }
       if (t.closest('[data-act="logout"]')) {
         /* panel boleh menutup sesinya dulu (mis. PIN Bendahara) sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
         var dulu = mod.keluar ? Promise.resolve().then(function () { return mod.keluar(); }).then(null, function () {}) : Promise.resolve();
-        dulu.then(function () { return PCM.auth.signOut(); }).then(function () { location.replace('../'); });
+        dulu.then(function () { return PCM.auth.signOut(); }).then(function () { if (admin) PCM.auth.bersihAdmin(); location.replace('../'); });
       }
     });
     document.addEventListener('keydown', function (e) {
