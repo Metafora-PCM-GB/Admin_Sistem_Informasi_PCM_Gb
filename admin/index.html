@@ -1703,8 +1703,16 @@ function trRows(){
  return head+'<div class="row trk head"><span>Jenis · No. surat</span><span>Perihal</span><span class="h-st">Status &amp; aktivitas terakhir</span><span></span></div>'+list.map(o=>{const x=o.x;const last=x.log.slice().sort((a,b)=>a.t-b.t).pop();const pills=o.j==='Masuk'?stM(x):stK(x).replace('<span class="pill p-urg">MENDESAK</span>','');return '<div class="row trk click" data-act="riwayat" data-id="'+x.id+'"><div class="meta"><span class="pill '+(o.j==='Masuk'?'p-done':o.j==='Mendesak'?'p-urg':'p-proc')+'">'+(o.j==='Mendesak'?'MENDESAK':o.j)+'</span><span class="no">'+esc(x.no)+'</span><span class="hint">'+fmtShort(x.t)+'</span></div><div class="per">'+esc(x.perihal)+'<small class="hint">'+(o.j==='Masuk'?'Pengirim: ':'Kepada: ')+esc(x.ent)+'</small></div><div class="tst"><div class="st">'+pills+'</div><small class="hint">'+esc(last.aksi)+' · '+fmtDT(last.t)+'</small></div><button class="btn sm act" data-act="riwayat" data-id="'+x.id+'">'+ic('clock','i-s')+'Riwayat</button></div>';}).join('');
 }
 
+/* sebelum bulan dipilih sendiri: bila bulan ini belum ada surat, buka bulan terakhir yang ada suratnya */
+function lapPerAwal(){
+ if(UI.lap.pilih)return;
+ const ts=S.masuk.concat(S.keluar).map(x=>+x.t).filter(Boolean);if(!ts.length)return;
+ const d0=new Date(),sama=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth();
+ if(ts.some(t=>sama(new Date(t),d0))){UI.lap.y=d0.getFullYear();UI.lap.m=d0.getMonth();return;}
+ const d=new Date(Math.max(...ts));UI.lap.y=d.getFullYear();UI.lap.m=d.getMonth();
+}
 function viewLaporan(){
- const y=UI.lap.y,m=UI.lap.m;
+ lapPerAwal();const y=UI.lap.y,m=UI.lap.m;
  const inP=t=>{const d=new Date(t);return d.getFullYear()===y&&(m==='all'||d.getMonth()===m);};
  const ms=S.masuk.filter(x=>inP(x.t)),ks=S.keluar.filter(x=>inP(x.t));
  const per=KATS.map(k=>({k,m:ms.filter(x=>x.kat===k).length,kk:ks.filter(x=>x.kat===k).length}));
@@ -2103,7 +2111,7 @@ const CH={
  fKat:e=>{$('#f_ent').innerHTML=MASTER[e.target.value].map(x=>'<option>'+esc(x)+'</option>').join('');},
  dsSel:e=>{if(e.target.checked)DS.sel.add(e.target.value);else DS.sel.delete(e.target.value);reM();},
  tr:e=>{const f=e.target.dataset.f;UI.tr[f]=e.target.value;if(f==='kat')UI.tr.ent='Semua';$('#view').innerHTML=viewTracking();},
- lap:e=>{const f=e.target.dataset.f;UI.lap[f]=f==='m'?(e.target.value==='all'?'all':+e.target.value):+e.target.value;$('#view').innerHTML=viewLaporan();},
+ lap:e=>{const f=e.target.dataset.f;UI.lap.pilih=true;UI.lap[f]=f==='m'?(e.target.value==='all'?'all':+e.target.value):+e.target.value;$('#view').innerHTML=viewLaporan();},
  kf:e=>{const f=e.target.dataset.f;KF[f]=e.target.value;if(f==='kat')KF.ent=kfEntList(KF.kat)[0];if(f==='tpl'){KF.isi=TPL[KF.tpl].isi;KF.kode=TPL[KF.tpl].kode;KF.masalah=TPL[KF.tpl].masalah;}$('#sheetB').innerHTML=kfBody();},
  kScan:e=>{const x=findK(e.target.dataset.id);const f=e.target.files[0];if(!f)return;readImage(f).then(img=>kScanDone(x,img),fileErr);},
  tScan:e=>{const x=findK(e.target.dataset.id);const f=e.target.files[0];if(!f)return;readImage(f).then(img=>{PROC.terima=img;refreshK(x);},fileErr);}
@@ -2180,6 +2188,14 @@ let KU=null,KB=null,IV=null;
 const keuOk=x=>!x.batal;
 const inPer=(t,y,m)=>{const d=new Date(t);return d.getFullYear()===y&&(m==='all'||d.getMonth()===m);};
 const perStart=(y,m)=>new Date(y,m==='all'?0:m,1).getTime();
+/* sebelum bulan dipilih sendiri: bila bulan ini belum ada transaksi, buka bulan terakhir yang ada transaksinya */
+function keuPerAwal(){
+ if(UI.keu.pilih)return;
+ const ks=S.keu||[];if(!ks.length)return;
+ const d0=new Date();
+ if(ks.some(x=>inPer(x.t,d0.getFullYear(),d0.getMonth()))){UI.keu.y=d0.getFullYear();UI.keu.m=d0.getMonth();return;}
+ const d=new Date(Math.max(...ks.map(x=>+x.t)));UI.keu.y=d.getFullYear();UI.keu.m=d.getMonth();
+}
 function keuPeriod(y,m){return (S.keu||[]).filter(x=>inPer(x.t,y,m)).sort((a,b)=>a.t-b.t||a.dibuat-b.dibuat);}
 function saldoSebelum(t0){return (S.keu||[]).filter(x=>keuOk(x)&&x.t<t0).reduce((a,x)=>a+(x.jenis==='masuk'?x.nominal:-x.nominal),0);}
 const sumJ=(list,j,k)=>list.filter(x=>keuOk(x)&&x.jenis===j&&(!k||x.kat===k)).reduce((a,x)=>a+x.nominal,0);
@@ -2229,7 +2245,7 @@ async function bendMasuk(pin){
 function viewBendahara(){
  if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Super Admin</h2><p class="hint">Masuk dengan akun Super Admin.</p></div>';
  if(BENDMUAT!==2){bendPastikan();return '<div class="card"><div class="empty">'+(BENDMUAT===-1?'Data keuangan gagal dimuat. <button class="btn sm" data-act="bendUlang">Coba lagi</button>':'Memuat data keuangan…')+'</div></div>';}
- const {y,m,tab}=UI.keu,list=keuPeriod(y,m),awal=saldoSebelum(perStart(y,m)),tm=sumJ(list,'masuk'),tk=sumJ(list,'keluar'),kbOut=kbBerjalan();
+ keuPerAwal();const {y,m,tab}=UI.keu,list=keuPeriod(y,m),awal=saldoSebelum(perStart(y,m)),tm=sumJ(list,'masuk'),tk=sumJ(list,'keluar'),kbOut=kbBerjalan();
  const nDana=(S.dana||[]).filter(d=>d.status==='menunggu').length,nKb=(S.kasbon||[]).filter(k=>k.status==='diajukan').length;
  const rek=j=>'<div><h3>'+(j==='masuk'?'Pemasukan':'Pengeluaran')+'</h3><dl>'+Object.keys(KEU[j]).map(k=>'<dt>'+esc(k)+'</dt><dd>'+rp(sumJ(list,j,k))+'</dd>').join('')+'<dt class="tot">Total</dt><dd class="tot">'+rp(sumJ(list,j))+'</dd></dl></div>';
  const tabs=[['kas','Buku kas'],['setor','Setoran AUM'],['kasbon','Kas bon'+(nKb?' ('+nKb+')':'')],['dana','Permohonan dana'+(nDana?' ('+nDana+')':'')],['nota','Nota']];
@@ -2259,7 +2275,9 @@ function keuKasTable(list,awal){
  (rows||'<tr><td colspan="7" class="empty">Belum ada transaksi di periode ini. Tekan + Pemasukan atau + Pengeluaran.</td></tr>')+'</tbody></table></div>';
 }
 /* setoran AUM: siapa sudah / belum setor */
-function setorHasil(kat,y,m){const sudah=new Set((S.keu||[]).filter(x=>keuOk(x)&&x.jenis==='masuk'&&x.kat===kat&&inPer(x.t,y,m)).map(x=>x.sub));return {sudah:MASTER.AUM.filter(a=>sudah.has(a)),belum:MASTER.AUM.filter(a=>!sudah.has(a))};}
+/* data lama memakai kategori gabungan "Infak/SWO AUM"; di laporan setoran dihitung sebagai Infak AUM (data di database tidak diubah) */
+const katAum=x=>x.kat==='Infak/SWO AUM'?'Infak AUM':x.kat;
+function setorHasil(kat,y,m){const sudah=new Set((S.keu||[]).filter(x=>keuOk(x)&&x.jenis==='masuk'&&katAum(x)===kat&&inPer(x.t,y,m)).map(x=>x.sub));return {sudah:MASTER.AUM.filter(a=>sudah.has(a)),belum:MASTER.AUM.filter(a=>!sudah.has(a))};}
 async function setoranStat(y,m){const {data,error}=await sb.rpc('statistik_setoran',{p_y:y,p_m:m});if(error)throw error;return data||{};}
 function setorRows(st){const N=MASTER.AUM.length;return SETOR.map(k=>{const sudah=st[k]||[],belum=MASTER.AUM.filter(a=>sudah.indexOf(a)<0),pct=Math.round(sudah.length/N*100);
  return '<div class="row2"><div class="lbl"><b>'+k+'</b><span>'+sudah.length+' dari '+N+' AUM sudah setor</span></div><div class="kb-bar"><i style="width:'+pct+'%"></i></div>'+(belum.length?'<details><summary>Belum setor ('+belum.length+')</summary>'+belum.map(esc).join(' · ')+'</details>':'<span class="hint">Semua AUM sudah setor.</span>')+'</div>';}).join('');}
@@ -2271,7 +2289,7 @@ function setorCard(){
 }
 function keuSetorTab(y,m){
  const kat=UI.keu.setor,mm=m==='all'?new Date().getMonth():m,h=setorHasil(kat,y,mm);
- const sw=(S.keu||[]).filter(x=>keuOk(x)&&x.jenis==='masuk'&&x.kat===kat&&new Date(x.t).getFullYear()===y);
+ const sw=(S.keu||[]).filter(x=>keuOk(x)&&x.jenis==='masuk'&&katAum(x)===kat&&new Date(x.t).getFullYear()===y);
  const cell=(a,mo)=>sw.filter(x=>x.sub===a&&(mo<0||new Date(x.t).getMonth()===mo)).reduce((s,x)=>s+x.nominal,0);
  const short=n=>n?(n/1000).toLocaleString('id-ID')+' rb':'<span class="hint">–</span>';
  const tot=i=>sw.filter(x=>i<0||new Date(x.t).getMonth()===i).reduce((s,x)=>s+x.nominal,0);
@@ -2443,7 +2461,7 @@ async function unduhExcel(kind){
   U.book_append_sheet(wb,fin(P,4,13,[14,18,18,18,18]),'Per Bulan');
   SETOR.forEach(kat=>{
    const W={};put(W,0,0,'AUM');BLN.forEach((b,i)=>put(W,i+1,0,b));put(W,13,0,'Total');
-   const sw=list.filter(x=>x.jenis==='masuk'&&x.kat===kat);
+   const sw=list.filter(x=>x.jenis==='masuk'&&katAum(x)===kat);
    MASTER.AUM.forEach((a,k)=>{const rr=k+1;put(W,0,rr,a);BLN.forEach((_,i)=>put(W,i+1,rr,sw.filter(x=>x.sub===a&&new Date(x.t).getMonth()===i).reduce((s,x)=>s+x.nominal,0),'SUMIFS(Pemasukan!F:F,Pemasukan!C:C,'+q(kat)+',Pemasukan!D:D,'+q(a)+',Pemasukan!H:H,'+(i+1)+')'));put(W,13,rr,sw.filter(x=>x.sub===a).reduce((s,x)=>s+x.nominal,0),'SUM(B'+(rr+1)+':M'+(rr+1)+')');});
    const tr=MASTER.AUM.length+1;put(W,0,tr,'TOTAL');for(let c=1;c<=13;c++){const col=U.encode_col(c);put(W,c,tr,c<13?sw.filter(x=>new Date(x.t).getMonth()===c-1).reduce((s,x)=>s+x.nominal,0):sw.reduce((s,x)=>s+x.nominal,0),'SUM('+col+'2:'+col+tr+')');}
    U.book_append_sheet(wb,fin(W,13,tr,[34].concat(BLN.map(()=>11),[16])),kat);
@@ -2701,7 +2719,7 @@ Object.assign(IN,{
  ivNum:e=>{if(!IV)return;const f=e.target.dataset.f,d=e.target.value.replace(/\D/g,'').slice(0,15);IV[f]=d===''?'':+d;e.target.value=d?(f==='tahun'?d.slice(0,4):(+d).toLocaleString('id-ID')):'';if(f==='tahun')IV[f]=d?+d.slice(0,4):'';const t=$('#ivTot');if(t)t.textContent=rp(IV.tipe==='inv'?nilaiInv(IV):nilaiAset(IV));const tn=$('#ivTanah');if(tn)tn.textContent=rp(nilaiTanah(IV));}
 });
 Object.assign(CH,{
- keuPer:e=>{const f=e.target.dataset.f;UI.keu[f]=f==='m'?(e.target.value==='all'?'all':+e.target.value):+e.target.value;render();},
+ keuPer:e=>{const f=e.target.dataset.f;UI.keu.pilih=true;UI.keu[f]=f==='m'?(e.target.value==='all'?'all':+e.target.value):+e.target.value;render();},
  kuKat:e=>{if(!KU)return;KU.kat=e.target.value;const l=KEU[KU.jenis][KU.kat]();KU.sub=l[0]||'';$('#kuSub').innerHTML=keuSubHtml();},
  kuSub:e=>{if(KU)KU.sub=e.target.value;},
  kuFile:e=>{const fs=Array.from(e.target.files||[]);e.target.value='';if(fs.length)dariGaleri(fs).then(addNota,fileErr);},

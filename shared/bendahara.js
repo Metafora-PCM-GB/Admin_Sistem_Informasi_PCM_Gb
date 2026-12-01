@@ -25,8 +25,10 @@
   function perStart(y, m) { return new Date(y, m === 'all' ? 0 : m, 1).getTime(); }
   function perLabel(y, m) { return m === 'all' ? 'Tahun ' + y : K().BULAN[m] + ' ' + y; }
   function ok(r) { return !r.batal; }
+  /* data lama memakai kategori gabungan "Infak/SWO AUM"; di laporan setoran dihitung sebagai Infak AUM (data di database tidak diubah) */
+  function katAum(r) { return r.kat === 'Infak/SWO AUM' ? 'Infak AUM' : r.kat; }
   function jumlah(list, j, k) {
-    return list.filter(function (r) { return ok(r) && r.jenis === j && (!k || r.kat === k); }).reduce(function (a, r) { return a + nom(r); }, 0);
+    return list.filter(function (r) { return ok(r) && r.jenis === j && (!k || katAum(r) === k); }).reduce(function (a, r) { return a + nom(r); }, 0);
   }
   function ssGet() { try { return sessionStorage.getItem(SS) || ''; } catch (e) { return ''; } }
   function ssSet(v) { try { if (v) sessionStorage.setItem(SS, v); else sessionStorage.removeItem(SS); } catch (e) {} }
@@ -114,6 +116,15 @@
     var t0 = perStart(S.y, S.m);
     return kas().filter(function (r) { return ok(r) && Number(r.t) < t0; }).reduce(function (a, r) { return a + (r.jenis === 'masuk' ? nom(r) : -nom(r)); }, 0);
   }
+  /* sebelum bulan dipilih sendiri: bila bulan ini belum ada transaksi, buka bulan terakhir yang ada transaksinya */
+  function perAwal() {
+    if (S.pilih) return;
+    var ks = kas(), n = new Date();
+    if (!ks.length) return;
+    if (ks.some(function (r) { return inPer(r.t, n.getFullYear(), n.getMonth()); })) { S.y = n.getFullYear(); S.m = n.getMonth(); return; }
+    var d = new Date(Math.max.apply(null, ks.map(function (r) { return Number(r.t); })));
+    S.y = d.getFullYear(); S.m = d.getMonth();
+  }
   function judulBar(judul, extra) {
     var ic = ctx.ic, esc = ctx.esc, y = S.y, m = S.m, BL = K().BULAN;
     var tahun = [y - 2, y - 1, y, y + 1];
@@ -129,8 +140,8 @@
     var b = document.getElementById('bdKunci');
     if (b) b.addEventListener('click', function () { tutup(''); });
     var bl = document.getElementById('bdBln'), th = document.getElementById('bdThn');
-    if (bl) bl.addEventListener('change', function (e) { S.m = e.target.value === 'all' ? 'all' : Number(e.target.value); render(cur); });
-    if (th) th.addEventListener('change', function (e) { S.y = Number(e.target.value); render(cur); });
+    if (bl) bl.addEventListener('change', function (e) { S.pilih = true; S.m = e.target.value === 'all' ? 'all' : Number(e.target.value); render(cur); });
+    if (th) th.addEventListener('change', function (e) { S.pilih = true; S.y = Number(e.target.value); render(cur); });
   }
 
   /* hari ini, minggu ini (Senin–Minggu), bulan ini, tahun ini */
@@ -243,10 +254,10 @@
 
     /* pemasukan dari AUM */
     var aum = {};
-    list.filter(function (r) { return ok(r) && r.jenis === 'masuk' && (r.kat === 'Infak AUM' || r.kat === 'SWO AUM'); }).forEach(function (r) {
+    list.filter(function (r) { return ok(r) && r.jenis === 'masuk' && (katAum(r) === 'Infak AUM' || katAum(r) === 'SWO AUM'); }).forEach(function (r) {
       var n = r.sub || '(tanpa nama AUM)';
       aum[n] = aum[n] || { infak: 0, swo: 0 };
-      aum[n][r.kat === 'Infak AUM' ? 'infak' : 'swo'] += nom(r);
+      aum[n][katAum(r) === 'Infak AUM' ? 'infak' : 'swo'] += nom(r);
     });
     var names = Object.keys(aum).sort(function (a, b) { return (aum[b].infak + aum[b].swo) - (aum[a].infak + aum[a].swo); });
     var maks = names.length ? aum[names[0]].infak + aum[names[0]].swo : 1, totAum = names.reduce(function (a, n) { return a + aum[n].infak + aum[n].swo; }, 0);
@@ -518,7 +529,7 @@
   function tabSetor(all) {
     var esc = ctx.esc, BL = K().BULAN, BLN = K().BLN, AUM = PCM.master.MASTER.AUM;
     var kat = S.setor, y = S.y, mm = S.m === 'all' ? new Date().getMonth() : S.m;
-    var sw = all.filter(function (r) { return ok(r) && r.jenis === 'masuk' && r.kat === kat && new Date(Number(r.t)).getFullYear() === y; });
+    var sw = all.filter(function (r) { return ok(r) && r.jenis === 'masuk' && katAum(r) === kat && new Date(Number(r.t)).getFullYear() === y; });
     function bulan(r) { return new Date(Number(r.t)).getMonth(); }
     var sudah = {};
     sw.filter(function (r) { return bulan(r) === mm; }).forEach(function (r) { sudah[r.sub] = 1; });
@@ -604,6 +615,7 @@
   function render(id) {
     cur = id;
     if (!S.rows || (!S.token && !admin())) { kunci(''); return; }
+    perAwal();
     if (id === 'masuk') vKas('masuk');
     else if (id === 'keluar') vKas('keluar');
     else if (id === 'riwayat') vRiwayat();
