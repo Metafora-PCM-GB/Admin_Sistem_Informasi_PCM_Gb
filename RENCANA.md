@@ -80,6 +80,7 @@ Enam akun uji sudah ada: `sekretaris`, `bendahara`, `majelis`, `prm`, `ortom`, `
 - Beri akun admin (email) lewat SQL: `update public.profil set role='admin' where id='<uuid akun>';`.
 - Panel Bendahara: kas bon dan permohonan dana belum bisa diajukan atau disetujui dari halaman peran, inventaris dan laporan cetak belum ada.
 - Ketentuan membuat surat yang rinci (menyusul dari pengurus): isi baku per jenis, siapa menandatangani, alur persetujuan per peran.
+- Tombol "Ganti PIN Bendahara" di menu Bendahara aplikasi Admin sudah dihapus (permintaan pengelola), dan panel Bendahara tidak punya fitur ganti PIN. Sampai ada tempat baru, PIN diganti lewat fungsi database `atur_kunci_bendahara(p_lama, p_baru)`. Nama "Pak Ramli" juga dihapus dari seluruh teks aplikasi Admin (diganti "Superadmin"); nama penandatangan resmi di kertas surat tidak diubah.
 - Matikan "Allow new users to sign up" (masih menyala) dan nyalakan perlindungan kata sandi bocor di Supabase → Authentication.
 - Isi menu Admin akan disesuaikan lagi (permintaan pengelola): termasuk menu Superadmin yang belum ada di enam peran.
 - Aturan penyimpanan nota: kebijakan storage `scan` untuk Bendahara masih mensyaratkan sesi PIN aktif (`bendahara_aktif()` membaca header `x-bendahara`). Belum teruji apakah Storage Supabase meneruskan header itu. Bila unggah atau lihat nota gagal di dunia nyata, kebijakan itu perlu dilonggarkan menjadi cukup peran bendahara (data keuangan di tabel `keuangan` tetap terkunci PIN).
