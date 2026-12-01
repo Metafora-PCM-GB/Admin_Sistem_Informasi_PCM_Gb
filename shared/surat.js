@@ -114,6 +114,7 @@
           kirim.disabled = false; kirim.innerHTML = kirimHtml;
           $('srPer').value = ''; $('srEnt').value = ''; $('srCat').value = ''; $('srLamp').value = '0'; $('srIsi').value = ''; lastTpl = '';
           isiTpl();
+          if (PCM.sek && PCM.sek.segar) PCM.sek.segar(); /* daftar Surat Keluar Sekretaris harus memuat surat baru ini */
           $('srOk').textContent = 'Surat terkirim. Menunggu ACC Superadmin.';
           K.toast('Surat terkirim, menunggu ACC Superadmin.');
           muatList();

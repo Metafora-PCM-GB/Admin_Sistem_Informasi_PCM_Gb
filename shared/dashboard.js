@@ -108,6 +108,9 @@
       view.scrollTop = 0;
       window.scrollTo(0, 0);
       var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R };
+      /* satu elemen isi dipakai semua menu: pendengar tingkat-elemen milik menu sebelumnya (mis. Jadwal Rapat) tidak boleh tertinggal
+         dan menangkap klik di menu berikutnya */
+      view.onclick = view.oninput = view.onchange = view.onsubmit = view.onkeydown = null;
       if (mod.view) mod.view(cur.id, view, ctx); else kosong(view, ctx);
     }
 

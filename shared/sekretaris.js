@@ -5,8 +5,9 @@
   'use strict';
   var PCM = window.PCM;
   PCM.panels = PCM.panels || {};
+  PCM.sek = PCM.sek || {};
 
-  var MASUK = { menunggu: 'Menunggu disposisi', didisposisi: 'Didisposisi', selesai: 'Selesai' };
+  var MASUK ={ menunggu: 'Menunggu disposisi', didisposisi: 'Didisposisi', selesai: 'Selesai' };
   var MASUK_PILL = { menunggu: 'p-wait', didisposisi: 'p-proc', selesai: 'p-done' };
   var KELUAR = {
     menunggu_acc: 'Menunggu ACC', ditolak: 'Ditolak', dikirim_staf: 'Menunggu cetak', dicetak: 'Dicetak & TTD',
@@ -26,9 +27,13 @@
   function baru(a, b) { return Number(b.t || 0) - Number(a.t || 0); }
   function urg(r) { return r.mendesak === 'true' || r.mendesak === true; }
 
-  var cache = null;
+  /* Daftar surat disimpan sebentar supaya pindah menu tidak mengunduh ulang, tetapi tidak boleh basi:
+     habis 15 detik, atau segera dibuang lewat PCM.sek.segar() setelah surat baru dikirim dari menu Buat Surat. */
+  var cache = null, cacheT = 0, TTL = 15000;
+  PCM.sek.segar = function () { cache = null; };
   function muat(force) {
-    if (cache && !force) return cache;
+    if (cache && !force && Date.now() - cacheT < TTL) return cache;
+    cacheT = Date.now();
     cache = Promise.all([
       PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan', 1000),
       PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak', 1000),
@@ -65,6 +70,52 @@
       function kat(k, teks) {
         return '<span class="kat" title="' + esc(k || '') + '"><i style="background:' + (KCOL[k] || 'var(--c7)') + '"></i>' + esc(teks || k || '-') + '</span>';
       }
+      /* rincian satu surat (hanya baca): isi diambil saat dibuka supaya daftar tetap ringan */
+      function waktu(t) {
+        var n = Number(t);
+        return n ? new Date(n).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+      }
+      function rincian(jenis, id) {
+        var m = jenis === 'm';
+        var cols = m
+          ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,dispo:data->dispo,log:data->log'
+          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log';
+        var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
+          '<button class="btn" type="button" data-close>Tutup</button>', false);
+        function baris(l, v) {
+          return v ? '<div><div class="hint">' + esc(l) + '</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(v) + '</div></div>' : '';
+        }
+        PCM.data.select(m ? 'surat_masuk' : 'surat_keluar', 'select=' + encodeURIComponent(cols) + '&id=eq.' + encodeURIComponent(id)).then(function (rows) {
+          var box = md.$('#rcBody'), x = rows && rows[0];
+          if (!box) return;
+          if (!x) { box.innerHTML = '<div class="empty">Surat tidak ditemukan.</div>'; return; }
+          var dsp = '';
+          if (m && x.dispo && Array.isArray(x.dispo.tujuan)) {
+            dsp = x.dispo.tujuan.map(function (t) { return (t.n || '-') + (t.done ? ' (sudah disampaikan)' : ' (belum disampaikan)'); }).join('\n') +
+              (Array.isArray(x.dispo.ins) && x.dispo.ins.length ? '\nInstruksi: ' + x.dispo.ins.join(', ') : '') + (x.dispo.cat ? '\nCatatan: ' + x.dispo.cat : '');
+          }
+          var log = Array.isArray(x.log) ? x.log.slice().sort(function (a, b) { return Number(a.t) - Number(b.t); }) : [];
+          box.innerHTML = '<div class="stack">' +
+            '<div class="hint">' + (m ? 'Agenda ' + esc(x.agenda || '-') + ' · ' : '') + kat(x.kat, m ? x.asal : x.tujuan) + '</div>' +
+            '<div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b></div>' +
+            '<div>' + (urg(x) ? '<span class="pill p-urg">MENDESAK</span> ' : '') + pill(m ? MASUK : KELUAR, m ? MASUK_PILL : KELUAR_PILL, x.status) + '</div>' +
+            baris('Nomor surat', x.no || (m ? '' : '(belum bernomor)')) +
+            baris(m ? 'Diterima' : 'Tanggal', tgl(x.t)) +
+            baris(m ? 'Pengirim' : 'Tujuan', m ? x.asal : x.tujuan) +
+            baris('Jenis surat', x.tpl) + baris('Dibuat oleh', x.pembuat) + baris('Tanggal Hijriah', x.hijri) +
+            baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') +
+            baris('Ringkasan', x.ring) + baris('Ditujukan kepada', x.kepada) + baris('Disposisi', dsp) +
+            baris('Catatan staf', x.catatan) + baris('Isi surat', x.isi) +
+            (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
+              return '<div style="margin-top:6px"><span class="hint">' + esc(waktu(l.t)) + '</span><br><b>' + esc(l.aksi || '') + '</b>' + (l.cat ? '<br><span class="hint">' + esc(l.cat) + '</span>' : '') + '</div>';
+            }).join('') + '</div>' : '') +
+            '</div>';
+        }, function (e) {
+          var box = md.$('#rcBody');
+          if (box) box.innerHTML = '<div class="empty">Rincian belum bisa dimuat: ' + esc(e.message || 'periksa koneksi.') + '</div>';
+        });
+      }
+
       function load() {
         el.innerHTML = '<div class="card"><div class="empty">Memuat surat…</div></div>';
         muat().then(function (D) { draw(D); }, function (e) {
@@ -151,10 +202,11 @@
         if (!list.length) return sum + '<div class="empty">Tidak ada surat masuk yang cocok.</div>';
         return sum + '<div class="row head"><span class="ag">Agenda</span><span>Nomor & tanggal</span><span>Perihal & pengirim</span><span>Status</span><span></span></div>' +
           list.slice(0, BATAS).map(function (x) {
-            return '<div class="row"><span class="ag mono">' + esc(x.agenda || '-') + '</span>' +
+            return '<div class="row click" data-buka="' + esc(x.id) + '"><span class="ag mono">' + esc(x.agenda || '-') + '</span>' +
               '<div class="meta"><span class="no">' + esc(x.no || '-') + '</span><span class="hint">Diterima ' + esc(tgl(x.t)) + '</span></div>' +
               '<div class="per">' + esc(x.perihal || '(tanpa perihal)') + '<small>' + kat(x.kat, x.asal) + '</small></div>' +
-              '<div class="st">' + pill(MASUK, MASUK_PILL, x.status) + '</div><span class="act">' +
+              '<div class="st">' + pill(MASUK, MASUK_PILL, x.status) + '</div><span class="act" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' +
+              '<button class="btn xs" type="button" data-buka="' + esc(x.id) + '" aria-label="Buka rincian surat">Detail</button>' +
               (x.dana === 'true' ? '<span class="pill p-done" title="Sudah diteruskan ke Bendahara sebagai permohonan dana">Diteruskan</span>' :
                 '<button class="btn xs ghost" type="button" data-dana="' + esc(x.id) + '" aria-label="Teruskan ke Bendahara sebagai permohonan dana" title="Teruskan ke Bendahara sebagai permohonan dana">' + ic('wallet', 'i-s') + 'Dana</button>') + '</span></div>';
           }).join('');
@@ -182,9 +234,13 @@
         document.getElementById('mQ').addEventListener('input', function (e) { UI.mQ = e.target.value; list.innerHTML = masukRows(D); });
         list.addEventListener('click', function (e) {
           var b = e.target.closest('[data-dana]');
-          if (!b) return;
-          var x = D.masuk.filter(function (r) { return r.id === b.getAttribute('data-dana'); })[0];
-          if (x) teruskanDana(x, function () { x.dana = 'true'; list.innerHTML = masukRows(D); });
+          if (b) {
+            var x = D.masuk.filter(function (r) { return r.id === b.getAttribute('data-dana'); })[0];
+            if (x) teruskanDana(x, function () { x.dana = 'true'; list.innerHTML = masukRows(D); });
+            return;
+          }
+          var o = e.target.closest('[data-buka]');
+          if (o) rincian('m', o.getAttribute('data-buka'));
         });
         paint();
       }
@@ -207,10 +263,11 @@
         if (!list.length) return sum + '<div class="empty">Tidak ada surat keluar yang cocok.</div>';
         return sum + '<div class="row head"><span class="ag">Jenis</span><span>Nomor & tanggal</span><span>Perihal & tujuan</span><span>Status</span><span></span></div>' +
           list.slice(0, BATAS).map(function (x) {
-            return '<div class="row"><span class="ag ic' + (urg(x) ? ' urg' : '') + '" title="' + (urg(x) ? 'Mendesak' : 'Surat keluar') + '">' + ic(urg(x) ? 'bolt' : 'send') + '</span>' +
+            return '<div class="row click" data-buka="' + esc(x.id) + '"><span class="ag ic' + (urg(x) ? ' urg' : '') + '" title="' + (urg(x) ? 'Mendesak' : 'Surat keluar') + '">' + ic(urg(x) ? 'bolt' : 'send') + '</span>' +
               '<div class="meta"><span class="no">' + esc(x.no || '(belum bernomor)') + '</span><span class="hint">' + esc(tgl(x.t)) + '</span></div>' +
               '<div class="per">' + esc(x.perihal || '(tanpa perihal)') + '<small>' + kat(x.kat, x.tujuan) + '</small></div>' +
-              '<div class="st">' + (urg(x) ? '<span class="pill p-urg">MENDESAK</span>' : '') + pill(KELUAR, KELUAR_PILL, x.status) + '</div><span class="act"></span></div>';
+              '<div class="st">' + (urg(x) ? '<span class="pill p-urg">MENDESAK</span>' : '') + pill(KELUAR, KELUAR_PILL, x.status) + '</div>' +
+              '<span class="act"><button class="btn xs" type="button" data-buka="' + esc(x.id) + '" aria-label="Buka rincian surat">Detail</button></span></div>';
           }).join('');
       }
       function keluar(D) {
@@ -232,6 +289,10 @@
           if (b) { UI.kF = b.getAttribute('data-f'); paint(); }
         });
         document.getElementById('kQ').addEventListener('input', function (e) { UI.kQ = e.target.value; list.innerHTML = keluarRows(D); });
+        list.addEventListener('click', function (e) {
+          var o = e.target.closest('[data-buka]');
+          if (o) rincian('k', o.getAttribute('data-buka'));
+        });
         paint();
       }
 
