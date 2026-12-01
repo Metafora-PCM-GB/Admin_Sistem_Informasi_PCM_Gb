@@ -29,11 +29,11 @@
       '<div class="field"><label id="ddLbl">Peran</label>' +
         '<div class="dd" id="dd">' +
           '<button type="button" class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ddLbl ddBtn"></button>' +
-          '<div class="dd-list" id="ddList" role="listbox" aria-labelledby="ddLbl" hidden>' +
-            ROLES.map(function (r) {
-              return '<button type="button" class="pk-item" role="option" data-k="' + r.k + '" aria-selected="false">' + inner(r) + '</button>';
+          '<div class="dd-list" id="ddList" role="listbox" aria-labelledby="ddLbl"><div class="dd-clip"><div class="dd-box">' +
+            ROLES.map(function (r, n) {
+              return '<button type="button" class="pk-item" role="option" style="--i:' + n + '" data-k="' + r.k + '" aria-selected="false">' + inner(r) + '</button>';
             }).join('') +
-          '</div>' +
+          '</div></div></div>' +
         '</div></div>' +
       '<form class="pk-form" id="f" novalidate hidden>' +
         '<div class="lg-err" id="err" role="alert" hidden></div>' +
@@ -59,17 +59,17 @@
         ? inner(r) + chev
         : '<span class="pk-ic dim">' + ic('user') + '</span><span class="pk-t"><b class="ph">Pilih peran</b><small>Sekretaris, Bendahara, Majelis, PRM, ORTOM, AUM</small></span>' + chev;
       btn.classList.toggle('has', !!r);
-      [].forEach.call(list.children, function (o) { o.setAttribute('aria-selected', String(o.getAttribute('data-k') === cur)); });
+      [].forEach.call(list.querySelectorAll('.pk-item'), function (o) { o.setAttribute('aria-selected', String(o.getAttribute('data-k') === cur)); });
       f.hidden = !r;
     }
 
+    function isOpen() { return dd.classList.contains('open'); }
     function open(on) {
-      list.hidden = !on;
       dd.classList.toggle('open', on);
       btn.setAttribute('aria-expanded', String(on));
     }
 
-    btn.addEventListener('click', function () { open(list.hidden); });
+    btn.addEventListener('click', function () { open(!isOpen()); });
     list.addEventListener('click', function (e) {
       var o = e.target.closest('[data-k]');
       if (!o) return;
@@ -80,7 +80,7 @@
       u.focus();
     });
     document.addEventListener('click', function (e) { if (!dd.contains(e.target)) open(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !list.hidden) { open(false); btn.focus(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) { open(false); btn.focus(); } });
 
     t.addEventListener('click', function () {
       var on = p.type === 'password';

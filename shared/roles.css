@@ -47,11 +47,22 @@ button.pk-item{width:100%;font:inherit;text-align:left;cursor:pointer}
 .dd-btn:hover,.dd.open .dd-btn{border-color:var(--green)}
 .dd-btn .ph{color:var(--muted)}
 .pk-ic.dim{background:var(--surface-2);color:var(--muted)}
-.dd-chev{margin-left:auto;color:var(--muted);flex:none;display:grid;place-items:center;transition:transform .15s}
-.dd.open .dd-chev{transform:rotate(180deg)}
-.dd-list{margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:8px;display:flex;flex-direction:column;gap:8px}
-.dd-list[hidden]{display:none}
-.pk-form{display:flex;flex-direction:column;gap:18px}
+.dd-btn{transition:border-color .18s,background-color .18s,box-shadow .18s,transform .12s}
+.dd-btn:active{transform:scale(.992)}
+.dd.open .dd-btn{box-shadow:0 0 0 3px var(--green-soft)}
+.dd-chev{margin-left:auto;color:var(--muted);flex:none;display:grid;place-items:center;transition:transform .32s cubic-bezier(.34,1.35,.5,1),color .18s}
+.dd.open .dd-chev{transform:rotate(180deg);color:var(--green)}
+/* daftar peran: membuka dan menutup dengan tinggi yang meluncur (grid 0fr ke 1fr), memudar, lalu item muncul bergiliran */
+.dd-list{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.22,1,.36,1),opacity .18s ease,visibility 0s linear .3s}
+.dd.open .dd-list{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s}
+.dd-clip{min-height:0;overflow:hidden}
+.dd-box{margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:8px;display:flex;flex-direction:column;gap:8px}
+.dd.open .dd-box .pk-item{animation:ddItem .34s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0) * 36ms + 50ms)}
+.dd-box .pk-item{transition:border-color .15s,background-color .15s,transform .15s}
+.dd-box .pk-item:hover{transform:translateX(3px)}
+@keyframes ddItem{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.pk-form{display:flex;flex-direction:column;gap:18px;animation:ddItem .36s cubic-bezier(.22,1,.36,1) backwards}
+@media (prefers-reduced-motion:reduce){.dd-btn,.dd-chev,.dd-list,.dd-box .pk-item,.pk-form{transition:none!important;animation:none!important}}
 .pk-form[hidden]{display:none}
 .pk-mount{display:flex;flex-direction:column;gap:18px}
 .dd-list .pk-item{padding:9px 12px}
