@@ -576,7 +576,8 @@
       { id: 'agenda', t: 'Agenda Kegiatan', s: 'Agenda', i: 'cal', bar: true },
       { id: 'terdekat', t: 'Info Kegiatan Terdekat', s: 'Terdekat', i: 'clock', bar: !aum },
       { id: 'terlaksana', t: 'Kegiatan Terlaksana', s: 'Terlaksana', i: 'check' },
-      { id: 'dokumentasi', t: 'Dokumentasi', s: 'Dokumen', i: 'photo', bar: true }
+      { id: 'dokumentasi', t: 'Dokumentasi', s: 'Dokumen', i: 'photo', bar: true },
+      { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'receipt' }
     );
 
     return {
@@ -584,6 +585,7 @@
       view: function (id, el, c) {
         host = el; ctx = c; cur = id;
         var mine = ++R;
+        if (id === 'kasbon') { PCM.kasbon.view(el, c); return; }
         if (S.units) { render(id); return; }
         el.innerHTML = '<div class="card"><div class="empty">Memuat daftar ' + c.esc(LABEL[role]) + '…</div></div>';
         muatUnit().then(function () { if (mine === R) render(id); }, function (e) {

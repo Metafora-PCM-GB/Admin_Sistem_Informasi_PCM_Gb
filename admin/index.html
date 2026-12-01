@@ -1458,9 +1458,9 @@ function counts(){return {masuk:S.masuk.filter(x=>x.status==='menunggu').length,
    v = halaman aplikasi Admin (judul dan ikon dari VIEWS_META); p = halaman panel peran (grup pcm = milik PCM Gombong sendiri, tanpa panel), dibuka dengan sesi Admin.
    Id item p mengikuti PCM.panels[peran].nav di shared/*.js (dicek oleh tes). */
 const navP=(id,t,i)=>({p:id,t,i});
-const NAV_UNIT=[navP('dashboard','Dashboard','home'),navP('surat','Buat Surat','doc'),navP('sejarah','Sejarah','book'),navP('profil','Profil','user'),navP('struktur','Struktur','tree'),navP('agenda','Agenda Kegiatan','cal'),navP('terdekat','Info Kegiatan Terdekat','clock'),navP('terlaksana','Kegiatan Terlaksana','check'),navP('dokumentasi','Dokumentasi','photo')];
+const NAV_UNIT=[navP('dashboard','Dashboard','home'),navP('surat','Buat Surat','doc'),navP('sejarah','Sejarah','book'),navP('profil','Profil','user'),navP('struktur','Struktur','tree'),navP('agenda','Agenda Kegiatan','cal'),navP('terdekat','Info Kegiatan Terdekat','clock'),navP('terlaksana','Kegiatan Terlaksana','check'),navP('dokumentasi','Dokumentasi','photo'),navP('kasbon','Kas Bon','receipt')];
 const NAV_G=[
- {g:'sekretaris',t:'Sekretaris',i:'mail',items:[navP('dashboard','Dashboard','home'),{v:'masuk'},{v:'disposisi'},{v:'keluar'},navP('surat','Buat Surat','doc'),{v:'tracking'},navP('rapat','Jadwal Rapat','cal'),navP('notulensi','Notulensi Rapat','pen'),navP('arsip','Arsip Dokumen','archive'),{v:'laporan'}]},
+ {g:'sekretaris',t:'Sekretaris',i:'mail',items:[navP('dashboard','Dashboard','home'),{v:'masuk'},{v:'disposisi'},{v:'keluar'},navP('surat','Buat Surat','doc'),{v:'tracking'},navP('rapat','Jadwal Rapat','cal'),navP('notulensi','Notulensi Rapat','pen'),navP('arsip','Arsip Dokumen','archive'),navP('kasbon','Kas Bon','receipt'),{v:'laporan'}]},
  {g:'bendahara',t:'Bendahara',i:'wallet',items:[navP('dashboard','Dashboard','home'),{v:'bendahara',t:'Keuangan'},{v:'kasbon'},navP('masuk','Pemasukan','down'),navP('keluar','Pengeluaran','up'),navP('riwayat','Nota dan Riwayat','receipt'),navP('surat','Buat Surat','doc')]},
  {g:'majelis',t:'Majelis',i:'users',items:NAV_UNIT},
  {g:'prm',t:'PRM',i:'house',items:NAV_UNIT},

@@ -30,7 +30,7 @@
   function muat(force) {
     if (cache && !force) return cache;
     cache = Promise.all([
-      PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status', 1000),
+      PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan', 1000),
       PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak', 1000),
       PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat&status=eq.terjadwal&order=tanggal.asc&limit=5').then(null, function () { return []; })
     ]).then(function (x) {
@@ -49,7 +49,8 @@
       { id: 'keluar', t: 'Surat Keluar', s: 'Keluar', i: 'send', bar: true },
       { id: 'rapat', t: 'Jadwal Rapat', s: 'Rapat', i: 'cal', bar: true },
       { id: 'notulensi', t: 'Notulensi Rapat', s: 'Notulensi', i: 'pen' },
-      { id: 'arsip', t: 'Arsip Dokumen', s: 'Arsip', i: 'archive' }
+      { id: 'arsip', t: 'Arsip Dokumen', s: 'Arsip', i: 'archive' },
+      { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'receipt' }
     ],
     view: function (id, el, ctx) {
       var esc = ctx.esc, ic = ctx.ic;
@@ -57,6 +58,7 @@
       if (id === 'rapat') { PCM.sek.rapat(el, ctx); return; }
       if (id === 'notulensi') { PCM.sek.notulensi(el, ctx); return; }
       if (id === 'arsip') { PCM.sek.arsip(el, ctx); return; }
+      if (id === 'kasbon') { PCM.kasbon.view(el, ctx); return; }
       var UI = { mQ: '', mKat: 'Semua', kQ: '', kF: 'Semua' };
 
       function pill(map, cls, s) { return '<span class="pill ' + (cls[s] || 'p-wait') + '">' + esc(map[s] || s || '-') + '</span>'; }
@@ -122,6 +124,22 @@
           '<p class="hint">Surat masuk dan surat keluar sama dengan yang dikelola Admin. Surat baru dari halaman ini menunggu ACC Superadmin.</p>';
       }
 
+      /* teruskan surat masuk ke Bendahara sebagai permohonan dana (fungsi database dana_teruskan); sesudah itu muncul di tab Permohonan dana Bendahara */
+      function teruskanDana(x, selesai) {
+        var K = PCM.kit, F = K.F;
+        var m = K.form('Teruskan ke Bendahara',
+          '<div class="stack"><div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b><div class="hint">' + esc(x.asal || '-') + ' · ' + esc(x.no || '-') + '</div></div>' +
+          F('Nominal yang diminta (Rp)', K.inp('kdNom', '', 'inputmode="numeric" autocomplete="off" placeholder="Kosongkan bila tidak disebut di surat"'), { f: 'kdNom' }) +
+          F('Catatan untuk Bendahara', K.inp('kdCat', '', 'maxlength="300" placeholder="mis. Disetujui rapat pimpinan, maksimal Rp 500.000"'), { f: 'kdCat' }) + '</div>', 'Teruskan',
+          function (mm) {
+            return PCM.data.rpc('dana_teruskan', { p_mid: x.id, p_no: x.no || '', p_dari: x.asal || '', p_perihal: x.perihal || '', p_nominal: K.n(mm.root, 'kdNom'), p_catatan: K.v(mm.root, 'kdCat') }).then(function () {
+              K.toast('Diteruskan ke Bendahara.');
+              selesai();
+            });
+          });
+        K.angka(m.$('#kdNom'));
+      }
+
       /* ---------- surat masuk ---------- */
       function masukRows(D) {
         var q = UI.mQ.trim().toLowerCase();
@@ -136,7 +154,9 @@
             return '<div class="row"><span class="ag mono">' + esc(x.agenda || '-') + '</span>' +
               '<div class="meta"><span class="no">' + esc(x.no || '-') + '</span><span class="hint">Diterima ' + esc(tgl(x.t)) + '</span></div>' +
               '<div class="per">' + esc(x.perihal || '(tanpa perihal)') + '<small>' + kat(x.kat, x.asal) + '</small></div>' +
-              '<div class="st">' + pill(MASUK, MASUK_PILL, x.status) + '</div><span class="act"></span></div>';
+              '<div class="st">' + pill(MASUK, MASUK_PILL, x.status) + '</div><span class="act">' +
+              (x.dana === 'true' ? '<span class="pill p-done" title="Sudah diteruskan ke Bendahara sebagai permohonan dana">Diteruskan</span>' :
+                '<button class="btn xs ghost" type="button" data-dana="' + esc(x.id) + '" aria-label="Teruskan ke Bendahara sebagai permohonan dana" title="Teruskan ke Bendahara sebagai permohonan dana">' + ic('wallet', 'i-s') + 'Dana</button>') + '</span></div>';
           }).join('');
       }
       function masuk(D) {
@@ -160,6 +180,12 @@
           if (b) { UI.mKat = b.getAttribute('data-k'); paint(); }
         });
         document.getElementById('mQ').addEventListener('input', function (e) { UI.mQ = e.target.value; list.innerHTML = masukRows(D); });
+        list.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-dana]');
+          if (!b) return;
+          var x = D.masuk.filter(function (r) { return r.id === b.getAttribute('data-dana'); })[0];
+          if (x) teruskanDana(x, function () { x.dana = 'true'; list.innerHTML = masukRows(D); });
+        });
         paint();
       }
 
