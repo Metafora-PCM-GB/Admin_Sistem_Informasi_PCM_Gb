@@ -451,11 +451,13 @@
     var tabs = [['kas', 'Buku kas'], ['setor', 'Setoran AUM'], ['nota', 'Nota' + (nNota ? ' (' + nNota + ')' : '')], ['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')]];
     var body = S.tab === 'setor' ? tabSetor(all) : S.tab === 'kasbon' ? tabKasbon(kasbon, pakai) : S.tab === 'dana' ? tabDana(dana) : S.tab === 'nota' ? '<div class="card-b" id="bdNotaBox"></div>' : tabKas(list, awal);
     host.innerHTML =
-      '<div class="card">' + judulBar('Riwayat') + '</div>' +
+      '<div class="card">' + judulBar('Riwayat', '<button class="btn sm" type="button" id="bdXls" title="Unduh laporan keuangan periode ini sebagai Excel">' + ctx.ic('grid', 'i-s') + 'Excel</button>' +
+        '<button class="btn sm" type="button" id="bdPdf" title="Gabungkan foto nota periode ini menjadi satu PDF">' + ctx.ic('doc', 'i-s') + 'PDF nota</button>') + '</div>' +
       '<div class="card"><div class="card-h"><div class="keu-tabs">' +
         tabs.map(function (t) { return '<button class="chip ' + (S.tab === t[0] ? 'on' : '') + '" type="button" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
       '</div></div>' + body + '</div>';
     pasangBar();
+    pasangLaporan();
     [].forEach.call(host.querySelectorAll('.keu-tabs [data-t]'), function (b) { b.addEventListener('click', function () { S.tab = b.getAttribute('data-t'); render(cur); }); });
     [].forEach.call(host.querySelectorAll('[data-sj]'), function (b) { b.addEventListener('click', function () { S.setor = b.getAttribute('data-sj'); render(cur); }); });
     if (S.tab === 'nota') gridNota(list);
@@ -630,6 +632,220 @@
         if (!d) return;
         if (b.getAttribute('data-dn') === 'cair') formKas('keluar', { ref: d.id, kat: 'Lain-lain', uraian: 'Pencairan dana: ' + (d.perihal || '') + (d.dari ? ' (' + d.dari + ')' : ''), nominal: nom(d) });
         else danaTolak(d);
+      });
+    });
+  }
+
+  /* ---------- laporan cetak: Excel keuangan dan PDF nota ---------- */
+  /* pustaka Excel dan PDF dimuat dari cdnjs hanya saat tombolnya ditekan */
+  var PUSTAKA = {};
+  function muatSkrip(kunci, global, src, pesan) {
+    if (window[global]) return Promise.resolve(window[global]);
+    if (!PUSTAKA[kunci]) PUSTAKA[kunci] = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = src;
+      sc.onload = function () { res(window[global]); };
+      sc.onerror = function () { PUSTAKA[kunci] = null; rej(new Error(pesan)); };
+      document.head.appendChild(sc);
+    });
+    return PUSTAKA[kunci];
+  }
+  function terpakaiKb(id) { return kas().filter(function (r) { return ok(r) && r.kasbon === id; }).reduce(function (a, r) { return a + nom(r); }, 0); }
+  function namaBerkas(awalan, ext) { return awalan + '-PCM-Gombong-' + (S.m === 'all' ? S.y : S.y + '-' + String(S.m + 1).padStart(2, '0')) + '.' + ext; }
+
+  function unduhExcel() {
+    var k = K();
+    return muatSkrip('xlsx', 'XLSX', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'Modul Excel gagal dimuat. Periksa internet.').then(function (X) {
+      var U = X.utils, NUM = '#,##0', y = S.y, m = S.m, KEU = PCM.master.KEU, AUM = PCM.master.MASTER.AUM, BLN = k.BLN;
+      var list = periode().filter(ok), awal = awalPeriode(), label = perLabel(y, m);
+      var kasbon = S.rows.filter(function (r) { return r.tipe === 'kasbon'; });
+      function A(c, r) { return U.encode_cell({ c: c, r: r }); }
+      function put(ws, c, r, v, f) {
+        var cell = ws[A(c, r)] = typeof v === 'number' ? { t: 'n', v: v, z: NUM } : { t: 's', v: String(v == null ? '' : v) };
+        if (f) cell.f = f;
+        return cell;
+      }
+      function tanggal(ws, c, r, t) { var d = new Date(Number(t)); ws[A(c, r)] = { t: 'd', v: new Date(d.getFullYear(), d.getMonth(), d.getDate()), z: 'dd/mm/yyyy' }; }
+      function fin(ws, c, r, cols) { ws['!ref'] = U.encode_range({ s: { c: 0, r: 0 }, e: { c: c, r: r } }); ws['!cols'] = cols.map(function (w) { return { wch: w }; }); return ws; }
+      function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+      function kbNama(id) { var b = kasbon.filter(function (x) { return x.id === id; })[0]; return b ? (b.penerima || '') + ' – ' + (b.keperluan || '') : ''; }
+      function jml(rs) { return rs.reduce(function (a, r) { return a + nom(r); }, 0); }
+
+      /* lembar Pemasukan dan Pengeluaran: satu baris per transaksi, total memakai rumus */
+      function detail(j) {
+        var rs = list.filter(function (r) { return r.jenis === j; }), ws = {};
+        ['No', 'Tanggal', 'Kategori', 'Rincian', 'Uraian', 'Nominal (Rp)', 'Nota', 'Bulan', 'Kas bon'].forEach(function (h, c) { put(ws, c, 0, h); });
+        rs.forEach(function (x, i) {
+          var r = i + 1, n = notaItems(x).length;
+          put(ws, 0, r, i + 1).z = '0'; tanggal(ws, 1, r, x.t); put(ws, 2, r, katAum(x)); put(ws, 3, r, x.sub || ''); put(ws, 4, r, x.uraian || '');
+          put(ws, 5, r, nom(x)); put(ws, 6, r, n ? 'Ada (' + n + ')' : '-'); put(ws, 7, r, new Date(Number(x.t)).getMonth() + 1).z = '0'; put(ws, 8, r, x.kasbon ? kbNama(x.kasbon) : '');
+        });
+        var tr = rs.length + 1;
+        put(ws, 4, tr, 'TOTAL'); put(ws, 5, tr, jml(rs), rs.length ? 'SUM(F2:F' + tr + ')' : null);
+        return fin(ws, 8, tr, [5, 12, 16, 30, 46, 16, 10, 7, 34]);
+      }
+      var wsM = detail('masuk'), wsK = detail('keluar');
+
+      /* lembar Ringkasan: saldo awal, per kategori, saldo akhir */
+      var R = {}, r = 0;
+      put(R, 0, r++, 'LAPORAN KEUANGAN PIMPINAN CABANG MUHAMMADIYAH GOMBONG');
+      put(R, 0, r, 'Periode'); put(R, 1, r++, label);
+      put(R, 0, r, 'Diunduh'); put(R, 1, r++, k.tgl(Date.now())); r++;
+      put(R, 0, r, 'Saldo awal'); put(R, 1, r, awal); var rA = r; r += 2;
+      function blok(j, sh) {
+        put(R, 0, r++, j === 'masuk' ? 'PEMASUKAN' : 'PENGELUARAN');
+        var r0 = r;
+        Object.keys(KEU[j]).forEach(function (kat) {
+          put(R, 0, r, '   ' + kat); put(R, 1, r, jumlah(list, j, kat), 'SUMIF(' + sh + '!C:C,' + q(kat) + ',' + sh + '!F:F)'); r++;
+        });
+        put(R, 0, r, 'Total ' + (j === 'masuk' ? 'pemasukan' : 'pengeluaran')); put(R, 1, r, jumlah(list, j), 'SUM(B' + (r0 + 1) + ':B' + r + ')');
+        var t = r; r += 2; return t;
+      }
+      var rM = blok('masuk', 'Pemasukan'), rK = blok('keluar', 'Pengeluaran');
+      var akhir = awal + jumlah(list, 'masuk') - jumlah(list, 'keluar');
+      put(R, 0, r, 'SALDO AKHIR'); put(R, 1, r, akhir, 'B' + (rA + 1) + '+B' + (rM + 1) + '-B' + (rK + 1)); var rS = r;
+      var masihDiPeminjam = kasbon.filter(function (b) { return b.status === 'berjalan'; }).reduce(function (a, b) { return a + Math.max(0, nom(b) - terpakaiKb(b.id)); }, 0);
+      if (masihDiPeminjam) {
+        r++; put(R, 0, r, 'Sisa kas bon masih di peminjam'); put(R, 1, r, masihDiPeminjam);
+        r++; put(R, 0, r, 'Uang di tangan Bendahara'); put(R, 1, r, akhir - masihDiPeminjam, 'B' + (rS + 1) + '-B' + r);
+      }
+      fin(R, 1, r, [40, 20]);
+
+      /* lembar Buku Kas: urut tanggal dengan saldo berjalan */
+      var B = {};
+      ['Tanggal', 'Jenis', 'Kategori', 'Rincian', 'Uraian', 'Masuk', 'Keluar', 'Saldo'].forEach(function (h, c) { put(B, c, 0, h); });
+      put(B, 4, 1, 'Saldo awal'); put(B, 7, 1, awal);
+      var sal = awal;
+      list.forEach(function (x, i) {
+        var rr = i + 2; sal += x.jenis === 'masuk' ? nom(x) : -nom(x);
+        tanggal(B, 0, rr, x.t); put(B, 1, rr, x.jenis === 'masuk' ? 'Masuk' : 'Keluar'); put(B, 2, rr, katAum(x)); put(B, 3, rr, x.sub || (x.kasbon ? 'Kas bon' : '')); put(B, 4, rr, x.uraian || '');
+        put(B, 5, rr, x.jenis === 'masuk' ? nom(x) : 0); put(B, 6, rr, x.jenis === 'keluar' ? nom(x) : 0);
+        put(B, 7, rr, sal, 'H' + rr + '+F' + (rr + 1) + '-G' + (rr + 1));
+      });
+      fin(B, 7, list.length + 1, [12, 8, 16, 28, 46, 15, 15, 16]);
+
+      var wb = U.book_new();
+      U.book_append_sheet(wb, R, 'Ringkasan');
+      if (m === 'all') {
+        var P = {};
+        ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih', 'Saldo akhir'].forEach(function (h, c) { put(P, c, 0, h); });
+        var s2 = awal;
+        k.BULAN.forEach(function (b, i) {
+          var rr = i + 1, ls = list.filter(function (x) { return new Date(Number(x.t)).getMonth() === i; }), mi = jumlah(ls, 'masuk'), ko = jumlah(ls, 'keluar');
+          s2 += mi - ko;
+          put(P, 0, rr, b);
+          put(P, 1, rr, mi, 'SUMIF(Pemasukan!H:H,' + (i + 1) + ',Pemasukan!F:F)');
+          put(P, 2, rr, ko, 'SUMIF(Pengeluaran!H:H,' + (i + 1) + ',Pengeluaran!F:F)');
+          put(P, 3, rr, mi - ko, 'B' + (rr + 1) + '-C' + (rr + 1));
+          put(P, 4, rr, s2, (i === 0 ? 'Ringkasan!B' + (rA + 1) : 'E' + rr) + '+D' + (rr + 1));
+        });
+        put(P, 0, 13, 'TOTAL'); put(P, 1, 13, jumlah(list, 'masuk'), 'SUM(B2:B13)'); put(P, 2, 13, jumlah(list, 'keluar'), 'SUM(C2:C13)'); put(P, 3, 13, jumlah(list, 'masuk') - jumlah(list, 'keluar'), 'SUM(D2:D13)');
+        U.book_append_sheet(wb, fin(P, 4, 13, [14, 18, 18, 18, 18]), 'Per Bulan');
+        ['Infak AUM', 'SWO AUM'].forEach(function (kat) {
+          var W = {}, sw = list.filter(function (x) { return x.jenis === 'masuk' && katAum(x) === kat; });
+          put(W, 0, 0, 'AUM'); BLN.forEach(function (b, i) { put(W, i + 1, 0, b); }); put(W, 13, 0, 'Total');
+          AUM.forEach(function (a, n) {
+            var rr = n + 1;
+            put(W, 0, rr, a);
+            BLN.forEach(function (_, i) {
+              put(W, i + 1, rr, jml(sw.filter(function (x) { return x.sub === a && new Date(Number(x.t)).getMonth() === i; })),
+                'SUMIFS(Pemasukan!F:F,Pemasukan!C:C,' + q(kat) + ',Pemasukan!D:D,' + q(a) + ',Pemasukan!H:H,' + (i + 1) + ')');
+            });
+            put(W, 13, rr, jml(sw.filter(function (x) { return x.sub === a; })), 'SUM(B' + (rr + 1) + ':M' + (rr + 1) + ')');
+          });
+          var tr = AUM.length + 1;
+          put(W, 0, tr, 'TOTAL');
+          for (var c = 1; c <= 13; c++) {
+            var col = U.encode_col(c);
+            put(W, c, tr, c < 13 ? jml(sw.filter(function (x) { return new Date(Number(x.t)).getMonth() === c - 1; })) : jml(sw), 'SUM(' + col + '2:' + col + tr + ')');
+          }
+          U.book_append_sheet(wb, fin(W, 13, tr, [34].concat(BLN.map(function () { return 11; }), [16])), kat);
+        });
+      }
+      var ks = kasbon.filter(function (b) { return b.status !== 'ditolak' && b.status !== 'diajukan' && (inPer(b.t, y, m) || b.status === 'berjalan'); });
+      if (ks.length) {
+        var KB = {};
+        ['Tanggal', 'Penerima', 'Keperluan', 'Uang muka', 'Terpakai (nota)', 'Sisa / (kurang)', 'Status'].forEach(function (h, c) { put(KB, c, 0, h); });
+        ks.forEach(function (b, i) {
+          var rr = i + 1, pk = terpakaiKb(b.id);
+          tanggal(KB, 0, rr, b.t); put(KB, 1, rr, b.penerima || ''); put(KB, 2, rr, b.keperluan || ''); put(KB, 3, rr, nom(b)); put(KB, 4, rr, pk);
+          put(KB, 5, rr, nom(b) - pk, 'D' + (rr + 1) + '-E' + (rr + 1)); put(KB, 6, rr, KB_ST[b.status] || b.status || '');
+        });
+        U.book_append_sheet(wb, fin(KB, 6, ks.length, [12, 26, 40, 16, 16, 16, 14]), 'Kas Bon');
+      }
+      U.book_append_sheet(wb, B, 'Buku Kas'); U.book_append_sheet(wb, wsM, 'Pemasukan'); U.book_append_sheet(wb, wsK, 'Pengeluaran');
+      X.writeFile(wb, namaBerkas('Keuangan', 'xlsx'));
+      k.toast('Excel ' + label + ' diunduh.');
+    }).catch(function (e) { k.toast('Gagal membuat Excel: ' + ((e && e.message) || e)); });
+  }
+
+  /* alamat sementara nota diminta per 100 berkas */
+  function urlNota(paths) {
+    var out = {}, bagian = [];
+    for (var i = 0; i < paths.length; i += 100) bagian.push(paths.slice(i, i + 100));
+    return bagian.reduce(function (p, b) {
+      return p.then(function () { return PCM.data.signed('scan', b, hdr()).then(function (u) { Object.keys(u).forEach(function (x) { out[x] = u[x]; }); }); });
+    }, Promise.resolve()).then(function () { return out; });
+  }
+  function dataUrl(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('kode ' + r.status);
+      return r.blob();
+    }).then(function (b) {
+      return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b); });
+    });
+  }
+  function ukuran(u) { return new Promise(function (res, rej) { var g = new Image(); g.onload = function () { res(g); }; g.onerror = rej; g.src = u; }); }
+
+  function unduhNota() {
+    var k = K(), xs = periode().filter(function (r) { return ok(r) && notaItems(r).some(function (n) { return n.tipe !== 'application/pdf'; }); });
+    if (!xs.length) { k.toast('Tidak ada foto nota di periode ini.'); return Promise.resolve(); }
+    k.toast('Menyiapkan PDF nota…');
+    var paths = [];
+    xs.forEach(function (r) { notaItems(r).forEach(function (n) { if (n.tipe !== 'application/pdf') paths.push(n.path); }); });
+    return Promise.all([
+      muatSkrip('pdf', 'jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'Pembuat PDF gagal dimuat. Periksa internet.'),
+      urlNota(paths)
+    ]).then(function (a) {
+      var doc = new a[0].jsPDF({ unit: 'mm', format: 'a4' }), urls = a[1], first = true, n = 0;
+      var rantai = Promise.resolve();
+      xs.forEach(function (r) {
+        var fotos = notaItems(r).filter(function (x) { return x.tipe !== 'application/pdf'; });
+        fotos.forEach(function (nt, i) {
+          rantai = rantai.then(function () {
+            if (!urls[nt.path]) return null;
+            return dataUrl(urls[nt.path]).then(function (u) {
+              if (!/^data:image/.test(u || '')) return null;
+              return ukuran(u).then(function (im) {
+                if (!first) doc.addPage();
+                first = false; n++;
+                doc.setFontSize(11);
+                doc.text(k.tgl(Number(r.t)) + '  ·  ' + (r.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + '  ·  ' + (r.kat || '') + (r.sub ? ' – ' + r.sub : '') + (r.kasbon ? '  ·  kas bon' : ''), 10, 12);
+                var ur = r.uraian || '';
+                doc.text((ur.length > 80 ? ur.slice(0, 80) + '…' : ur) + '  ·  ' + rp(nom(r)) + (fotos.length > 1 ? '  (hal. ' + (i + 1) + ')' : ''), 10, 18);
+                var skala = Math.min(190 / im.width, 262 / im.height);
+                doc.addImage(u, /^data:image\/png/.test(u) ? 'PNG' : 'JPEG', 10 + (190 - im.width * skala) / 2, 24, im.width * skala, im.height * skala);
+              });
+            }, function () { return null; });
+          });
+        });
+      });
+      return rantai.then(function () {
+        if (!n) throw new Error('Tidak ada foto nota yang bisa digabung.');
+        doc.save(namaBerkas('Nota', 'pdf'));
+        k.toast('PDF nota ' + perLabel(S.y, S.m) + ' diunduh (' + n + ' foto).');
+      });
+    }).catch(function (e) { k.toast('Gagal membuat PDF: ' + ((e && e.message) || e)); });
+  }
+  /* tombol laporan: dimatikan selama proses supaya tidak terkirim dua kali */
+  function pasangLaporan() {
+    [['bdXls', unduhExcel], ['bdPdf', unduhNota]].forEach(function (p) {
+      var b = document.getElementById(p[0]);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        if (b.disabled) return;
+        b.disabled = true;
+        p[1]().then(function () { b.disabled = false; }, function () { b.disabled = false; });
       });
     });
   }
