@@ -21,7 +21,7 @@
 
     el.innerHTML =
       '<div class="card"><div class="card-h"><h2>Buat surat keluar</h2></div><div class="card-b stack">' +
-        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Majelis di aplikasi Admin. Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim.</p>' +
+        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Majelis di aplikasi Admin. Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim. Surat yang belum disetujui masih bisa dihapus dari daftar "Surat yang saya buat".</p>' +
         '<div class="lg-err" id="srErr" role="alert" hidden></div>' +
         '<div class="fgrid">' +
           F('Jenis surat', K.sel('srTpl', tplNames, 'Undangan'), { f: 'srTpl', req: true }) +
@@ -143,21 +143,93 @@
     } else if (awal) terapkanAwal(awal);
     else if (draf) pulihkan(draf);
 
+    /* Daftar surat buatan akun ini. Sama di ke-6 peran: Detail untuk semua surat, Hapus hanya untuk surat yang belum diterbitkan
+       (menunggu ACC atau ditolak, belum bernomor). Database memeriksa ulang hak hapus lewat fungsi hapus_surat. */
+    var daftar = {};
+    function bisaHapus(r) { return !!r && !r.no && (r.status === 'menunggu_acc' || r.status === 'ditolak'); }
+    function pesanHapus(r) {
+      return 'Surat "' + (r.perihal || '(tanpa perihal)') + '" dihapus permanen dan tidak bisa dikembalikan. Superadmin akan diberi tahu.';
+    }
+    function hapusSurat(r, tombol, selesai) {
+      K.konfirmasi('Hapus surat?', pesanHapus(r), 'Hapus surat', true).then(function (ya) {
+        if (!ya) return;
+        if (tombol) tombol.disabled = true;
+        PCM.data.rpc('hapus_surat', { p_jenis: 'keluar', p_id: r.id }).then(function () {
+          if (PCM.sek && PCM.sek.segar) PCM.sek.segar(); /* daftar Surat Keluar Sekretaris harus ikut menyusut */
+          if (selesai) selesai();
+          K.toast('Surat dihapus.');
+          muatList();
+        }, function (e) {
+          if (tombol) tombol.disabled = false;
+          K.toast('Surat belum terhapus: ' + ((e && e.message) || 'coba lagi.'));
+        });
+      });
+    }
+    function waktu(t) {
+      var n = Number(t);
+      return n ? new Date(n).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+    }
+    function rincian(id) {
+      var md = K.modal('Rincian surat', '<div id="srRcBody"><div class="empty">Memuat…</div></div>', '<button class="btn" type="button" data-close>Tutup</button>', false);
+      function baris(l, v) {
+        return v ? '<div><div class="hint">' + esc(l) + '</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(v) + '</div></div>' : '';
+      }
+      PCM.data.rpc('surat_peran_rincian', { p_id: id }).then(function (x) {
+        var box = md.$('#srRcBody');
+        if (!box) return;
+        if (!x) { box.innerHTML = '<div class="empty">Surat tidak ditemukan.</div>'; return; }
+        var s = ST[x.status] || [x.status || '-', 'p-wait'];
+        var log = Array.isArray(x.log) ? x.log.slice().sort(function (a, b) { return Number(a.t) - Number(b.t); }) : [];
+        box.innerHTML = '<div class="stack">' +
+          '<div class="hint">' + esc(x.kat || '-') + ' · ke ' + esc(x.ent || '-') + '</div>' +
+          '<div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b></div>' +
+          '<div><span class="pill ' + s[1] + '">' + esc(s[0]) + '</span></div>' +
+          (x.tolak ? '<div class="hint"><b>Alasan ditolak:</b> ' + esc(x.alasan || 'tidak dicatat') + '</div>' : '') +
+          baris('Nomor surat', x.no || '(belum bernomor, terbit setelah disetujui)') +
+          baris('Tanggal surat', Number(x.tglSurat) ? K.tgl(x.tglSurat) : '') + baris('Tanggal Hijriah', x.hijri) +
+          baris('Jenis surat', x.tpl) + baris('Dari', x.asal) + baris('Dibuat oleh', x.pembuat) +
+          baris('Ditandatangani', x.ttd === 'wakil' ? 'Wakil Ketua' : (x.ttd ? 'Ketua' : '')) +
+          baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') +
+          baris('Catatan untuk Admin', x.catatan) + baris('Isi surat', x.isi) +
+          (bisaHapus(x) ? '<div><button class="btn sm ghost" type="button" id="srRcHapus">' + ic('x', 'i-s') + 'Hapus surat</button></div>' : '') +
+          (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
+            return '<div style="margin-top:6px"><span class="hint">' + esc(waktu(l.t)) + '</span><br><b>' + esc(l.aksi || '') + '</b>' + (l.cat ? '<br><span class="hint">' + esc(l.cat) + '</span>' : '') + '</div>';
+          }).join('') + '</div>' : '') +
+          '</div>';
+        var bh = md.$('#srRcHapus');
+        if (bh) bh.addEventListener('click', function () { hapusSurat(x, bh, function () { md.close(); }); });
+      }, function (e) {
+        var box = md.$('#srRcBody');
+        if (box) box.innerHTML = '<div class="empty">Rincian belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi.') + '</div>';
+      });
+    }
     function muatList() {
       var box = $('srList');
       PCM.data.rpc('surat_peran_saya').then(function (rows) {
         if (!box.isConnected) return;
+        daftar = {};
         if (!rows.length) { box.innerHTML = '<div class="empty">Belum ada surat dari akun ini.</div>'; return; }
         box.innerHTML = rows.map(function (r) {
+          daftar[r.id] = r;
           var s = ST[r.status] || [r.status || '-', 'p-wait'];
-          return '<div class="task"><div class="tx"><b>' + esc(r.perihal || '(tanpa perihal)') + '</b><small>' +
-            (r.no ? '<span class="mono">' + esc(r.no) + '</span> · ' : '') + esc(r.tpl || 'Surat') + ' · ke ' + esc(r.ent || '-') + ' · ' + esc(K.tgl(r.t)) + '</small></div>' +
-            '<span class="pill ' + s[1] + '">' + esc(s[0]) + '</span></div>';
+          return '<div class="task" data-sid="' + esc(r.id) + '"><div class="tx"><b>' + esc(r.perihal || '(tanpa perihal)') + '</b><small>' +
+            (r.no ? '<span class="mono">' + esc(r.no) + '</span> · ' : '') + esc(r.tpl || 'Surat') + ' · ke ' + esc(r.ent || '-') + ' · ' + esc(K.tgl(r.t)) + '</small>' +
+            (r.status === 'ditolak' && r.alasan ? '<small>Alasan ditolak: ' + esc(r.alasan) + '</small>' : '') + '</div>' +
+            '<div class="tside"><span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>' +
+            '<button class="btn xs" type="button" data-buka="' + esc(r.id) + '" aria-label="Buka rincian surat">Detail</button>' +
+            (bisaHapus(r) ? '<button class="btn xs ghost" type="button" data-hapus="' + esc(r.id) + '" aria-label="Hapus surat">Hapus</button>' : '') + '</div></div>';
         }).join('');
       }, function (e) {
         if (box.isConnected) box.innerHTML = '<div class="empty">Daftar belum bisa dimuat: ' + esc(e.message || 'periksa koneksi.') + '</div>';
       });
     }
+    $('srList').addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-buka],[data-hapus]');
+      if (!b) return;
+      if (b.dataset.buka) { rincian(b.dataset.buka); return; }
+      var r = daftar[b.dataset.hapus];
+      if (r && bisaHapus(r)) hapusSurat(r, b);
+    });
     $('srMuat').addEventListener('click', muatList);
 
     var kirim = $('srKirim'), kirimHtml = kirim.innerHTML;
