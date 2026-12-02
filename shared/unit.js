@@ -150,8 +150,14 @@
         D().select('dokumentasi', 'select=id&unit_id=eq.' + u.id)
       ];
       if (aum) reqs.push(D().select('aset', 'select=jenis,nilai,jumlah&unit_id=eq.' + u.id));
+      var iM = reqs.push(D().rpc('surat_masuk_unit_saya', { p_peran: role }).then(null, function () { return []; })) - 1;
       Promise.all(reqs).then(function (r) {
         if (mine !== R || !box.isConnected) return;
+        var baruM = (Array.isArray(r[iM]) ? r[iM] : []).filter(function (x) { return tujuanSaya(x).some(function (t) { return t.id === u.id && !t.done; }); });
+        var kartuM = baruM.length ? '<div class="card"><div class="card-h"><h2>Surat masuk menunggu diterima · ' + baruM.length + '</h2><a class="btn ghost sm" href="#masuk">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' +
+          baruM.slice(0, 3).map(function (x) {
+            return '<div class="task"><div class="tx"><b>' + esc(x.perihal || '(tanpa perihal)') + '</b><small>' + esc(x.ent || '-') + ' · ' + esc(tglMs(x.t)) + '</small></div><span class="pill p-wait">Belum diterima</span></div>';
+          }).join('') + '</div></div>' : '';
         var keg = r[0], dok = r[1], next = keg.filter(function (k) { return k.status === 'agenda' && K().hari(k.tanggal) >= 0; });
         var selesai = keg.filter(function (k) { return k.status === 'terlaksana'; });
         var thn = String(new Date().getFullYear());
@@ -173,7 +179,7 @@
           aksi: '<a class="btn lime" href="#surat">' + ic('doc', 'i-s') + 'Buat surat</a><a class="btn glass" href="#agenda">' + ic('cal', 'i-s') + 'Agenda</a>',
           grafik: { judul: 'Kegiatan', sub: 'per bulan', legend: [['var(--lime)', 'Terlaksana'], ['#fff', 'Agenda']], labels: gl.labels, a: gl.v, b: ga.v, min: 5, fokus: 3, badge: gl.v[3] + ' terlaksana' },
           stat: stat
-        }) + (next.length ? '<div class="card"><div class="card-h"><h2>Agenda terdekat</h2><a class="btn ghost sm" href="#terdekat">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + next.slice(0, 3).map(function (k) {
+        }) + kartuM + (next.length ? '<div class="card"><div class="card-h"><h2>Agenda terdekat</h2><a class="btn ghost sm" href="#terdekat">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + next.slice(0, 3).map(function (k) {
           return '<div class="task"><div class="tx"><b>' + esc(k.judul) + '</b><small>' + esc(K().tglPanjang(k.tanggal)) + (waktu(k) ? ' · ' + esc(waktu(k)) : '') + '</small></div>' + hn(k.tanggal) + '</div>';
         }).join('') + '</div></div>' : '');
       }).then(null, function (e) { gagal(box, e); });
@@ -546,6 +552,89 @@
       });
     }
 
+    /* ---------- surat masuk untuk unit ----------
+       Surat masuk dicatat Sekretaris lalu diarahkan ke unit. Surat berhenti di unit tujuan setelah unit menerimanya.
+       Akun peran ini melihat surat yang ditujukan ke unit sejenis (fungsi database surat_masuk_unit_saya). */
+    function tglMs(t) {
+      var n = Number(t);
+      return n ? new Date(n).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+    }
+    function tujuanSaya(x) { return (Array.isArray(x.tujuan) ? x.tujuan : []).filter(function (t) { return t && t.jenis === role; }); }
+    function vMasuk() {
+      var mine = R, body = frame(), u = aktif();
+      body.innerHTML = '<div class="card"><div class="empty">Memuat surat masuk…</div></div>';
+      D().rpc('surat_masuk_unit_saya', { p_peran: role }).then(function (rows) {
+        if (mine !== R) return;
+        rows = Array.isArray(rows) ? rows : [];
+        var semua = !u || !!S.mSemua;
+        var list = rows.filter(function (x) { return semua || tujuanSaya(x).some(function (t) { return t.id === u.id; }); });
+        var belum = list.filter(function (x) { return tujuanSaya(x).some(function (t) { return !t.done && (semua || t.id === u.id); }); }).length;
+        body.innerHTML = '<div class="card"><div class="card-h"><h2>Surat masuk' + (u && !semua ? ' · ' + esc(u.nama) : '') + '</h2>' +
+          (u ? '<button class="btn ghost sm" type="button" id="msSemua" aria-pressed="' + semua + '">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
+          '<div class="card-b"><p class="hint" style="margin:0">Surat yang diarahkan Sekretaris ke ' + (role === 'majelis' ? 'Majelis dan lembaga' : esc(LABEL[role])) + '. ' +
+          (belum ? belum + ' surat belum dicatat diterima.' : 'Semua surat sudah diterima.') + ' Surat berhenti di sini setelah diterima; Sekretaris tetap melihat statusnya.</p></div>' +
+          (list.length ? list.map(function (x) {
+            var t = tujuanSaya(x), mereka = u && !semua ? t.filter(function (z) { return z.id === u.id; }) : t;
+            var sudah = mereka.filter(function (z) { return z.done; }).length;
+            var pill = sudah === mereka.length ? '<span class="pill p-done">Diterima</span>' : '<span class="pill p-wait">Belum diterima' + (mereka.length > 1 ? ' · ' + sudah + '/' + mereka.length : '') + '</span>';
+            return '<div class="task top-al"><div class="tx"><b>' + esc(x.perihal || '(tanpa perihal)') + '</b>' +
+              '<small>' + esc(x.ent || '-') + (x.no ? ' · ' + esc(x.no) : '') + ' · diterima PCM ' + esc(tglMs(x.t)) + '</small>' +
+              '<small>Untuk: ' + esc(t.map(function (z) { return z.n; }).join(', ')) + '</small></div>' +
+              '<div class="tside">' + pill + '<button class="btn xs" type="button" data-id="' + esc(x.id) + '">Detail</button></div></div>';
+          }).join('') : '<div class="empty">' + (rows.length ? 'Tidak ada surat untuk ' + esc(u ? u.nama : LABEL[role]) + '.' : 'Belum ada surat masuk yang diarahkan ke ' + esc(LABEL[role]) + '.') + '</div>') + '</div>';
+        var bs = document.getElementById('msSemua');
+        if (bs) bs.addEventListener('click', function () { S.mSemua = !S.mSemua; vMasuk(); });
+        body.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-id]');
+          if (b) bukaMasuk(b.getAttribute('data-id'));
+        });
+      }).then(null, function (e) { gagal(body, e); });
+    }
+    function bukaMasuk(id) {
+      var k = K();
+      var md = k.modal('Surat masuk', '<div id="msBody"><div class="empty">Memuat…</div></div>', '<button class="btn" type="button" data-close>Tutup</button>', false);
+      function baris(l, v) { return v ? '<div><div class="hint">' + esc(l) + '</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">' + esc(v) + '</div></div>' : ''; }
+      D().rpc('surat_masuk_unit_rincian', { p_id: id, p_peran: role }).then(function (x) {
+        var box = md.$('#msBody');
+        if (!box) return;
+        if (!x || !x.id) { box.innerHTML = '<div class="empty">Surat tidak ditemukan atau bukan untuk ' + esc(LABEL[role]) + '.</div>'; return; }
+        var tj = Array.isArray(x.tujuan) ? x.tujuan : [], mereka = tj.filter(function (t) { return t.jenis === role; });
+        var log = Array.isArray(x.log) ? x.log : [];
+        box.innerHTML = '<div class="stack">' +
+          '<div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b></div>' +
+          baris('Pengirim', x.ent) + baris('Nomor surat', x.no) + baris('Tanggal surat', tglMs(x.tglSurat)) + baris('Diterima PCM', tglMs(x.t)) +
+          baris('Ditujukan kepada', x.kepada) + baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') + baris('Ringkasan', x.ring) + baris('Isi surat', x.isi) +
+          '<div><div class="hint">Unit tujuan</div>' + tj.map(function (t) {
+            return '<div class="task"><div class="tx"><b>' + esc(t.n) + '</b><small>' + (t.done ? 'Sudah diterima ' + esc(tglMs(t.t)) : 'Belum diterima') + '</small></div>' +
+              (!t.done && t.jenis === role && x.status === 'diteruskan' ? '<button class="btn xs lime" type="button" data-terima="' + esc(t.id) + '">Terima</button>' : '') + '</div>';
+          }).join('') + '</div>' +
+          (Array.isArray(x.scans) && x.scans.length ? '<div><button class="btn sm" type="button" id="msScan">' + ic('cam', 'i-s') + 'Lihat scan (' + x.scans.length + ' halaman)</button></div>' : '') +
+          (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
+            var d = Number(l.t);
+            return '<div style="margin-top:6px"><span class="hint">' + esc(d ? new Date(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + '</span><br><b>' + esc(l.aksi || '') + '</b>' + (l.cat ? '<br><span class="hint">' + esc(l.cat) + '</span>' : '') + '</div>';
+          }).join('') + '</div>' : '') + '</div>';
+        var bs = md.$('#msScan');
+        if (bs) bs.addEventListener('click', function () {
+          k.galeri('Scan surat ' + (x.no || ''), x.scans.map(function (p, i) { return { path: p, nama: 'Halaman ' + (i + 1), tipe: 'image/jpeg' }; }), 'scan');
+        });
+        [].forEach.call(md.root.querySelectorAll('[data-terima]'), function (b) {
+          b.addEventListener('click', function () {
+            var t = mereka.filter(function (z) { return z.id === b.getAttribute('data-terima'); })[0];
+            k.konfirmasi('Terima surat?', 'Catat bahwa ' + (t ? t.n : 'unit ini') + ' sudah menerima surat ini. Setelah itu surat berhenti di sini.', 'Terima').then(function (ya) {
+              if (!ya) return;
+              b.disabled = true;
+              D().rpc('surat_masuk_terima', { p_id: x.id, p_unit: b.getAttribute('data-terima') }).then(function () {
+                md.close(); k.toast('Surat diterima.'); render(cur);
+              }, function (er) { b.disabled = false; k.toast((er && er.message) || 'Gagal, coba lagi.'); });
+            });
+          });
+        });
+      }).then(null, function (e) {
+        var box = md.$('#msBody');
+        if (box) box.innerHTML = '<div class="empty">Surat belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') + '</div>';
+      });
+    }
+
     /* ---------- aset (khusus AUM) ---------- */
     function vAset() {
       var body = frame(), u = perluUnit(body);
@@ -554,7 +643,7 @@
     }
 
     var VIEWS = {
-      dashboard: vDash, surat: vSurat, sejarah: vSejarah, profil: vProfil, struktur: vStruktur, agenda: vAgenda,
+      dashboard: vDash, surat: vSurat, masuk: vMasuk, sejarah: vSejarah, profil: vProfil, struktur: vStruktur, agenda: vAgenda,
       terdekat: vTerdekat, terlaksana: vTerlaksana, dokumentasi: vDokumentasi, aset: vAset
     };
     function render(id) {
@@ -566,15 +655,16 @@
     /* menu: yang bertanda bar tampil di menu bawah HP (maks 5); sisanya hanya di menu garis tiga */
     var nav = [
       { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
-      { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true }
+      { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true },
+      { id: 'masuk', t: 'Surat Masuk', s: 'Masuk', i: 'inbox', bar: true }
     ];
     if (aum) nav.push({ id: 'aset', t: 'Aset', s: 'Aset', i: 'box', bar: true });
     nav.push(
       { id: 'sejarah', t: 'Sejarah', s: 'Sejarah', i: 'book' },
       { id: 'profil', t: 'Profil', s: 'Profil', i: 'user' },
       { id: 'struktur', t: 'Struktur', s: 'Struktur', i: 'tree' },
-      { id: 'agenda', t: 'Agenda Kegiatan', s: 'Agenda', i: 'cal', bar: true },
-      { id: 'terdekat', t: 'Info Kegiatan Terdekat', s: 'Terdekat', i: 'clock', bar: !aum },
+      { id: 'agenda', t: 'Agenda Kegiatan', s: 'Agenda', i: 'cal', bar: !aum },
+      { id: 'terdekat', t: 'Info Kegiatan Terdekat', s: 'Terdekat', i: 'clock' },
       { id: 'terlaksana', t: 'Kegiatan Terlaksana', s: 'Terlaksana', i: 'check' },
       { id: 'dokumentasi', t: 'Dokumentasi', s: 'Dokumen', i: 'photo', bar: true },
       { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'receipt' }

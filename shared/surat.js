@@ -21,7 +21,7 @@
 
     el.innerHTML =
       '<div class="card"><div class="card-h"><h2>Buat surat keluar</h2></div><div class="card-b stack">' +
-        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Majelis di aplikasi Admin. Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim. Surat yang belum disetujui masih bisa dihapus dari daftar "Surat yang saya buat".</p>' +
+        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Sekretaris (dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya). Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim. Surat yang belum disetujui masih bisa dihapus dari daftar "Surat yang saya buat".</p>' +
         '<div class="lg-err" id="srErr" role="alert" hidden></div>' +
         '<div class="fgrid">' +
           F('Jenis surat', K.sel('srTpl', tplNames, 'Undangan'), { f: 'srTpl', req: true }) +
