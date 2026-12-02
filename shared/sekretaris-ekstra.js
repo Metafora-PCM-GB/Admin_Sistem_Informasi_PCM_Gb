@@ -56,7 +56,7 @@
             '<div class="tx"><b>' + esc(r.judul) + '</b><small>' + esc(K.tglPanjang(r.tanggal)) + (r.jam ? ' · ' + esc(r.jam.slice(0, 5)) + ' WIB' : '') + (r.tempat ? ' · ' + esc(r.tempat) : '') + (r.jenis ? ' · ' + esc(r.jenis) : '') + '</small>' +
               (r.peserta ? '<small>Peserta: ' + esc(r.peserta) + '</small>' : '') + (r.catatan ? '<small>' + esc(r.catatan) + '</small>' : '') + '</div>' +
             '<div class="tside" data-id="' + esc(r.id) + '">' +
-              (r.status === 'terjadwal' ? '<button class="btn sm" type="button" data-a="selesai">' + ic('check', 'i-s') + 'Selesai</button><button class="btn sm" type="button" data-a="batal">Batalkan</button>' : '') +
+              (r.status === 'terjadwal' ? '<button class="btn sm lime" type="button" data-a="undang">' + ic('doc', 'i-s') + 'Buat undangan</button><button class="btn sm" type="button" data-a="selesai">' + ic('check', 'i-s') + 'Selesai</button><button class="btn sm" type="button" data-a="batal">Batalkan</button>' : '') +
               (r.status === 'selesai' ? '<button class="btn sm" type="button" data-a="notulen">' + ic('pen', 'i-s') + 'Notulensi</button>' : '') +
               (r.status === 'batal' ? '<button class="btn sm" type="button" data-a="aktif">Jadwalkan lagi</button>' : '') +
               '<button class="btn sm ghost" type="button" data-a="ubah">Ubah</button><button class="btn sm ghost" type="button" data-a="hapus" aria-label="Hapus">' + ic('trash', 'i-s') + '</button>' +
@@ -94,6 +94,20 @@
       PCM.data.update('rapat', 'id=eq.' + encodeURIComponent(id), { status: st }).then(function () { K.toast(pesan); load(); }, function (e) { K.toast(e.message); });
     }
 
+    /* isian awal menu Buat Surat dari satu rapat: nama rapat, hari dan tanggal, jam, tempat. Yang belum diketahui tetap [isi] supaya terlihat. */
+    function undangan(r) {
+      var T = (PCM.master.TPL.Undangan || {}).isi || '';
+      var hariTgl = new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long' }) + ', ' + K.tglPanjang(r.tanggal);
+      var jam = r.jam ? r.jam.slice(0, 5).replace(':', '.') : '';
+      var isi = T
+        .replace('[kegiatan]', function () { return r.judul; })
+        .replace(/(Hari, Tanggal\s*:\s*)\[isi\]/, function (m, a) { return a + hariTgl; })
+        .replace(/(Pukul )\[isi\]/, function (m, a) { return jam ? a + jam : m; })
+        .replace(/(Tempat\s*:\s*)\[isi\]/, function (m, a) { return r.tempat ? a + r.tempat : m; })
+        .replace(/(Acara\s*:\s*)\[isi\]/, function (m, a) { return a + r.judul; });
+      return { tpl: 'Undangan', per: 'Undangan ' + r.judul, isi: isi, dari: 'jadwal rapat', info: 'Terisi dari jadwal rapat "' + r.judul + '". Lengkapi tujuan surat, lalu periksa isinya.' };
+    }
+
     el.onclick = function (e) {
       var f = e.target.closest('[data-f]');
       if (f) { S.f = f.getAttribute('data-f'); draw(); return; }
@@ -101,7 +115,8 @@
       if (!b) return;
       var a = b.getAttribute('data-a'), box = b.closest('[data-id]'), id = box && box.getAttribute('data-id');
       var r = id && S.rows.filter(function (x) { return x.id === id; })[0];
-      if (a === 'tambah') formRapat();
+      if (a === 'undang' && r) { PCM.surat.awal = undangan(r); location.hash = '#surat'; }
+      else if (a === 'tambah') formRapat();
       else if (a === 'ubah' && r) formRapat(r);
       else if (a === 'selesai') ubahStatus(id, 'selesai', 'Rapat ditandai selesai.');
       else if (a === 'batal') K.konfirmasi('Batalkan rapat', 'Rapat ini ditandai dibatalkan. Datanya tetap tersimpan.', 'Batalkan rapat', true).then(function (ok) { if (ok) ubahStatus(id, 'batal', 'Rapat dibatalkan.'); });

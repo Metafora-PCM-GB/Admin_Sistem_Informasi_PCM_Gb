@@ -728,3 +728,23 @@ table.swo td:first-child,table.swo th:first-child{position:sticky;left:0;backgro
 .lg-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:100vh;font-weight:600;color:var(--muted)}
 .btn.wait{opacity:.6;pointer-events:none}
 img[data-sb]{min-height:120px;background:var(--surface-2)}
+
+/* kertas surat: tabel titik dua sejajar, TTD Wakil Ketua, dan aturan cetak (sama dengan aplikasi Admin) */
+.lisi table.kvl{border-collapse:collapse;margin:0;width:100%;text-align:left}
+.lisi table.kvl td{padding:0;vertical-align:top;white-space:normal}
+.lisi table.kvl .kp,.lisi table.kvl .kk{white-space:nowrap}
+.lisi table.kvl .kp{padding-right:.45em}
+.lisi table.kvl .kk{padding-right:.35em}
+.lisi table.kvl .kc{padding-right:.5em}
+.lisi table.kvl .kv2{width:100%}
+.ttd-t.wk{font-size:1.75cqw;line-height:1.35;width:84%}
+.ttd{break-inside:avoid}
+/* cetak: hanya kertas surat, satu lembar A4 tanpa menu atau jendela (salinan kertas ditaruh di #printHost oleh tombol Cetak atau Ctrl+P) */
+#printHost{display:none}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{background:#fff!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.cetak>*:not(#printHost){display:none!important}
+ body.cetak #printHost{display:block!important}
+ #printHost .kw{width:210mm}
+ #printHost .paper{width:210mm;min-height:296mm;box-shadow:none;border:0;border-radius:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}

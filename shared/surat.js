@@ -21,7 +21,7 @@
 
     el.innerHTML =
       '<div class="card"><div class="card-h"><h2>Buat surat keluar</h2></div><div class="card-b stack">' +
-        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Majelis di aplikasi Admin. Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul.</p>' +
+        '<p class="hint" style="margin:0">Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Majelis di aplikasi Admin. Nomor surat terbit setelah disetujui. Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim.</p>' +
         '<div class="lg-err" id="srErr" role="alert" hidden></div>' +
         '<div class="fgrid">' +
           F('Jenis surat', K.sel('srTpl', tplNames, 'Undangan'), { f: 'srTpl', req: true }) +
@@ -42,6 +42,7 @@
           F('Ditandatangani', K.sel('srTtd', [['ketua', 'Ketua'], ['wakil', 'Wakil Ketua']], 'ketua'), { f: 'srTtd' }) +
         '</div></details>' +
         '<div class="toolbar"><button class="btn lime big" type="button" id="srKirim">' + ic('send', 'i-s') + 'Kirim untuk disetujui</button>' +
+          '<button class="btn ghost" type="button" id="srKosong" hidden>Kosongkan form</button>' +
           '<span class="hint" id="srOk" role="status"></span></div>' +
       '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Surat yang saya buat</h2><button class="btn ghost sm" type="button" id="srMuat">Muat ulang</button></div><div id="srList"><div class="empty">Memuat…</div></div></div>';
@@ -75,6 +76,72 @@
     $('srKat').addEventListener('change', isiSaran);
     $('srTgl').addEventListener('change', tglInfo);
     isiTpl(); isiSaran(); tglInfo();
+
+    /* ---------- draf otomatis: isian form disimpan di perangkat (per akun dan peran) supaya tidak hilang bila halaman tertutup ---------- */
+    var DKEY = 'pcm-draf-surat:' + ((ctx.p && (ctx.p.id || ctx.p.email)) || '-') + ':' + (ctx.role || '');
+    var FIELDS = ['srTpl', 'srTgl', 'srKat', 'srEnt', 'srPer', 'srAsal', 'srLamp', 'srIsi', 'srCat', 'srKode', 'srMas', 'srTtd'];
+    var tDraf = null;
+    function bacaDraf() {
+      try {
+        var d = JSON.parse(localStorage.getItem(DKEY) || 'null');
+        if (d && d.v && Date.now() - d.t < 30 * 864e5) return d;
+      } catch (e) {}
+      return null;
+    }
+    function hapusDraf() { clearTimeout(tDraf); try { localStorage.removeItem(DKEY); } catch (e) {} $('srKosong').hidden = true; }
+    function simpanDrafSekarang() {
+      clearTimeout(tDraf);
+      if (!$('srPer')) return;
+      var v = {};
+      FIELDS.forEach(function (f) { v[f] = $(f).value; });
+      var t = M.TPL[v.srTpl] || M.TPL.Bebas;
+      var kosong = !v.srPer.trim() && !v.srEnt.trim() && !v.srCat.trim() && v.srIsi.trim() === (t.isi || '').trim();
+      try { if (kosong) localStorage.removeItem(DKEY); else localStorage.setItem(DKEY, JSON.stringify({ t: Date.now(), v: v })); } catch (e) {}
+      $('srKosong').hidden = kosong;
+    }
+    function simpanDraf() { clearTimeout(tDraf); tDraf = setTimeout(simpanDrafSekarang, 400); }
+    FIELDS.forEach(function (f) { $(f).addEventListener('input', simpanDraf); $(f).addEventListener('change', simpanDraf); });
+    if (PCM.surat._ph) window.removeEventListener('pagehide', PCM.surat._ph);
+    PCM.surat._ph = simpanDrafSekarang;
+    window.addEventListener('pagehide', simpanDrafSekarang);
+
+    function pulihkan(d) {
+      FIELDS.forEach(function (f) {
+        var n = $(f), val = d.v[f];
+        if (val == null || (f === 'srTgl' && val < K.iso())) return; /* tanggal lampau tidak dipulihkan: surat selalu bertanggal hari ini atau sesudahnya */
+        if (n.tagName === 'SELECT' && !Array.prototype.some.call(n.options, function (o) { return o.value === val; })) return;
+        n.value = val;
+      });
+      lastTpl = $('srTpl').value; isiSaran(); tglInfo();
+      $('srOk').textContent = 'Draf dipulihkan (disimpan ' + new Date(d.t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ').';
+      $('srKosong').hidden = false;
+    }
+    $('srKosong').addEventListener('click', function () {
+      K.konfirmasi('Kosongkan form', 'Semua isian yang belum terkirim dihapus dari form dan dari draf.', 'Kosongkan', true).then(function (ok) {
+        if (!ok) return;
+        $('srPer').value = ''; $('srEnt').value = ''; $('srCat').value = ''; $('srLamp').value = '0'; $('srIsi').value = ''; lastTpl = '';
+        $('srTpl').value = 'Undangan'; $('srTgl').value = K.iso(); isiTpl(); tglInfo();
+        hapusDraf(); $('srOk').textContent = 'Form dikosongkan.';
+      });
+    });
+    /* isian awal dari menu lain (mis. tombol Buat undangan di Jadwal Rapat); mengalahkan draf bila pengguna setuju */
+    function terapkanAwal(a) {
+      $('srTpl').value = a.tpl || 'Undangan'; lastTpl = ''; isiTpl();
+      if (a.per) $('srPer').value = a.per;
+      if (a.isi) $('srIsi').value = a.isi;
+      lastTpl = $('srTpl').value;
+      $('srOk').textContent = a.info || '';
+      simpanDrafSekarang();
+      $('srEnt').focus();
+    }
+    var awal = PCM.surat.awal, draf = bacaDraf();
+    PCM.surat.awal = null;
+    if (awal && draf) {
+      K.konfirmasi('Ganti draf surat?', 'Ada draf surat yang belum terkirim. Ganti dengan isian dari ' + (awal.dari || 'menu sebelumnya') + '? Pilih Batal untuk tetap memakai draf lama.', 'Ganti draf').then(function (ok) {
+        if (ok) terapkanAwal(awal); else pulihkan(draf);
+      });
+    } else if (awal) terapkanAwal(awal);
+    else if (draf) pulihkan(draf);
 
     function muatList() {
       var box = $('srList');
@@ -113,7 +180,7 @@
         }).then(function () {
           kirim.disabled = false; kirim.innerHTML = kirimHtml;
           $('srPer').value = ''; $('srEnt').value = ''; $('srCat').value = ''; $('srLamp').value = '0'; $('srIsi').value = ''; lastTpl = '';
-          isiTpl();
+          isiTpl(); hapusDraf();
           if (PCM.sek && PCM.sek.segar) PCM.sek.segar(); /* daftar Surat Keluar Sekretaris harus memuat surat baru ini */
           $('srOk').textContent = 'Surat terkirim. Menunggu ACC Superadmin.';
           K.toast('Surat terkirim, menunggu ACC Superadmin.');
