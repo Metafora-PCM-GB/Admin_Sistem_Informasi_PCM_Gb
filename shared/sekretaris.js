@@ -106,11 +106,17 @@
       function bisaLihat(x) {
         return !!(PCM.kertas && x.no && x.status !== 'menunggu_acc' && x.status !== 'ditolak' && x.sumber !== 'scan');
       }
+      /* hapus surat: Superadmin boleh semua; Sekretaris hanya surat keluar buatannya sendiri yang belum diterbitkan. Database memeriksa ulang. */
+      function bisaHapus(x, m) {
+        var pr = ctx.p || {};
+        if (pr.role === 'admin') return true;
+        return !m && !x.no && (x.status === 'menunggu_acc' || x.status === 'ditolak') && !!x.oleh && x.oleh === pr.id;
+      }
       function rincian(jenis, id) {
         var m = jenis === 'm';
         var cols = m
           ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,dispo:data->dispo,log:data->log,scan:data->>scan,pages:data->scanPages'
-          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber';
+          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid';
         var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
           '<button class="btn" type="button" data-close>Tutup</button>', false);
         function baris(l, v) {
@@ -139,6 +145,7 @@
             baris('Ringkasan', x.ring) + baris('Ditujukan kepada', x.kepada) + baris('Disposisi', dsp) +
             baris('Catatan staf', x.catatan) + baris('Isi surat', x.isi) +
             (!m && bisaLihat(x) ? '<div><button class="btn sm lime" type="button" id="rcLihat">' + ic('doc', 'i-s') + 'Lihat surat · Cetak</button></div>' : '') +
+            (bisaHapus(x, m) ? '<div><button class="btn sm ghost" type="button" id="rcHapus">' + ic('x', 'i-s') + 'Hapus surat</button></div>' : '') +
             (m && fotoScan(x).length ? '<div><button class="btn sm" type="button" id="rcScan">' + ic('cam', 'i-s') + 'Lihat scan (' + fotoScan(x).length + ' halaman)</button></div>' : '') +
             (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
               return '<div style="margin-top:6px"><span class="hint">' + esc(waktu(l.t)) + '</span><br><b>' + esc(l.aksi || '') + '</b>' + (l.cat ? '<br><span class="hint">' + esc(l.cat) + '</span>' : '') + '</div>';
@@ -146,6 +153,23 @@
             '</div>';
           var bl = md.$('#rcLihat');
           if (bl) bl.addEventListener('click', function () { PCM.kertas.tampil(x); });
+          var bh = md.$('#rcHapus');
+          if (bh) bh.addEventListener('click', function () {
+            PCM.kit.konfirmasi('Hapus surat?', 'Surat "' + (x.perihal || '') + '"' + (x.no ? ' (' + x.no + ')' : '') + ' dihapus permanen dan tidak bisa dikembalikan.' +
+              (x.no ? ' Nomor ini tidak dipakai lagi untuk surat lain.' : ''), 'Hapus surat', true).then(function (ya) {
+              if (!ya) return;
+              bh.disabled = true;
+              PCM.data.rpc('hapus_surat', { p_jenis: m ? 'masuk' : 'keluar', p_id: x.id }).then(function (r) {
+                var jalur = (r && r.scan) || [];
+                /* surat sudah terhapus di database; gagal menghapus file scan tidak boleh tampil sebagai surat belum terhapus */
+                return jalur.length ? Promise.resolve(PCM.data.removeFile('scan', jalur)).catch(function () {}) : null;
+              }).then(function () {
+                PCM.sek.segar(); md.close(); PCM.kit.toast('Surat dihapus.'); muat(true); load();
+              }, function (e) {
+                bh.disabled = false; PCM.kit.toast('Surat belum terhapus: ' + (e && e.message ? e.message : 'coba lagi.'));
+              });
+            });
+          });
           var bs = md.$('#rcScan');
           if (bs) bs.addEventListener('click', function () {
             PCM.kit.galeri('Scan surat ' + (x.no || ''), fotoScan(x).map(function (p, i) { return { path: p, nama: 'Halaman ' + (i + 1), tipe: 'image/jpeg' }; }), 'scan');

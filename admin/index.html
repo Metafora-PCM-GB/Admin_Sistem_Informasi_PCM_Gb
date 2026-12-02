@@ -1167,6 +1167,12 @@ function refreshLive(){
  if(!$('#modal').hidden||typing){viewStale=true;renderNav(route());return;}
  viewStale=false;renderNav(route());$('#view').innerHTML=VIEWS[route()]();fillScans();
 }
+function dropRow(kind,r){
+ if(!r||!r.id||!S)return;SNAP[kind].delete(r.id);
+ const arr=S[kind]||[],i=arr.findIndex(x=>x.id===r.id);if(i>=0)arr.splice(i,1);
+ if(!$('#modal').hidden&&((kind==='masuk'&&curMId===r.id)||(kind==='keluar'&&PROC&&PROC.id===r.id)))closeModal();
+ refreshLive();
+}
 function applyRow(kind,r){
  if(!r||!r.data)return;const js=JSON.stringify(r.data);if(SNAP[kind].get(r.id)===js)return;
  SNAP[kind].set(r.id,js);const arr=S[kind]=S[kind]||[],i=arr.findIndex(x=>x.id===r.id);
@@ -1177,8 +1183,8 @@ let live=null;
 function listen(){
  if(live)sb.removeChannel(live);
  live=sb.channel('sekretariat')
- .on('postgres_changes',{event:'*',schema:'public',table:'surat_masuk'},p=>applyRow('masuk',p.new))
- .on('postgres_changes',{event:'*',schema:'public',table:'surat_keluar'},p=>applyRow('keluar',p.new))
+ .on('postgres_changes',{event:'*',schema:'public',table:'surat_masuk'},p=>p.eventType==='DELETE'?dropRow('masuk',p.old):applyRow('masuk',p.new))
+ .on('postgres_changes',{event:'*',schema:'public',table:'surat_keluar'},p=>p.eventType==='DELETE'?dropRow('keluar',p.old):applyRow('keluar',p.new))
  .on('postgres_changes',{event:'*',schema:'public',table:'inventaris'},p=>{if(p.new&&p.new.data)applyRow('inv',p.new);})
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifikasi'},p=>{const r=p.new;if(!r||NOTIF_OK.has(r.id))return;NOTIF_OK.add(r.id);S.wa.push({id:r.id,to:r.ke,text:r.teks,att:r.lampiran,t:r.t});if(r.ke===myBox()){S.unread++;lsSet('simrat-unread-'+PROF.id,String(S.unread));toast('Notifikasi baru: '+String(r.teks).split('\n')[0].replace(/\*/g,''),'wa');}refreshLive();})
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'nomor'},p=>{if(p.new&&p.new.nama){S.seq[p.new.nama]=p.new.berikut;}})
@@ -1235,6 +1241,7 @@ function logPush(x,o){x.log.push(Object.assign({t:now()},o));}
 function waPush(to,text,att,t,silent){if(to==='tele')return;S.wa.push({id:uid(),to,text,att:att||null,t:t||now()});if(!silent)toast('Notifikasi terkirim ke '+(to==='ramli'?'Superadmin':'Majelis'),'wa');}
 const WA_NAME={ramli:'Super Admin',staf:'Majelis',tele:'Telegram'};
 const findM=id=>S.masuk.find(x=>x.id===id), findK=id=>S.keluar.find(x=>x.id===id);
+const hapusBtn=(j,id)=>isSuper()?'<button class="btn sm ghost" type="button" data-act="hapusAsk" data-j="'+j+'" data-id="'+id+'">'+ic('x','i-s')+'Hapus surat</button>':'';
 
 function createMasuk(o){
  const t=o.t||now();
@@ -1879,7 +1886,7 @@ function mBody(x){
  const pg=(x.scanPages||[]).slice(1);
  return '<div class="split w"><div class="stack" style="gap:10px">'+imgOrFile(src,'Scan surat')+(pg.length?'<div class="pages">'+pg.map((p,i)=>imgOrFile(scanSrc(p,x.ent),'Halaman '+(i+2),'')).join('')+'</div>':'')+
  (x.scan?'<div class="bukti"><span class="hint">Bukti scan · '+(pg.length+1)+' halaman</span><button class="btn sm" data-act="pdfScan" data-id="'+x.id+'">'+ic('doc','i-s')+'Unduh PDF</button></div>':'')+'</div><div class="stack">'+
- '<div><div class="toolbar"><span class="no">'+esc(x.no)+'</span>'+stM(x)+'</div><h2 style="font-size:20px;margin-top:10px">'+esc(x.perihal)+'</h2><div style="margin-top:6px">'+katTag(x.kat,x.ent)+'</div></div>'+
+ '<div><div class="toolbar"><span class="no">'+esc(x.no)+'</span>'+stM(x)+hapusBtn('masuk',x.id)+'</div><h2 style="font-size:20px;margin-top:10px">'+esc(x.perihal)+'</h2><div style="margin-top:6px">'+katTag(x.kat,x.ent)+'</div></div>'+
  '<div class="fgrid"><div><div class="flabel">Tgl. surat</div>'+fmtDate(x.tglSurat)+'</div><div><div class="flabel">Tgl. masuk</div>'+fmtDate(x.t)+'</div><div><div class="flabel">Ditujukan kepada</div>'+esc(x.kepada)+'</div><div><div class="flabel">Lampiran</div>'+(x.lamp||'-')+'</div><div class="full"><div class="flabel">Ringkasan</div>'+esc(x.ring||'-')+'</div></div>'+
  (x.isi?'<details class="isi"><summary>Isi surat</summary><div class="lisi">'+esc(x.isi+(x.penutup?'\n\n'+x.penutup:''))+'</div></details>':'')+
  dsp+danaBox(x)+'<div><button class="linkbtn" data-act="riwayat" data-id="'+x.id+'">Lihat riwayat lengkap</button></div></div></div>';
@@ -1944,7 +1951,7 @@ function accBody(x){
   act='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+ic('x')+'<span><b>Ditolak Superadmin.</b> '+esc((x.acc&&x.acc.alasan)||'Tanpa catatan.')+'</span></div><div><button class="btn" data-act="remakeK" data-id="'+x.id+'">'+ic('doc','i-s')+'Perbaiki & ajukan ulang</button></div>';
  }
  return '<div class="split w acc"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
- '<div class="stack"><div class="toolbar">'+stK(x)+'</div><dl class="kv"><dt>Dibuat</dt><dd>'+esc(x.pembuat||'Admin')+' · '+fmtDT(x.t)+'</dd><dt>Jenis</dt><dd>'+esc(x.tpl)+'</dd><dt>Kepada</dt><dd>'+esc(x.ent)+'</dd></dl>'+act+
+ '<div class="stack"><div class="toolbar">'+stK(x)+hapusBtn('keluar',x.id)+'</div><dl class="kv"><dt>Dibuat</dt><dd>'+esc(x.pembuat||'Admin')+' · '+fmtDT(x.t)+'</dd><dt>Jenis</dt><dd>'+esc(x.tpl)+'</dd><dt>Kepada</dt><dd>'+esc(x.ent)+'</dd></dl>'+act+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan untuk Majelis:</b> '+esc(x.catStaf)+'</span></div>':'')+
  '<button class="linkbtn" style="align-self:flex-start" data-act="riwayat" data-id="'+x.id+'">Lihat riwayat lengkap</button></div></div>';
 }
@@ -1959,7 +1966,7 @@ function kBody(x){
  const s3=i>=3?'<span class="hint">'+esc(x.metode||'Antar langsung')+'</span>':(i===2?(staf?'<div class="box"><div class="field"><label for="k_met">Cara kirim</label><select class="in" id="k_met">'+['Antar langsung','WhatsApp','Email','Pos'].map(m=>'<option>'+m+'</option>').join('')+'</select></div><button class="btn pri sm" data-act="kSend" data-id="'+x.id+'">'+ic('send','i-s')+'Tandai sudah dikirim</button></div>':wait):lockMsg('Tombol kirim terkunci sampai surat discan'));
  const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/*,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
  return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
- '<div class="stack"><div class="toolbar">'+stK(x)+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button></div>'+
+ '<div class="stack"><div class="toolbar">'+stK(x)+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button>'+hapusBtn('keluar',x.id)+'</div>'+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan Superadmin:</b> '+esc(x.catStaf)+'</span></div>':'')+
  '<div class="steps">'+st(1,'Cetak & tanda tangan',s1)+st(2,'Scan sebelum kirim',s2)+st(3,'Kirim ke tujuan',s3)+st(4,'Scan bukti terima',s4)+'</div>'+
  (role==='sek'&&macet(x)?'<div><button class="btn" data-act="remind" data-id="'+x.id+'">'+ic('wa','i-s')+'Ingatkan Majelis</button></div>':'')+
@@ -2678,6 +2685,22 @@ Object.assign(ACT,{
   '<button class="btn" data-act="close">Kembali</button><button class="btn urg" data-act="keuBatalOk" data-id="'+x.id+'">Batalkan transaksi</button>',true);},
  keuBatalOk:el=>{const x=(S.keu||[]).find(k=>k.id===el.dataset.id);if(!x)return;const al=($('#kb_al')||{}).value||'';if(!al.trim()){toast('Isi alasan pembatalan.');return;}
   x.batal={t:now(),alasan:al.trim(),oleh:me().name};closeModal();save();render();toast('Transaksi dibatalkan.');},
+ hapusAsk:el=>{const j=el.dataset.j==='masuk'?'masuk':'keluar',x=j==='masuk'?findM(el.dataset.id):findK(el.dataset.id);if(!x||!isSuper())return;
+  const nomor=j==='keluar'&&x.no;
+  openModal('Hapus surat','<div class="stack"><div class="reading" style="background:var(--red-soft);color:var(--red)">'+ic('x')+'<span><b>Surat dihapus permanen dan tidak bisa dikembalikan.</b></span></div>'+
+   '<div><b>'+esc(x.perihal)+'</b><div class="hint">'+esc(x.no||'Belum bernomor')+' · '+(j==='masuk'?'Surat masuk, agenda '+esc(x.agenda||'-'):'Surat keluar, '+esc(KST_LABEL[x.status]||x.status||''))+'</div></div>'+
+   '<p class="hint" style="margin:0">'+(nomor?'Nomor '+esc(x.no)+' tidak dipakai lagi untuk surat lain, jadi urutan nomor akan punya celah. ':'')+'Riwayat dan foto scan surat ikut terhapus. Notifikasi lama yang menyebut surat ini tetap ada.</p></div>',
+   '<button class="btn" data-act="close">Kembali</button><button class="btn urg" data-act="hapusOk" data-j="'+j+'" data-id="'+x.id+'">Hapus surat</button>',true);},
+ hapusOk:async el=>{const j=el.dataset.j==='masuk'?'masuk':'keluar',id=el.dataset.id,x=j==='masuk'?findM(id):findK(id);
+  if(!x||!isSuper()||saving)return;saving=true;el.disabled=true;
+  try{
+   const {data,error}=await sb.rpc('hapus_surat',{p_jenis:j,p_id:id});const em=error?error.message:data&&data.error;
+   if(em){toast('Surat belum terhapus: '+em);return;}
+   SNAP[j].delete(id);const arr=S[j],i=arr.findIndex(r=>r.id===id);if(i>=0)arr.splice(i,1);
+   const paths=(data&&data.scan)||[];if(paths.length){try{await sb.storage.from('scan').remove(paths);}catch(e){}}
+   closeModal();render();toast('Surat '+(x.no?x.no+' ':'')+'dihapus permanen.');
+  }finally{saving=false;if(el&&document.contains(el))el.disabled=false;}
+ },
  keuLihatNota:el=>{const x=(S.keu||[]).find(k=>k.id===el.dataset.id);if(!x)return;openModal('Nota · '+x.uraian,'<div class="stack">'+x.nota.map((n,i)=>imgOrFile(scanSrc(n,'Nota'),'Nota '+(i+1))).join('')+'<div class="hint">'+fmtShort(x.t)+' · '+esc(x.kat)+(x.sub?' · '+esc(x.sub):'')+' · '+rp(x.nominal)+'</div></div>','',true);if(typeof fillScans==='function')fillScans();},
  keuDana:el=>{const x=findM(el.dataset.id);if(!x)return;
   openModal('Teruskan ke Bendahara','<div class="stack"><div><b>'+esc(x.perihal)+'</b><div class="hint">'+esc(x.ent)+' · '+esc(x.no)+'</div></div><div class="field"><label for="kd_nom">Nominal yang diminta (Rp)</label><input class="in mono" id="kd_nom" inputmode="numeric" autocomplete="off" data-in="rpFmt" placeholder="Kosongkan bila tidak disebut di surat"></div><div class="field"><label for="kd_cat">Catatan untuk Bendahara</label><input class="in" id="kd_cat" placeholder="mis. Disetujui rapat pimpinan, maksimal Rp 500.000"></div></div>',
