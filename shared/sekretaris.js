@@ -387,7 +387,6 @@
       /* ---------- surat keluar ---------- */
       function cocokK(x, f) {
         if (f === 'Semua') return true;
-        if (f === 'Mendesak') return urg(x);
         if (f === 'Selesai') return x.status === 'diterima';
         if (f === 'Menunggu ACC') return x.status === 'menunggu_acc' || x.status === 'ditolak';
         return PROSES.indexOf(x.status) >= 0;
@@ -418,7 +417,7 @@
           '</div><div class="rows" id="kList"></div></div>';
         var chips = document.getElementById('kChips'), list = document.getElementById('kList');
         function paint() {
-          chips.innerHTML = ['Semua', 'Menunggu ACC', 'Dalam proses', 'Mendesak', 'Selesai'].map(function (f) {
+          chips.innerHTML = ['Semua', 'Menunggu ACC', 'Dalam proses', 'Selesai'].map(function (f) {
             return '<button class="chip ' + (UI.kF === f ? 'on' : '') + '" type="button" data-f="' + f + '" aria-pressed="' + (UI.kF === f) + '">' + f + '</button>';
           }).join('');
           list.innerHTML = keluarRows(D);

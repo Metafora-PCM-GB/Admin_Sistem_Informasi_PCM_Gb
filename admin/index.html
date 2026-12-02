@@ -1688,12 +1688,12 @@ function viewKeluar(){
  return PROTO+
  '<div class="card"><div class="card-h"><h2>Surat keluar</h2>'+(role==='sek'?'<button class="btn" data-act="scanKeluar">'+ic('cam')+'Scan Surat Keluar</button><button class="btn lime" data-act="newK">'+ic('plus')+'Buat Surat Keluar</button>':(unitPRM()?'':'<button class="btn lime" data-act="newK">'+ic('plus')+'Ajukan Surat Keluar</button>'))+'</div>'+
  '<div class="card-b" style="display:flex;flex-direction:column;gap:12px"><div class="toolbar"><div class="search">'+ic('search')+'<input class="in" id="kQ" data-in="kQ" type="search" placeholder="Cari nomor, perihal, atau tujuan" value="'+esc(UI.kQ)+'" aria-label="Cari surat keluar"></div></div>'+
- '<div class="chips" role="group" aria-label="Saring tahap">'+['Semua','Menunggu ACC','Dalam proses','Mendesak','Selesai'].map(k=>'<button class="chip '+(UI.kFilter===k?'on':'')+'" data-act="kFilter" data-k="'+k+'" aria-pressed="'+(UI.kFilter===k)+'">'+k+'</button>').join('')+'</div></div>'+
+ '<div class="chips" role="group" aria-label="Saring tahap">'+['Semua','Menunggu ACC','Dalam proses','Selesai'].map(k=>'<button class="chip '+(UI.kFilter===k?'on':'')+'" data-act="kFilter" data-k="'+k+'" aria-pressed="'+(UI.kFilter===k)+'">'+k+'</button>').join('')+'</div></div>'+
  '<div class="rows" id="kList">'+keluarRows()+'</div></div>';
 }
 function keluarRows(){
  const q=UI.kQ.trim().toLowerCase(),f=UI.kFilter;
- const list=S.keluar.filter(x=>(f==='Semua'||(f==='Mendesak'&&x.mendesak)||(f==='Selesai'&&x.status==='diterima')||(f==='Menunggu ACC'&&(x.status==='menunggu_acc'||x.status==='ditolak'))||(f==='Dalam proses'&&KST.indexOf(x.status)>=0&&x.status!=='diterima'))&&(!q||(x.no+' '+x.perihal+' '+x.ent).toLowerCase().includes(q)));
+ const list=S.keluar.filter(x=>(f==='Semua'||(f==='Selesai'&&x.status==='diterima')||(f==='Menunggu ACC'&&(x.status==='menunggu_acc'||x.status==='ditolak'))||(f==='Dalam proses'&&KST.indexOf(x.status)>=0&&x.status!=='diterima'))&&(!q||(x.no+' '+x.perihal+' '+x.ent).toLowerCase().includes(q)));
  if(!list.length)return '<div class="empty">Tidak ada surat keluar yang cocok.</div>';
  return '<div class="row head"><span class="ag">Tahap</span><span>Nomor & tanggal</span><span>Perihal & tujuan</span><span>Status</span><span></span></div>'+list.map(x=>{const act=role==='staf'&&x.status!=='diterima';return '<div class="row click" data-act="openK" data-id="'+x.id+'"><span class="ag">'+mini(x)+'</span><div class="meta"><span class="no">'+esc(x.no)+'</span><span class="hint">'+fmtShort(x.t)+'</span></div><div class="per">'+esc(x.perihal)+'<small>'+katTag(x.kat,x.ent)+'</small></div><div class="st">'+stK(x)+'</div><button class="btn sm act '+(act?'pri':'')+'" data-act="openK" data-id="'+x.id+'">'+(act?'Proses':'Detail')+'</button></div>';}).join('');
 }
