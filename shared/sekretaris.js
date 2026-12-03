@@ -49,7 +49,7 @@
       return '';
     }
     if (x.status === 'ditolak') return '';
-    if (x.status === 'menunggu_acc') return n - t > HARI ? 'Belum di-ACC Superadmin lebih dari 24 jam' : '';
+    if (x.status === 'menunggu_acc') return n - t > HARI ? (x.oleh_role === 'sekretaris' ? 'Belum di-ACC lebih dari 24 jam · bisa ACC mandiri' : 'Belum di-ACC Superadmin lebih dari 24 jam') : '';
     if (x.status !== 'diterima' && n - t > (urg(x) ? 3 * JAM : 2 * HARI)) return urg(x) ? 'Surat mendesak belum diterima lebih dari 3 jam' : 'Belum ada bukti terima lebih dari 2 hari';
     return '';
   }
@@ -73,7 +73,7 @@
     cacheT = Date.now();
     cache = Promise.all([
       PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan,dispoT:data->dispo->>t,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan', 1000),
-      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak', 1000),
+      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak,oleh_role:data->>oleh_role', 1000),
       PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat&status=eq.terjadwal&order=tanggal.asc&limit=5').then(null, function () { return []; })
     ]).then(function (x) {
       return { masuk: x[0].sort(baru), keluar: x[1].sort(baru), rapat: x[2] };
@@ -217,6 +217,8 @@
       function bisaLihat(x) {
         return !!(PCM.kertas && x.no && x.status !== 'menunggu_acc' && x.status !== 'ditolak' && x.sumber !== 'scan');
       }
+      /* ACC mandiri: hanya akun Sekretaris sungguhan, untuk surat yang dibuat Sekretaris dan masih menunggu ACC (database memeriksa ulang) */
+      function bisaAccMandiri(x) { return (ctx.p || {}).role !== 'admin' && x.oleh_role === 'sekretaris' && !x.no && x.status === 'menunggu_acc'; }
       /* hapus surat: Superadmin boleh semua; Sekretaris hanya surat keluar buatannya sendiri yang belum diterbitkan. Database memeriksa ulang. */
       function bisaHapus(x, m) {
         var pr = ctx.p || {};
@@ -227,7 +229,7 @@
         var m = jenis === 'm';
         var cols = m
           ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,dispo:data->dispo,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan'
-          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,metode:data->>metode,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
+          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,oleh_role:data->>oleh_role,metode:data->>metode,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
         var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
           '<button class="btn" type="button" data-close>Tutup</button>', false);
         function baris(l, v) {
@@ -253,6 +255,7 @@
               if (!u.done) aksi += '<button class="btn sm" type="button" data-terima="' + esc(u.id) + '">' + ic('check', 'i-s') + 'Catat diterima: ' + esc(u.n) + '</button>';
             });
           } else {
+            if (x.status === 'menunggu_acc' && bisaAccMandiri(x)) aksi = '<button class="btn sm lime" type="button" id="rcAccMandiri">' + ic('check', 'i-s') + 'ACC mandiri &amp; terbitkan</button>';
             if (x.status === 'dikirim_staf') aksi = '<button class="btn sm lime" type="button" id="rcCetak">' + ic('doc', 'i-s') + 'Sudah dicetak &amp; ditandatangani</button>';
             if (x.status === 'dicetak') aksi = '<button class="btn sm lime" type="button" id="rcScanUp">' + ic('cam', 'i-s') + 'Unggah scan bertanda tangan</button>';
             if (x.status === 'discan') aksi = '<button class="btn sm lime" type="button" id="rcKirim">' + ic('send', 'i-s') + 'Kirim ke tujuan</button>';
@@ -263,6 +266,7 @@
             '<div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b></div>' +
             '<div>' + (urg(x) ? '<span class="pill p-urg">MENDESAK</span> ' : '') + (m ? pillMasuk(x) : pill(KELUAR, KELUAR_PILL, x.status)) + '</div>' +
             (!m && LANGKAH[x.status] ? '<div class="hint">' + esc(LANGKAH[x.status]) + ' (dikerjakan Sekretaris)</div>' : '') +
+            (!m && x.status === 'menunggu_acc' ? '<div class="hint">' + (x.oleh_role === 'sekretaris' ? 'Surat buatan Sekretaris: bisa disetujui sendiri (ACC mandiri) atau oleh Superadmin.' : 'Menunggu ACC Superadmin.') + '</div>' : '') +
             (macet(Object.assign({}, x, { dispoT: x.dispo && x.dispo.t }), m) ? '<div class="hint"><b>Macet:</b> ' + esc(macet(Object.assign({}, x, { dispoT: x.dispo && x.dispo.t }), m)) + '</div>' : '') +
             baris('Nomor surat', x.no || (m ? '' : '(belum bernomor)')) +
             baris(m ? 'Diterima' : 'Tanggal', tgl(x.t)) +
@@ -336,6 +340,14 @@
                 b.disabled = true;
                 PCM.data.rpc('surat_masuk_terima', { p_id: x.id, p_unit: b.getAttribute('data-terima') }).then(function () { usai('Penerimaan dicatat.'); }, function (e) { gagal(b, e); });
               });
+            });
+          });
+          var bam = md.$('#rcAccMandiri');
+          if (bam) bam.addEventListener('click', function () {
+            K.konfirmasi('ACC mandiri?', 'Surat langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
+              if (!ya) return;
+              bam.disabled = true;
+              PCM.data.rpc('acc_mandiri', { p_id: x.id }).then(function () { usai('Surat diterbitkan lewat ACC mandiri. Siap dicetak.'); }, function (e) { gagal(bam, e); });
             });
           });
           var bc = md.$('#rcCetak');

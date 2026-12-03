@@ -812,6 +812,7 @@ img[data-sb]{min-height:120px;background:var(--surface-2)}
     <header class="top">
       <div class="top-mark" id="topMark"></div>
       <div class="top-ttl"><h1 id="pageTitle">Dashboard</h1><div class="top-clock" id="topClock" hidden><span id="tcDate"></span><i aria-hidden="true"></i><span id="tcTime"></span></div></div>
+      <button class="icon-btn" type="button" data-act="wa" id="waBtn" aria-label="Kotak notifikasi"></button>
       <button class="icon-btn" type="button" data-act="theme" id="themeBtn" aria-label="Ganti mode terang atau gelap"></button>
       <div class="who" id="who"></div>
     </header>
@@ -2013,7 +2014,7 @@ function openK(id){const x=findK(id);if(!x)return;PROC={id,terima:null,pen:''};o
 function accBody(x){
  const pend=x.status==='menunggu_acc';let act='';
  if(pend){
-  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Periksa isi surat, lalu setujui atau tolak.</span></div><div class="field"><label for="acc_al">Alasan bila ditolak</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
+  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Periksa isi surat, lalu setujui atau tolak.'+(x.oleh_role==='sekretaris'?' Surat ini buatan Sekretaris, yang juga bisa menyetujuinya sendiri (ACC mandiri).':'')+'</span></div><div class="field"><label for="acc_al">Alasan bila ditolak</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
    :'<div class="reading neutral">'+ic('tg')+'<span>Permintaan ACC sudah dikirim ke Telegram Superadmin. Nomor surat terbit otomatis setelah disetujui.</span></div><div class="toolbar"><button class="btn ghost" data-act="tgResend" data-id="'+x.id+'">'+ic('tg','i-s')+'Kirim ulang ke Telegram</button></div>';
  }else{
   act='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+ic('x')+'<span><b>Ditolak Superadmin.</b> '+esc((x.acc&&x.acc.alasan)||'Tanpa catatan.')+'</span></div><div><button class="btn" data-act="remakeK" data-id="'+x.id+'">'+ic('doc','i-s')+'Perbaiki & ajukan ulang</button></div>';
@@ -2035,6 +2036,7 @@ function kBody(x){
  const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/*,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
  return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
  '<div class="stack"><div class="toolbar">'+stK(x)+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button>'+hapusBtn('keluar',x.id)+'</div>'+
+ (x.acc&&x.acc.mandiri?'<div class="reading neutral">'+ic('check')+'<span>Disetujui <b>Sekretaris</b> sendiri (ACC mandiri). Superadmin diberi notifikasi.</span></div>':'')+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan Superadmin:</b> '+esc(x.catStaf)+'</span></div>':'')+
  (role==='sek'&&x.status!=='diterima'?'<div class="reading neutral">'+ic('info')+'<span>Cetak, scan, kirim, dan bukti terima dikerjakan <b>Sekretaris</b> dari panelnya. Superadmin boleh mengerjakannya di sini bila perlu.</span></div>':'')+
  '<div class="steps">'+st(1,'Cetak & tanda tangan',s1)+st(2,'Scan sebelum kirim',s2)+st(3,'Kirim ke tujuan',s3)+st(4,'Scan bukti terima',s4)+'</div>'+
@@ -2057,7 +2059,7 @@ function renderWa(){
  const msgs=S.wa.filter(m=>m.to===UI.waTab).sort((a,b)=>a.t-b.t);
  w.innerHTML='<div class="wa-h"><div class="wa-av">'+ic('wa')+'</div><div><b>Sistem Informasi PCM Gombong</b><small>Kotak notifikasi sekretariat</small></div><button class="icon-btn" data-act="waClose" aria-label="Tutup">'+ic('x')+'</button></div>'+
  '<div class="wa-tabs" role="tablist">'+(role==='staf'?['staf']:['ramli']).map(k=>'<button role="tab" aria-selected="'+(UI.waTab===k)+'" class="'+(UI.waTab===k?'on':'')+'" data-act="waTab" data-k="'+k+'">'+WA_NAME[k]+'</button>').join('')+'</div>'+
- '<div class="wa-body" id="waBody"><div class="wa-note">Notifikasi untuk '+WA_NAME[UI.waTab]+'. Pengiriman ke WhatsApp asli aktif setelah layanan WA disambungkan.</div>'+msgs.map(m=>'<div class="bub">'+(m.att&&m.att.type!=='acc'?'<div class="att">'+ic(m.att.type==='pdf'?'doc':'cam')+esc(m.att.name)+'</div>':'')+esc(m.text).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(m.att&&m.att.type==='acc'?tgButtons(m.att.id):'')+'<span class="tm">'+fmtDT(m.t)+'</span></div>').join('')+'</div>';
+ '<div class="wa-body" id="waBody"><div class="wa-note">Notifikasi untuk '+WA_NAME[UI.waTab]+': permintaan ACC, surat diterbitkan, surat dihapus, dan penerimaan surat.</div>'+msgs.map(m=>'<div class="bub">'+(m.att&&m.att.type!=='acc'?'<div class="att">'+ic(m.att.type==='pdf'?'doc':'cam')+esc(m.att.name)+'</div>':'')+esc(m.text).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(m.att&&m.att.type==='acc'?tgButtons(m.att.id):'')+'<span class="tm">'+fmtDT(m.t)+'</span></div>').join('')+'</div>';
  const b=$('#waBody');b.scrollTop=b.scrollHeight;
 }
 
