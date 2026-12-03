@@ -8,10 +8,10 @@
   PCM.sek = PCM.sek || {};
 
   /* Alur surat masuk: dicatat Sekretaris (menunggu = belum diarahkan) lalu diarahkan ke PCM/cabang (berhenti di Sekretaris)
-     atau ke Majelis/ORTOM/PRM/AUM (berhenti di unit tujuan). "didisposisi" hanya sisa data lama. */
-  var MASUK = { menunggu: 'Belum diarahkan', didisposisi: 'Disposisi lama', di_sekretaris: 'Ditangani Sekretaris', diteruskan: 'Diteruskan ke unit', selesai: 'Selesai' };
-  var MASUK_PILL = { menunggu: 'p-wait', didisposisi: 'p-proc', di_sekretaris: 'p-proc', diteruskan: 'p-proc', selesai: 'p-done' };
-  var MASUK_TAHAP = [['Semua', null], ['Belum diarahkan', ['menunggu', 'didisposisi']], ['Di Sekretaris', ['di_sekretaris']], ['Di unit', ['diteruskan']], ['Selesai', ['selesai']]];
+     atau ke Majelis/ORTOM/PRM/AUM (berhenti di unit tujuan). */
+  var MASUK = { menunggu: 'Belum diarahkan', di_sekretaris: 'Ditangani Sekretaris', diteruskan: 'Diteruskan ke unit', selesai: 'Selesai' };
+  var MASUK_PILL = { menunggu: 'p-wait', di_sekretaris: 'p-proc', diteruskan: 'p-proc', selesai: 'p-done' };
+  var MASUK_TAHAP = [['Semua', null], ['Belum diarahkan', ['menunggu']], ['Di Sekretaris', ['di_sekretaris']], ['Di unit', ['diteruskan']], ['Selesai', ['selesai']]];
   var JENIS_UNIT = { majelis: 'Majelis dan lembaga', ortom: 'ORTOM', prm: 'PRM', aum: 'AUM' };
   var CARA_KIRIM = ['Antar langsung', 'WhatsApp', 'Email', 'Pos'];
   /* Setelah ACC, Sekretaris yang memproses surat keluar: cetak & tanda tangan, scan, kirim, lalu catat bukti terima */
@@ -34,7 +34,7 @@
   function baru(a, b) { return Number(b.t || 0) - Number(a.t || 0); }
   function urg(r) { return r.mendesak === 'true' || r.mendesak === true; }
 
-  /* Batas macet sama dengan aplikasi Admin: belum didisposisi 24 jam, disposisi belum disampaikan 24 jam, belum di-ACC 24 jam,
+  /* Batas macet sama dengan aplikasi Admin: belum diarahkan 24 jam, belum di-ACC 24 jam,
      belum ada bukti terima 2 hari (surat mendesak 3 jam). Mengembalikan alasan, atau teks kosong bila tidak macet. */
   var JAM = 36e5, HARI = 24 * JAM;
   function macet(x, masuk) {
@@ -42,8 +42,7 @@
     if (!t) return '';
     if (masuk) {
       if (x.status === 'menunggu' && n - t > HARI) return 'Belum diarahkan lebih dari 24 jam';
-      var d = Number(x.dispoT), a = Number(x.arahT) || t;
-      if (x.status === 'didisposisi' && d && n - d > HARI) return 'Disposisi lama belum disampaikan lebih dari 24 jam';
+      var a = Number(x.arahT) || t;
       if (x.status === 'di_sekretaris' && n - a > 2 * HARI) return 'Belum ditandai selesai lebih dari 2 hari';
       if (x.status === 'diteruskan' && n - a > 2 * HARI) return 'Belum diterima unit tujuan lebih dari 2 hari';
       return '';
@@ -72,7 +71,7 @@
     if (cache && !force && Date.now() - cacheT < TTL) return cache;
     cacheT = Date.now();
     cache = Promise.all([
-      PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan,dispoT:data->dispo->>t,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan', 1000),
+      PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan', 1000),
       PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak,oleh_role:data->>oleh_role', 1000),
       PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat&status=eq.terjadwal&order=tanggal.asc&limit=5').then(null, function () { return []; })
     ]).then(function (x) {
@@ -184,7 +183,7 @@
       }
       function formArahkan(x, selesai) {
         var K = PCM.kit, tj = Array.isArray(x.tuj) ? x.tuj : [], ambil;
-        var baru = x.status === 'menunggu' || x.status === 'didisposisi';
+        var baru = x.status === 'menunggu';
         var m = K.form(baru ? 'Arahkan surat masuk' : 'Arahkan ulang surat masuk',
           '<div class="stack"><div><b>' + esc(x.perihal || '(tanpa perihal)') + '</b><div class="hint">' + esc(x.asal || '-') + ' · ' + esc(x.no || '-') + '</div></div>' + arahHtml(x.status === 'diteruskan' && tj.length ? 'unit' : 'pcm') + '</div>', 'Simpan',
           function () {
@@ -228,7 +227,7 @@
       function rincian(jenis, id) {
         var m = jenis === 'm';
         var cols = m
-          ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,dispo:data->dispo,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan'
+          ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan'
           : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,oleh_role:data->>oleh_role,metode:data->>metode,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
         var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
           '<button class="btn" type="button" data-close>Tutup</button>', false);
@@ -239,16 +238,11 @@
           var box = md.$('#rcBody'), x = rows && rows[0];
           if (!box) return;
           if (!x) { box.innerHTML = '<div class="empty">Surat tidak ditemukan.</div>'; return; }
-          var dsp = '';
-          if (m && x.dispo && Array.isArray(x.dispo.tujuan)) {
-            dsp = x.dispo.tujuan.map(function (t) { return (t.n || '-') + (t.done ? ' (sudah disampaikan)' : ' (belum disampaikan)'); }).join('\n') +
-              (Array.isArray(x.dispo.ins) && x.dispo.ins.length ? '\nInstruksi: ' + x.dispo.ins.join(', ') : '') + (x.dispo.cat ? '\nCatatan: ' + x.dispo.cat : '');
-          }
           var log = Array.isArray(x.log) ? x.log.slice().sort(function (a, b) { return Number(a.t) - Number(b.t); }) : [];
           var tj = Array.isArray(x.tuj) ? x.tuj : [], aksi = '';
           if (m) {
-            if (x.status === 'menunggu' || x.status === 'didisposisi' || x.status === 'di_sekretaris' || (x.status === 'diteruskan' && !tj.some(function (u) { return u.done; }))) {
-              aksi += '<button class="btn sm lime" type="button" id="rcArah">' + ic('forward', 'i-s') + (x.status === 'menunggu' || x.status === 'didisposisi' ? 'Arahkan surat' : 'Arahkan ulang') + '</button>';
+            if (x.status === 'menunggu' || x.status === 'di_sekretaris' || (x.status === 'diteruskan' && !tj.some(function (u) { return u.done; }))) {
+              aksi += '<button class="btn sm lime" type="button" id="rcArah">' + ic('forward', 'i-s') + (x.status === 'menunggu' ? 'Arahkan surat' : 'Arahkan ulang') + '</button>';
             }
             if (x.status === 'di_sekretaris') aksi += '<button class="btn sm" type="button" id="rcSelesai">' + ic('check', 'i-s') + 'Tandai selesai</button>';
             if (x.status === 'diteruskan') tj.forEach(function (u) {
@@ -267,13 +261,13 @@
             '<div>' + (urg(x) ? '<span class="pill p-urg">MENDESAK</span> ' : '') + (m ? pillMasuk(x) : pill(KELUAR, KELUAR_PILL, x.status)) + '</div>' +
             (!m && LANGKAH[x.status] ? '<div class="hint">' + esc(LANGKAH[x.status]) + ' (dikerjakan Sekretaris)</div>' : '') +
             (!m && x.status === 'menunggu_acc' ? '<div class="hint">' + (x.oleh_role === 'sekretaris' ? 'Surat buatan Sekretaris: bisa disetujui sendiri (ACC mandiri) atau oleh Superadmin.' : 'Menunggu ACC Superadmin.') + '</div>' : '') +
-            (macet(Object.assign({}, x, { dispoT: x.dispo && x.dispo.t }), m) ? '<div class="hint"><b>Macet:</b> ' + esc(macet(Object.assign({}, x, { dispoT: x.dispo && x.dispo.t }), m)) + '</div>' : '') +
+            (macet(x, m) ? '<div class="hint"><b>Macet:</b> ' + esc(macet(x, m)) + '</div>' : '') +
             baris('Nomor surat', x.no || (m ? '' : '(belum bernomor)')) +
             baris(m ? 'Diterima' : 'Tanggal', tgl(x.t)) +
             baris(m ? 'Pengirim' : 'Tujuan', m ? x.asal : x.tujuan) +
             baris('Jenis surat', x.tpl) + baris('Dibuat oleh', x.pembuat) + baris('Tanggal Hijriah', x.hijri) +
             baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') +
-            baris('Ringkasan', x.ring) + baris('Ditujukan kepada', x.kepada) + baris('Tujuan surat', m ? tujuanTeks(x) : '') + baris('Disposisi lama', dsp) +
+            baris('Ringkasan', x.ring) + baris('Ditujukan kepada', x.kepada) + baris('Tujuan surat', m ? tujuanTeks(x) : '') +
             baris('Catatan', x.catatan) + baris('Cara kirim', x.metode) + baris('Penerima', x.penerima) + baris('Isi surat', x.isi) +
             (!m && bisaLihat(x) ? '<div><button class="btn sm lime" type="button" id="rcLihat">' + ic('doc', 'i-s') + 'Lihat surat · Cetak</button></div>' : '') +
             (aksi ? '<div class="stack" id="rcAksi">' + aksi + '</div>' : '') +
@@ -450,7 +444,7 @@
         m.forEach(function (r) { var a = macet(r, true); if (a) perhatian.push({ j: 'm', r: r, a: a }); });
         k.forEach(function (r) { var a = macet(r, false); if (a) perhatian.push({ j: 'k', r: r, a: a }); });
         perhatian.sort(function (a, b) { return Number(a.r.t) - Number(b.r.t); });
-        var kartuPerhatian = '<div class="card" id="perhatian"><div class="card-h"><h2>Perlu perhatian</h2><span class="hint" title="Disposisi 24 jam · ACC 24 jam · bukti terima 2 hari · mendesak 3 jam">batas 24 jam · 2 hari · 3 jam</span></div><div>' +
+        var kartuPerhatian = '<div class="card" id="perhatian"><div class="card-h"><h2>Perlu perhatian</h2><span class="hint" title="Surat masuk 24 jam · ACC 24 jam · bukti terima 2 hari · mendesak 3 jam">batas 24 jam · 2 hari · 3 jam</span></div><div>' +
           (perhatian.length ? perhatian.slice(0, 6).map(function (p) {
             return '<div class="task"><div class="tx"><b>' + esc(p.r.perihal || '(tanpa perihal)') + '</b><small>' + (p.j === 'm' ? 'Surat masuk' : 'Surat keluar') + ' · ' + esc(p.a) + '</small></div>' +
               '<button class="btn xs" type="button" data-j="' + p.j + '" data-buka="' + esc(p.r.id) + '" aria-label="Buka rincian surat">Detail</button></div>';
@@ -498,7 +492,7 @@
       }
 
       /* catat surat masuk yang baru tiba (fungsi database catat_surat_masuk_role): nomor agenda diberikan database,
-         Superadmin mendapat pemberitahuan untuk disposisi. Foto scan opsional, naik ke bucket scan berawalan huruf m. */
+         Superadmin mendapat pemberitahuan surat masuk. Foto scan opsional, naik ke bucket scan berawalan huruf m. */
       var norm = function (s) { return String(s || '').replace(/\s+/g, '').toUpperCase(); };
       function catat(D, selesai) {
         var K = PCM.kit, F = K.F, dupOk = '', ambilArah;
@@ -578,7 +572,7 @@
               '<div class="per">' + esc(x.perihal || '(tanpa perihal)') + '<small>' + kat(x.kat, x.asal) + '</small></div>' +
               '<div class="st">' + pillMasuk(x) + tandaMacet(x, true) + '</div><span class="act" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' +
               '<button class="btn xs" type="button" data-buka="' + esc(x.id) + '" aria-label="Buka rincian surat">Detail</button>' +
-              (x.status === 'menunggu' || x.status === 'didisposisi' ? '<button class="btn xs lime" type="button" data-arah="' + esc(x.id) + '" aria-label="Arahkan surat ke PCM atau unit">Arahkan</button>' : '') +
+              (x.status === 'menunggu' ? '<button class="btn xs lime" type="button" data-arah="' + esc(x.id) + '" aria-label="Arahkan surat ke PCM atau unit">Arahkan</button>' : '') +
               (x.dana === 'true' ? '<span class="pill p-done" title="Sudah diteruskan ke Bendahara sebagai permohonan dana">Diteruskan</span>' :
                 '<button class="btn xs ghost" type="button" data-dana="' + esc(x.id) + '" aria-label="Teruskan ke Bendahara sebagai permohonan dana" title="Teruskan ke Bendahara sebagai permohonan dana">' + ic('wallet', 'i-s') + 'Dana</button>') + '</span></div>';
           }).join('');

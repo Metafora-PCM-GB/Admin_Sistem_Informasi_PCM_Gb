@@ -431,7 +431,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
 .kpi{display:flex;align-items:baseline;gap:8px}
 .kpi b{font-size:28px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 
-/* disposition picker */
+/* daftar centang unit tujuan */
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:200px;overflow:auto;border:1px solid var(--line-2);border-radius:12px;padding:8px 10px;background:var(--surface)}
 .checks label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;min-height:32px}
 .checks input{width:16px;height:16px;accent-color:var(--green);flex:none}
@@ -1246,7 +1246,7 @@ const hapusBtn=(j,id)=>isSuper()?'<button class="btn sm ghost" type="button" dat
 
 function createMasuk(o){
  const t=o.t||now(),g=o.arah?1:0;/* surat baru memakai selisih 1 milidetik agar urutan riwayat benar tanpa jam di masa depan */
- const x={id:'m'+uid(),agenda:String(S.seq.agenda++).padStart(3,'0'),no:o.no,tglSurat:o.tglSurat||t-D,t,kat:o.kat,ent:o.ent,kepada:o.kepada||'PCM Gombong',perihal:o.perihal,ring:o.ring||'',lamp:o.lamp||0,isi:o.isi||'',penutup:o.penutup||'',scan:o.scan||null,scanPages:o.scanPages||null,status:'menunggu',dispo:null,log:[]};
+ const x={id:'m'+uid(),agenda:String(S.seq.agenda++).padStart(3,'0'),no:o.no,tglSurat:o.tglSurat||t-D,t,kat:o.kat,ent:o.ent,kepada:o.kepada||'PCM Gombong',perihal:o.perihal,ring:o.ring||'',lamp:o.lamp||0,isi:o.isi||'',penutup:o.penutup||'',scan:o.scan||null,scanPages:o.scanPages||null,status:'menunggu',log:[]};
  x.log.push({t,aksi:'Dicatat oleh Superadmin lewat aplikasi Admin',scan:x.scan});
  x.log.push({t:t+(g?1:40e3),aksi:'Dicatat & dikategorikan',cat:o.kat+' – '+o.ent});
  if(o.arah){
@@ -1260,19 +1260,11 @@ function createMasuk(o){
    waPush('ramli','📥 *SURAT MASUK*\nNo: '+x.no+'\nDari: '+x.ent+'\nPerihal: '+x.perihal+'\nDiterima: '+fmtDate(t)+'\n\nBuka Sistem Informasi untuk diarahkan.',{type:'img',name:'scan-surat-'+x.agenda+'.jpg'},t+60e3,o.silent);
    x.log.push({t:t+60e3,aksi:'Notifikasi terkirim ke Superadmin',wa:true});
  }
- if(o.dispo){
-   /* data contoh dari alur disposisi lama; surat baru tidak lagi memakai disposisi */
-   const dt=t+o.dispo.h*H;
-   x.dispo={tujuan:o.dispo.tujuan.map(n=>({n,done:!!o.dispo.done,t:o.dispo.done?dt+2*H:null})),ins:o.dispo.ins,cat:o.dispo.cat,t:dt};
-   x.status=o.dispo.done?'selesai':'didisposisi';
-   x.log.push({t:dt,aksi:'Didisposisi Superadmin → '+o.dispo.tujuan.join(', '),cat:[o.dispo.ins.join(', '),o.dispo.cat].filter(Boolean).join(' · ')});
-   if(o.dispo.done){x.dispo.tujuan.forEach(tj=>x.log.push({t:dt+2*H,aksi:'Sudah disampaikan ke '+tj.n}));waPush('ramli','✅ Disposisi selesai\nSurat: '+x.perihal+'\nSudah disampaikan ke: '+o.dispo.tujuan.join(', '),null,dt+2*H+60e3,true);x.log.push({t:dt+2*H+60e3,aksi:'Disposisi selesai · notifikasi ke Superadmin',wa:true});}
- }
  S.masuk.unshift(x);return x;
 }
 /* alur surat masuk: diarahkan ke PCM/cabang (berhenti di Sekretaris) atau ke unit (berhenti di unit tujuan). Fungsi ini sama dengan fungsi database surat_masuk_arahkan, dipakai Superadmin dari aplikasi Admin. */
 function arahkanSurat(x,arah,units){
- const baru=x.status==='menunggu'||x.status==='didisposisi',us=arah==='unit'?units:[];
+ const baru=x.status==='menunggu',us=arah==='unit'?units:[];
  x.arah=arah;x.arahT=now();x.tujuan=us.map(u=>({id:u.id,n:u.nama,jenis:u.jenis,done:false,t:null}));
  x.status=arah==='unit'?'diteruskan':'di_sekretaris';
  logPush(x,{aksi:(baru?'Diarahkan':'Diarahkan ulang')+' oleh Superadmin ke '+(arah==='unit'?us.map(u=>u.nama).join(', '):'PCM/cabang (ditangani Sekretaris)'),cat:arah==='unit'?'Surat berhenti di unit tujuan setelah diterima':'Surat berhenti di Sekretaris setelah ditandai selesai'});
@@ -1312,7 +1304,6 @@ function rtPilihan(){
  const us=(UNITS||[]).filter(u=>RT.sel.has(u.id));
  return us.length?{arah:'unit',units:us}:{galat:'Pilih minimal satu unit tujuan.'};
 }
-const insTx=d=>[d.ins.join(', '),d.cat].filter(Boolean).join(' · ')||'—';
 
 const KST=['dikirim_staf','dicetak','discan','dikirim','diterima'];
 const KST_LABEL={menunggu_acc:'Menunggu ACC',ditolak:'Ditolak',dikirim_staf:'Menunggu cetak',dicetak:'Dicetak & TTD',discan:'Discan · siap kirim',dikirim:'Dalam pengiriman',diterima:'Diterima tujuan'};
@@ -1367,7 +1358,6 @@ function keluarMsg(x){return (x.mendesak?'🔴 *SURAT MENDESAK*\n':'📤 *SURAT 
 function macet(x){
  if(x.id[0]==='m'){
    if(x.status==='menunggu'&&now()-x.t>D)return 'Belum diarahkan lebih dari 24 jam';
-   if(x.status==='didisposisi'&&now()-((x.dispo&&x.dispo.t)||x.t)>D)return 'Disposisi lama belum disampaikan lebih dari 24 jam';
    if((x.status==='di_sekretaris'||x.status==='diteruskan')&&now()-(x.arahT||x.t)>2*D)return x.status==='diteruskan'?'Belum diterima unit tujuan lebih dari 2 hari':'Belum ditandai selesai lebih dari 2 hari';
    return '';
  }
@@ -1376,10 +1366,10 @@ function macet(x){
  if(x.status!=='diterima'&&now()-x.t>(x.mendesak?3*H:2*D))return x.mendesak?'Surat mendesak belum diterima lebih dari 3 jam':'Belum ada bukti terima lebih dari 2 hari';
  return '';
 }
-const MASUK_LBL={menunggu:['p-wait','Belum diarahkan'],didisposisi:['p-proc','Disposisi lama'],di_sekretaris:['p-proc','Ditangani Sekretaris'],diteruskan:['p-proc','Diteruskan ke unit'],selesai:['p-done','Selesai']};
+const MASUK_LBL={menunggu:['p-wait','Belum diarahkan'],di_sekretaris:['p-proc','Ditangani Sekretaris'],diteruskan:['p-proc','Diteruskan ke unit'],selesai:['p-done','Selesai']};
 function stM(x){const m=MASUK_LBL[x.status]||['p-wait',x.status||'—'];const n=x.status==='diteruskan'&&x.tujuan&&x.tujuan.length?' · '+x.tujuan.filter(o=>o.done).length+'/'+x.tujuan.length+' diterima':'';return '<span class="pill '+m[0]+'">'+m[1]+n+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
 /* teks tujuan surat masuk: PCM/cabang atau daftar unit */
-function tujuanM(x){if(x.arah==='unit'&&x.tujuan&&x.tujuan.length)return x.tujuan.map(o=>o.n).join(', ');if(x.arah==='pcm')return 'PCM / cabang (Sekretaris)';if(x.dispo&&x.dispo.tujuan)return x.dispo.tujuan.map(o=>o.n).join(', ');return '';}
+function tujuanM(x){if(x.arah==='unit'&&x.tujuan&&x.tujuan.length)return x.tujuan.map(o=>o.n).join(', ');if(x.arah==='pcm')return 'PCM / cabang (Sekretaris)';return '';}
 function stK(x){if(x.status==='menunggu_acc'||x.status==='ditolak')return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+(x.status==='ditolak'?'p-rej':'p-wait')+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');const i=KST.indexOf(x.status);const cls=x.status==='diterima'?'p-done':(i===0?'p-wait':'p-proc');return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+cls+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
 function mini(x){const i=KST.indexOf(x.status);if(i<0)return '';return '<span class="mini" title="Tahap '+(i+1)+' dari 5" aria-label="Tahap '+(i+1)+' dari 5">'+KST.map((_,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')+'<b class="mini-n">'+(i+1)+'/5</b></span>';}
 
@@ -1533,10 +1523,10 @@ const VIEWS_META=[
  {id:'tracking',t:'Tracking Surat',s:'Tracking',i:'search'},
  {id:'laporan',t:'Laporan',s:'Laporan',i:'chart'}
 ];
-/* masuk = surat yang belum diarahkan; disposisi = surat yang sedang berjalan (ditangani Sekretaris atau diteruskan ke unit) */
+/* masuk = surat yang belum diarahkan; penerusan = surat yang sedang berjalan (ditangani Sekretaris atau diteruskan ke unit) */
 const jalanM=x=>x.status==='di_sekretaris'||x.status==='diteruskan';
-/* surat yang masih perlu diarahkan: surat baru tanpa arah, dan surat lama yang masih memakai disposisi */
-const perluArah=x=>x.status==='menunggu'||x.status==='didisposisi';
+/* surat yang masih perlu diarahkan: surat baru yang belum punya arah */
+const perluArah=x=>x.status==='menunggu';
 function counts(){return {masuk:S.masuk.filter(perluArah).length,disposisi:S.masuk.filter(x=>jalanM(x)&&unitLihatM(x)).length,keluar:S.keluar.filter(x=>x.status!=='diterima'&&x.status!=='ditolak').length,mendesak:S.keluar.filter(x=>x.mendesak&&x.status!=='diterima'&&x.status!=='ditolak').length,acc:S.keluar.filter(x=>x.status==='menunggu_acc').length,bendahara:isBend()?(S.dana||[]).filter(d=>d.status==='menunggu').length+(S.kasbon||[]).filter(k=>k.status==='diajukan').length:0};}
 /* ---------- menu samping Super Admin: 6 peran sebagai dropdown ----------
    v = halaman aplikasi Admin (judul dan ikon dari VIEWS_META); p = halaman panel peran (grup pcm = milik PCM Gombong sendiri, tanpa panel), dibuka dengan sesi Admin.
@@ -1686,7 +1676,7 @@ function viewDashboard(){
  if(role==='staf'){
   const tasksD=S.masuk.filter(x=>x.status==='diteruskan'&&unitLihatM(x));
   const tasksK=S.keluar.filter(x=>KST.indexOf(x.status)>=0&&x.status!=='diterima'&&unitLihatK(x));
-  const task=(x,k)=>'<div class="task"><span class="tg">'+(k==='k'?(x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'<span class="pill p-proc">Keluar</span>'):'<span class="pill p-wait">Surat masuk</span>')+'</span><div class="tx"><b>'+esc(x.perihal)+'</b><small>'+(k==='k'?'Tahap: '+KST_LABEL[x.status]+' · kepada '+esc(x.ent):'Untuk '+esc((x.tujuan&&x.tujuan.length?x.tujuan:(x.dispo&&x.dispo.tujuan)||[]).filter(t=>!t.done&&unitCocok(t.n)).map(t=>t.n).join(', ')))+'</small></div><button class="btn sm pri" data-act="'+(k==='k'?'openK':'openM')+'" data-id="'+x.id+'">Proses</button></div>';
+  const task=(x,k)=>'<div class="task"><span class="tg">'+(k==='k'?(x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'<span class="pill p-proc">Keluar</span>'):'<span class="pill p-wait">Surat masuk</span>')+'</span><div class="tx"><b>'+esc(x.perihal)+'</b><small>'+(k==='k'?'Tahap: '+KST_LABEL[x.status]+' · kepada '+esc(x.ent):'Untuk '+esc((x.tujuan||[]).filter(t=>!t.done&&unitCocok(t.n)).map(t=>t.n).join(', ')))+'</small></div><button class="btn sm pri" data-act="'+(k==='k'?'openK':'openM')+'" data-id="'+x.id+'">Proses</button></div>';
   const list=tasksK.filter(x=>x.mendesak).map(x=>task(x,'k')).concat(tasksD.map(x=>task(x,'m')),tasksK.filter(x=>!x.mendesak).map(x=>task(x,'k'))).join('');
   return '<section class="hero'+heroAnimCls()+'">'+heroTop(c.mendesak?c.mendesak+' surat mendesak':'Majelis')+
    '<div class="hero-grid"><div class="hero-num"><span class="eyebrow">Tugas Anda saat ini</span><span class="big" data-count="'+(tasksD.length+tasksK.length)+'">'+(tasksD.length+tasksK.length)+'</span><h2>Ada surat datang?</h2><p>Foto suratnya. AI mengisi datanya, lalu tentukan: untuk PCM/cabang atau diteruskan ke unit.</p><div class="hero-actions"><button class="btn lime big" data-act="scanMasuk">'+ic('cam')+'Scan Surat Masuk</button></div></div>'+chartCard()+'</div>'+
@@ -1733,11 +1723,11 @@ function masukRows(){
 /* Penerusan Surat: surat masuk yang sudah diarahkan. PCM/cabang berhenti di Sekretaris; Majelis, ORTOM, PRM, AUM berhenti di unit tujuan setelah menerima. */
 function viewDisposisi(){
  const sek=role==='sek';
- const t0=x=>x.arahT||(x.dispo&&x.dispo.t)||x.t;
+ const t0=x=>x.arahT||x.t;
  const list=S.masuk.filter(x=>!perluArah(x)&&unitLihatM(x)).sort((a,b)=>((a.status==='selesai')-(b.status==='selesai'))||(t0(b)-t0(a)));
  const wait=S.masuk.filter(perluArah);
  const unitChips=x=>x.arah==='unit'?'<div class="chips" style="margin-top:8px">'+(x.tujuan||[]).map(t=>t.done?'<span class="pill p-done">'+ic('check','i-s')+esc(t.n)+'</span>':(sek&&x.status==='diteruskan'?'<button class="chip" data-act="terimaU" data-id="'+x.id+'" data-u="'+esc(t.id)+'">'+ic('check','i-s')+'Catat diterima: '+esc(t.n)+'</button>':'<span class="pill p-wait">'+esc(t.n)+' · belum</span>')).join('')+'</div>':'';
- const info=x=>x.arah==='pcm'?'Untuk PCM / cabang · berhenti di Sekretaris':x.arah==='unit'?'Diteruskan ke unit · berhenti di unit tujuan':(x.dispo?'Disposisi lama · '+esc(insTx(x.dispo)):'');
+ const info=x=>x.arah==='pcm'?'Untuk PCM / cabang · berhenti di Sekretaris':'Diteruskan ke unit · berhenti di unit tujuan';
  return PROTO+
  (sek&&wait.length?'<div class="card"><div class="card-h"><h2>Belum diarahkan</h2><span class="hint">Tentukan: PCM/cabang atau unit</span></div><div>'+wait.map(x=>'<div class="task"><div class="tx"><b>'+esc(x.perihal)+'</b><small>'+katTag(x.kat,x.ent)+' · diterima '+ago(x.t)+'</small></div><button class="btn sm pri" data-act="openM" data-id="'+x.id+'">Arahkan</button></div>').join('')+'</div></div>':'')+
  '<div class="card"><div class="card-h"><h2>Surat yang sudah diarahkan</h2><span class="hint">PCM/cabang berhenti di Sekretaris · unit berhenti di tujuan</span></div><div>'+
@@ -1939,9 +1929,8 @@ function mBody(x){
  const src=scanSrc(x.scan,x.ent),sek=role==='sek';
  const tuj=x.tujuan||[],sebagian=tuj.some(o=>o.done);
  let dsp='';
- if(x.status==='menunggu'||x.status==='didisposisi'){
-  const lama=x.dispo&&x.dispo.tujuan?'<div class="reading neutral"><span><b>Disposisi lama:</b> '+esc(x.dispo.tujuan.map(o=>o.n).join(', '))+(x.dispo.ins&&x.dispo.ins.length?' · '+esc(x.dispo.ins.join(', ')):'')+'. Surat ini dicatat sebelum alur baru. Arahkan ulang bila perlu.</span></div>':'';
-  dsp=sek?lama+arahKotak(x,false):'<div class="reading" style="background:var(--gold-soft);color:var(--gold)">'+ic('clock')+'Menunggu diarahkan oleh Sekretaris.</div>';
+ if(x.status==='menunggu'){
+  dsp=sek?arahKotak(x,false):'<div class="reading" style="background:var(--gold-soft);color:var(--gold)">'+ic('clock')+'Menunggu diarahkan oleh Sekretaris.</div>';
  }else if(x.status==='di_sekretaris'){
   dsp='<div class="card" style="box-shadow:none"><div class="card-h"><h2>Ditangani Sekretaris</h2>'+stM(x)+'</div><div class="card-b stack" style="gap:8px"><div>Surat untuk <b>PCM / cabang</b>. Surat berhenti di Sekretaris setelah ditandai selesai.</div>'+
   (sek?'<div><button class="btn lime" data-act="selesaiM" data-id="'+x.id+'">'+ic('check')+'Tandai selesai</button></div>':'')+'</div></div>'+(sek?'<details class="isi"><summary>Arahkan ulang</summary>'+arahKotak(x,true)+'</details>':'');
@@ -1950,7 +1939,7 @@ function mBody(x){
   '<div class="chips">'+tuj.map(t=>t.done?'<span class="pill p-done">'+ic('check','i-s')+esc(t.n)+(t.t?' · '+fmtShort(t.t):'')+'</span>':(sek?'<button class="chip" data-act="terimaU" data-id="'+x.id+'" data-u="'+esc(t.id)+'">'+ic('check','i-s')+'Catat sudah diterima: '+esc(t.n)+'</button>':'<span class="pill p-wait">'+esc(t.n)+' · belum diterima</span>')).join('')+'</div>'+
   '</div></div>'+(sek&&!sebagian?'<details class="isi"><summary>Arahkan ulang</summary>'+arahKotak(x,true)+'</details>':'');
  }else{
-  dsp='<div class="card" style="box-shadow:none"><div class="card-h"><h2>Selesai</h2>'+stM(x)+'</div><div class="card-b stack" style="gap:8px"><div>'+(x.arah==='unit'?'Sudah diterima semua unit tujuan: <b>'+esc(tujuanM(x))+'</b>.':x.dispo&&!x.arah?'Disposisi lama sudah disampaikan ke: <b>'+esc(tujuanM(x))+'</b>.':'Ditangani Sekretaris sampai selesai.')+'</div></div></div>';
+  dsp='<div class="card" style="box-shadow:none"><div class="card-h"><h2>Selesai</h2>'+stM(x)+'</div><div class="card-b stack" style="gap:8px"><div>'+(x.arah==='unit'?'Sudah diterima semua unit tujuan: <b>'+esc(tujuanM(x))+'</b>.':'Ditangani Sekretaris sampai selesai.')+'</div></div></div>';
  }
  const pg=(x.scanPages||[]).slice(1);
  return '<div class="split w"><div class="stack" style="gap:10px">'+imgOrFile(src,'Scan surat')+(pg.length?'<div class="pages">'+pg.map((p,i)=>imgOrFile(scanSrc(p,x.ent),'Halaman '+(i+2),'')).join('')+'</div>':'')+
@@ -2228,7 +2217,7 @@ const UNIT_SEMUA='*';
 const unitSaya=()=>{if(role!=='staf')return '';let u=lsGet('simrat-unit')||'';if(NAMA_LAMA[u]){u=NAMA_LAMA[u];lsSet('simrat-unit',u);}return u===UNIT_SEMUA?'':u;};
 const unitPRM=()=>MASTER.PRM.indexOf(unitSaya())>=0;
 function unitCocok(n){const u=unitSaya();if(!u)return true;return n===u||(n==='Semua PRM (15)'&&MASTER.PRM.indexOf(u)>=0)||(n==='Semua Majelis'&&MASTER.Majelis.indexOf(u)>=0);}
-function unitLihatM(x){return role!=='staf'||!unitSaya()||!!((x.tujuan||[]).some(t=>unitCocok(t.n))||(x.dispo&&x.dispo.tujuan&&x.dispo.tujuan.some(t=>unitCocok(t.n))));}
+function unitLihatM(x){return role!=='staf'||!unitSaya()||!!((x.tujuan||[]).some(t=>unitCocok(t.n)));}
 function unitLihatK(x){return role!=='staf'||!unitSaya()||unitCocok(x.ent);}
 function unitLabel(lbl){if(role!=='staf')return lbl;const u=lsGet('simrat-unit');return u===UNIT_SEMUA?'Petugas sekretariat':(u?unitSaya()||u:lbl);}
 function openUnit(wajib){
