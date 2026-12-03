@@ -25,7 +25,7 @@
     el.innerHTML =
       '<div class="card"><div class="card-h"><h2>Buat surat keluar</h2></div><div class="card-b stack">' +
         '<p class="hint" style="margin:0">' + (mandiri
-          ? 'Sebagai Sekretaris, surat yang Anda buat bisa disetujui sendiri (ACC mandiri): nomor langsung terbit dan surat siap dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya. Bisa juga dikirim ke Superadmin untuk disetujui. Superadmin mendapat notifikasi di aplikasi Admin untuk kedua jalur.'
+          ? 'Sebagai Sekretaris, surat yang Anda buat langsung disetujui sendiri (ACC mandiri): nomor terbit dan surat siap dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya. Superadmin otomatis mendapat notifikasi di aplikasi Admin.'
           : 'Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Sekretaris (dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya). Nomor surat terbit setelah disetujui.') +
           ' Ketentuan isi surat yang lebih rinci menyusul. Isian tersimpan otomatis di perangkat ini sampai surat terkirim. Surat yang belum disetujui masih bisa dihapus dari daftar "Surat yang saya buat".</p>' +
         '<div class="lg-err" id="srErr" role="alert" hidden></div>' +
@@ -48,8 +48,7 @@
           F('Ditandatangani', K.sel('srTtd', [['ketua', 'Ketua'], ['wakil', 'Wakil Ketua']], 'ketua'), { f: 'srTtd' }) +
         '</div></details>' +
         '<div class="toolbar">' +
-          (mandiri ? '<button class="btn lime big" type="button" id="srAcc">' + ic('check', 'i-s') + 'ACC mandiri &amp; terbitkan</button>' +
-            '<button class="btn big" type="button" id="srKirim">' + ic('send', 'i-s') + 'Kirim ke Superadmin untuk disetujui</button>'
+          (mandiri ? '<button class="btn lime big" type="button" id="srAcc">' + ic('check', 'i-s') + 'ACC mandiri &amp; terbitkan</button>'
             : '<button class="btn lime big" type="button" id="srKirim">' + ic('send', 'i-s') + 'Kirim untuk disetujui</button>') +
           '<button class="btn ghost" type="button" id="srKosong" hidden>Kosongkan form</button>' +
           '<span class="hint" id="srOk" role="status"></span></div>' +
@@ -263,8 +262,10 @@
     });
     $('srMuat').addEventListener('click', muatList);
 
-    var kirim = $('srKirim'), kirimHtml = kirim.innerHTML, accBtn = $('srAcc'), accHtml = accBtn ? accBtn.innerHTML : '';
-    function kunci(on) { kirim.disabled = on; if (accBtn) accBtn.disabled = on; }
+    /* Sekretaris hanya punya tombol ACC mandiri; peran lain hanya punya tombol Kirim untuk disetujui */
+    var kirim = $('srKirim'), kirimHtml = kirim ? kirim.innerHTML : '', accBtn = $('srAcc'), accHtml = accBtn ? accBtn.innerHTML : '';
+    function kunci(on) { if (kirim) kirim.disabled = on; if (accBtn) accBtn.disabled = on; }
+    function pulih() { kunci(false); if (kirim) kirim.innerHTML = kirimHtml; if (accBtn) accBtn.innerHTML = accHtml; }
     /* acc: true = ACC mandiri (hanya Sekretaris): nomor terbit sekarang; false = menunggu ACC Superadmin */
     function ajukan(acc) {
       tampil(''); $('srOk').textContent = '';
@@ -284,7 +285,7 @@
         };
         if (acc) p.accMandiri = true;
         PCM.data.rpc('buat_surat_peran', { p: p }).then(function () {
-          kunci(false); kirim.innerHTML = kirimHtml; if (accBtn) accBtn.innerHTML = accHtml;
+          pulih();
           $('srPer').value = ''; $('srEnt').value = ''; $('srCat').value = ''; $('srLamp').value = '0'; $('srIsi').value = ''; lastTpl = '';
           isiTpl(); hapusDraf();
           if (PCM.sek && PCM.sek.segar) PCM.sek.segar(); /* daftar Surat Keluar Sekretaris harus memuat surat baru ini */
@@ -293,7 +294,7 @@
           K.toast(acc ? 'Surat diterbitkan lewat ACC mandiri.' : 'Surat terkirim, menunggu ACC Superadmin.');
           muatList();
         }, function (e) {
-          kunci(false); kirim.innerHTML = kirimHtml; if (accBtn) accBtn.innerHTML = accHtml;
+          pulih();
           tampil(e.message || (acc ? 'Surat gagal diterbitkan. Coba lagi.' : 'Surat gagal dikirim. Coba lagi.'));
         });
       }
@@ -305,7 +306,7 @@
         K.konfirmasi('Isi surat belum lengkap', 'Masih ada bagian dalam tanda [ ] yang belum diganti. Tetap ' + (acc ? 'terbitkan' : 'kirim') + '?', acc ? 'Tetap terbitkan' : 'Tetap kirim').then(function (ok) { if (ok) lanjut(); });
       } else lanjut();
     }
-    kirim.addEventListener('click', function () { ajukan(false); });
+    if (kirim) kirim.addEventListener('click', function () { ajukan(false); });
     if (accBtn) accBtn.addEventListener('click', function () { ajukan(true); });
     muatList();
   }
