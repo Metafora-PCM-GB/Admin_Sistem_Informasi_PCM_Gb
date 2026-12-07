@@ -163,6 +163,8 @@ textarea.in{resize:vertical;min-height:96px;line-height:1.55}
 .app{display:flex;min-height:100%}
 .side{width:250px;flex:none;background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px 14px max(12px,env(safe-area-inset-left,0px));z-index:40}
 .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 20px;min-width:0}
+a.brand{color:inherit;text-decoration:none;cursor:pointer}
+a.brand:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-radius:10px}
 .brand-mark{width:40px;height:40px;flex:none;display:grid;place-items:center}
 .brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
 .brand-mark .ph{width:40px;height:40px;border-radius:50%;border:2px solid var(--side-muted);display:grid;place-items:center;font-size:10px;font-weight:800}
@@ -361,6 +363,9 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 .ttd{position:relative;display:grid;grid-template-columns:1fr 1fr;width:61.5cqw;max-width:calc(100% - 6.5cqw);margin:3cqw 0 0 6.5cqw;text-align:center}
 .ttd img{display:block;width:100%;height:auto}
 .ttd img.stp{position:absolute;width:29.9%;left:32%;top:-1.8cqw;mix-blend-mode:multiply;opacity:.92;pointer-events:none}
+/* satu penandatangan: di kolom kanan tempat pasangan biasanya, cap bergeser ke kirinya dengan jarak yang sama seperti pada dua penandatangan */
+.ttd.one{grid-template-columns:1fr;width:30.75cqw;margin-left:37.25cqw}
+.ttd.one img.stp{width:59.8%;left:-36%}
 .ttd-t{padding-top:.3cqw}
 .ttd-t .sp{height:8.4cqw}
 .place{text-align:right;margin-top:18px}
@@ -804,13 +809,13 @@ img[data-sb]{min-height:120px;background:var(--surface-2)}
 
 <div id="app" class="app" hidden>
   <aside class="side" id="side" aria-label="Menu">
-    <div class="brand"><div class="brand-mark" id="brandMark"><span class="ph">PCM</span></div><div class="brand-t"><b>Sistem Informasi</b><span>Sekretariat PCM Gombong</span></div></div>
+    <a class="brand" href="#dashboard" data-act="home" title="Ke halaman utama"><div class="brand-mark" id="brandMark"><span class="ph">PCM</span></div><div class="brand-t"><b>Sistem Informasi</b><span>Sekretariat PCM Gombong</span></div></a>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot" id="sideFoot"></div>
   </aside>
   <div class="main">
     <header class="top">
-      <div class="top-mark" id="topMark"></div>
+      <a class="top-mark" id="topMark" href="#dashboard" data-act="home" aria-label="Ke halaman utama"></a>
       <div class="top-ttl"><h1 id="pageTitle">Dashboard</h1><div class="top-clock" id="topClock" hidden><span id="tcDate"></span><i aria-hidden="true"></i><span id="tcTime"></span></div></div>
       <button class="icon-btn" type="button" data-act="wa" id="waBtn" aria-label="Kotak notifikasi"></button>
       <button class="icon-btn" type="button" data-act="theme" id="themeBtn" aria-label="Ganti mode terang atau gelap"></button>
@@ -1314,7 +1319,7 @@ function createKeluar(o){
  const unsur=o.mendesak?0:(+o.unsur||0);
  const no=pend?'':nomorKeluar(kode,masalah,o.tglSurat||t,null,unsur);
  if(!pend)seqInc(unsur);
- const x={id:'k'+uid(),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:o.ttd==='wakil'?'wakil':'ketua',di:o.di||'',pembuat:o.pembuat||(pend?'Admin':'Superadmin'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
+ const x={id:'k'+uid(),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:TTD.some(t=>t[0]===o.ttd)?o.ttd:'ketua',di:o.di||'',pembuat:o.pembuat||(pend?'Admin':'Superadmin'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
  if(o.arsip){
   Object.assign(x,{no:o.no,status:'discan',sumber:'scan',kepada:o.kepada||'',penutup:o.penutup||'',scan:o.scan,scanPages:o.scanPages||null,scanKirim:o.scan});
   x.log.push({t,aksi:'Surat keluar dicatat dari scan oleh '+x.pembuat,cat:'No. '+x.no,scan:o.scan});
@@ -1811,7 +1816,9 @@ function viewLaporan(){
 }
 
 /* ---------- surat ber-kop ---------- */
-const PEJABAT={ketua:['Ketua','Ir. H. M. Yahya Fuad, SE.','785 135'],wakil:['Wakil Ketua','Widijantoro Triatmadji, S.Pd., M.M.','883 818'],sek:['Sekretaris','Muhammad Ramli, S.H.I., M.H.','975 267']};
+/* penandatangan surat, sama dengan shared/master.js (PEJABAT dan TTD) dan fungsi database buat_surat_peran. Nama atau NBM kosong dicetak titik-titik; nilai ketua dan wakil = bawaan lama (bersama Sekretaris), jangan diubah artinya */
+const PEJABAT={ketua:['Ketua','Ir. H. M. Yahya Fuad, SE.','785 135'],wakil:['Wakil Ketua','Widijantoro Triatmadji, S.Pd., M.M.','883 818'],sek:['Sekretaris','Muhammad Ramli, S.H.I., M.H.','975 267'],wsek:['Wakil Sekretaris','',''],bend:['Bendahara','',''],wbend:['Wakil Bendahara','','']};
+const TTD=[['ketua','Ketua & Sekretaris',['ketua','sek']],['wakil','Wakil Ketua & Sekretaris',['wakil','sek']],['ketua+wsek','Ketua & Wakil Sekretaris',['ketua','wsek']],['wakil+wsek','Wakil Ketua & Wakil Sekretaris',['wakil','wsek']],['ketua+bend','Ketua & Bendahara',['ketua','bend']],['wakil+bend','Wakil Ketua & Bendahara',['wakil','bend']],['sek+bend','Sekretaris & Bendahara',['sek','bend']],['saja:ketua','Ketua saja',['ketua']],['saja:wakil','Wakil Ketua saja',['wakil']],['saja:sek','Sekretaris saja',['sek']],['saja:wsek','Wakil Sekretaris saja',['wsek']],['saja:bend','Bendahara saja',['bend']],['saja:wbend','Wakil Bendahara saja',['wbend']]];
 const tglM=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+' '+BULAN[d.getMonth()]+' '+d.getFullYear()+' M';};
 /* teks surat: salam dicetak miring seperti surat PCM */
 /* baris "label : isi" (Hari, Waktu, Tempat / Nama, NBM, Jabatan) disusun sebagai tabel supaya titik dua sejajar dan isi yang panjang turun rapi; kata-katanya tidak berubah */
@@ -1834,10 +1841,13 @@ function letter(o){
  const hij=o.hijri||hijriStr(o.ts),noTx=o.no?esc(o.no):'<i style="color:#8a8a80">terbit setelah disetujui</i>';
  const kp=String(o.kepada||'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
  const kpd=kp.length>1?'<ol class="kpd">'+kp.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol>':'<b>'+esc(kp[0]||'…')+'</b><br>';
- /* TTD & stempel dari Surat_kosong.docx: Ketua + Sekretaris PCM. Wakil Ketua dan Majelis belum punya gambar TTD, jadi tetap kolom kosong bernama. */
+ /* TTD & stempel dari Surat_kosong.docx: Ketua dan Sekretaris punya gambar TTD. Pejabat lain dan Majelis belum punya gambar, jadi tetap kolom kosong bernama.
+    Yang tercetak mengikuti pilihan Ditandatangani (o.ttd): satu atau dua penandatangan; nilai tak dikenal dianggap Ketua & Sekretaris. */
  const tdt=(p,c)=>'<div class="ttd-t'+(c?' '+c:'')+'">'+p[0]+'<div class="sp"></div><b>'+esc(p[1])+'</b>'+(p[2]?'<br>NBM. '+p[2]:'')+'</div>';
+ const orang=k=>k==='ketua'||k==='sek'?'<img src="../kop-ttd-'+(k==='ketua'?'ketua':'sekretaris')+'.webp" alt="Tanda tangan '+PEJABAT[k][0]+', '+esc(PEJABAT[k][1])+'">':tdt([PEJABAT[k][0],PEJABAT[k][1]||'(………………………)',PEJABAT[k][1]?PEJABAT[k][2]:''],'wk');
+ const pilih=(TTD.find(t=>t[0]===o.ttd)||TTD[0])[2];
  const ttd=majelis?'<div class="ttd">'+tdt(['Ketua','(………………………)',''])+tdt(['Sekretaris','(………………………)',''])+'</div>'
- :'<div class="ttd">'+(o.ttd==='wakil'?tdt(PEJABAT.wakil,'wk'):'<img src="../kop-ttd-ketua.webp" alt="Tanda tangan Ketua, '+esc(PEJABAT.ketua[1])+'">')+'<img src="../kop-ttd-sekretaris.webp" alt="Tanda tangan Sekretaris, '+esc(PEJABAT.sek[1])+'"><img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
+ :'<div class="ttd'+(pilih.length<2?' one':'')+'">'+pilih.map(orang).join('')+'<img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
  const kop='<div class="kop"><img class="kop-logo" src="../kop-logo.webp" alt="Logo Muhammadiyah"><div class="kop-t">'+(majelis?'<div class="kop-mj">'+esc(unsurNama(+o.unsur).toUpperCase())+'</div>':'')+'<div class="kop-1">PIMPINAN CABANG<br>MUHAMMADIYAH<br>GOMBONG</div></div><div class="kop-en"><div class="kop-ar" lang="ar" dir="rtl">الرئاسة الفرعية للجمعية المحمدية</div>THE BRANCH BOARD<br>OF MUHAMMADIYAH GOMBONG</div></div><img class="kop-bsm" src="../kop-basmalah.webp" alt="Bismillahirrahmanirrahim">';
  const foot='<div class="lft"><div class="lfoot"><div><b>Alamat</b>Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01<br>Gombong, Kebumen, Jawa Tengah, 54411</div><div><b>Call Center</b>0287 4760 413<br>+62 822 4235 2088</div><div><b>Email</b>sekrepcmgb@gmail.com</div></div><div class="lbar"><img src="../kop-footer.webp" alt=""><span>www.pcmgombong.or.id</span></div></div>';
  const head=judul?'<div class="ljudul"><u>'+esc(judul)+'</u><div>'+(o.tpl==='Surat Tugas'?'No. ':'Nomor : ')+noTx+'</div></div>':
@@ -1987,7 +1997,7 @@ function kfBody(){
  '<div class="field"><label for="kf_ent">Tujuan · nama</label><select class="in" id="kf_ent" data-ch="kf" data-f="ent">'+kfEntList(KF.kat).map(e=>'<option '+(e===KF.ent?'selected':'')+'>'+esc(e)+'</option>').join('')+'</select></div>'+
  '<div class="field full"><label for="kf_manual">Atau ketik tujuan lain</label><textarea class="in" id="kf_manual" rows="3" data-in="kf" data-f="manual" placeholder="Kosongkan bila memakai pilihan di atas. Satu tujuan per baris; lebih dari satu baris menjadi daftar bernomor.">'+esc(KF.manual)+'</textarea></div>'+
  '<div class="field"><label for="kf_di">Di</label><input class="in" id="kf_di" data-in="kf" data-f="di" value="'+esc(KF.di)+'" placeholder="Tempat / Gombong / Semarang"></div>'+
- '<div class="field"><label for="kf_ttd">Penanda tangan</label><select class="in" id="kf_ttd" data-ch="kf" data-f="ttd"><option value="ketua" '+(KF.ttd!=='wakil'?'selected':'')+'>Ketua & Sekretaris</option><option value="wakil" '+(KF.ttd==='wakil'?'selected':'')+'>Wakil Ketua & Sekretaris</option></select></div>'+
+ '<div class="field"><label for="kf_ttd">Penanda tangan</label><select class="in" id="kf_ttd" data-ch="kf" data-f="ttd">'+[[2,'Dua tanda tangan'],[1,'Satu tanda tangan']].map(g=>'<optgroup label="'+g[1]+'">'+TTD.filter(t=>t[2].length===g[0]).map(t=>'<option value="'+t[0]+'"'+((KF.ttd||'ketua')===t[0]?' selected':'')+'>'+esc(t[1])+'</option>').join('')+'</optgroup>').join('')+'</select></div>'+
  '<div class="field full"><label for="kf_per">Perihal <em>*</em></label><input class="in" id="kf_per" data-in="kf" data-f="perihal" value="'+esc(KF.perihal)+'" placeholder="mis. Undangan Pengajian Pimpinan"></div>'+
  '<div class="field"><label for="kf_tpl">Template</label><select class="in" id="kf_tpl" data-ch="kf" data-f="tpl">'+Object.keys(TPL).map(t=>'<option '+(t===KF.tpl?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="kf_kode">Kode khusus</label><select class="in" id="kf_kode" data-ch="kf" data-f="kode">'+KODE_KHUSUS.map(k=>'<option value="'+k[0]+'" '+(k[0]===KF.kode?'selected':'')+'>'+esc(k[1])+'</option>').join('')+'</select></div>'+
@@ -2123,6 +2133,7 @@ const ACT={
  mClear:()=>{UI.mKat='Semua';UI.mTahap='Semua';UI.mQ='';render();},
  mTahap:el=>{UI.mTahap=el.dataset.t;render();},
  kFilter:el=>{UI.kFilter=el.dataset.k;render();},
+ home:()=>{closeDrawer();go('dashboard');},
  scanMasuk:()=>{closeDrawer();openScan();},
  scanKeluar:()=>{closeDrawer();openScan('keluar');},
  scanSample:()=>startRead(sampleScan(SAMPLES[sampleIdx%SAMPLES.length].ent)),

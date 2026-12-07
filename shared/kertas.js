@@ -7,7 +7,7 @@
   var PCM = window.PCM;
   const esc = PCM.ui.esc, BULAN = PCM.kit.BULAN, TPL = PCM.master.TPL, hijriStr = PCM.kit.hijri;
 
-const PEJABAT={ketua:['Ketua','Ir. H. M. Yahya Fuad, SE.','785 135'],wakil:['Wakil Ketua','Widijantoro Triatmadji, S.Pd., M.M.','883 818'],sek:['Sekretaris','Muhammad Ramli, S.H.I., M.H.','975 267']};
+const PEJABAT=PCM.master.PEJABAT,TTD=PCM.master.TTD;
 const tglM=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+' '+BULAN[d.getMonth()]+' '+d.getFullYear()+' M';};
 /* teks surat: salam dicetak miring seperti surat PCM */
 /* baris "label : isi" (Hari, Waktu, Tempat / Nama, NBM, Jabatan) disusun sebagai tabel supaya titik dua sejajar dan isi yang panjang turun rapi; kata-katanya tidak berubah */
@@ -30,10 +30,13 @@ function letter(o){
  const hij=o.hijri||hijriStr(o.ts),noTx=o.no?esc(o.no):'<i style="color:#8a8a80">terbit setelah disetujui</i>';
  const kp=String(o.kepada||'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
  const kpd=kp.length>1?'<ol class="kpd">'+kp.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol>':'<b>'+esc(kp[0]||'…')+'</b><br>';
- /* TTD & stempel dari Surat_kosong.docx: Ketua + Sekretaris PCM. Wakil Ketua dan Majelis belum punya gambar TTD, jadi tetap kolom kosong bernama. */
+ /* TTD & stempel dari Surat_kosong.docx: Ketua dan Sekretaris punya gambar TTD. Pejabat lain dan Majelis belum punya gambar, jadi tetap kolom kosong bernama.
+    Yang tercetak mengikuti pilihan Ditandatangani (o.ttd): satu atau dua penandatangan; nilai tak dikenal dianggap Ketua & Sekretaris. */
  const tdt=(p,c)=>'<div class="ttd-t'+(c?' '+c:'')+'">'+p[0]+'<div class="sp"></div><b>'+esc(p[1])+'</b>'+(p[2]?'<br>NBM. '+p[2]:'')+'</div>';
+ const orang=k=>k==='ketua'||k==='sek'?'<img src="../kop-ttd-'+(k==='ketua'?'ketua':'sekretaris')+'.webp" alt="Tanda tangan '+PEJABAT[k][0]+', '+esc(PEJABAT[k][1])+'">':tdt([PEJABAT[k][0],PEJABAT[k][1]||'(………………………)',PEJABAT[k][1]?PEJABAT[k][2]:''],'wk');
+ const pilih=(TTD.find(t=>t[0]===o.ttd)||TTD[0])[2];
  const ttd=majelis?'<div class="ttd">'+tdt(['Ketua','(………………………)',''])+tdt(['Sekretaris','(………………………)',''])+'</div>'
- :'<div class="ttd">'+(o.ttd==='wakil'?tdt(PEJABAT.wakil,'wk'):'<img src="../kop-ttd-ketua.webp" alt="Tanda tangan Ketua, '+esc(PEJABAT.ketua[1])+'">')+'<img src="../kop-ttd-sekretaris.webp" alt="Tanda tangan Sekretaris, '+esc(PEJABAT.sek[1])+'"><img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
+ :'<div class="ttd'+(pilih.length<2?' one':'')+'">'+pilih.map(orang).join('')+'<img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
  const kop='<div class="kop"><img class="kop-logo" src="../kop-logo.webp" alt="Logo Muhammadiyah"><div class="kop-t">'+(majelis?'<div class="kop-mj">'+esc((o.penerbit||'Pimpinan Cabang Muhammadiyah Gombong').toUpperCase())+'</div>':'')+'<div class="kop-1">PIMPINAN CABANG<br>MUHAMMADIYAH<br>GOMBONG</div></div><div class="kop-en"><div class="kop-ar" lang="ar" dir="rtl">الرئاسة الفرعية للجمعية المحمدية</div>THE BRANCH BOARD<br>OF MUHAMMADIYAH GOMBONG</div></div><img class="kop-bsm" src="../kop-basmalah.webp" alt="Bismillahirrahmanirrahim">';
  const foot='<div class="lft"><div class="lfoot"><div><b>Alamat</b>Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01<br>Gombong, Kebumen, Jawa Tengah, 54411</div><div><b>Call Center</b>0287 4760 413<br>+62 822 4235 2088</div><div><b>Email</b>sekrepcmgb@gmail.com</div></div><div class="lbar"><img src="../kop-footer.webp" alt=""><span>www.pcmgombong.or.id</span></div></div>';
  const head=judul?'<div class="ljudul"><u>'+esc(judul)+'</u><div>'+(o.tpl==='Surat Tugas'?'No. ':'Nomor : ')+noTx+'</div></div>':

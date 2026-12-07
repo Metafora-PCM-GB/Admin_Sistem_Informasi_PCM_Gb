@@ -153,6 +153,8 @@ textarea.in{resize:vertical;min-height:96px;line-height:1.55}
 .app{display:flex;min-height:100%}
 .side{width:250px;flex:none;background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px 14px max(12px,env(safe-area-inset-left,0px));z-index:40}
 .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 20px;min-width:0}
+a.brand{color:inherit;text-decoration:none;cursor:pointer}
+a.brand:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-radius:10px}
 .brand-mark{width:40px;height:40px;flex:none;display:grid;place-items:center}
 .brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
 .brand-mark .ph{width:40px;height:40px;border-radius:50%;border:2px solid var(--side-muted);display:grid;place-items:center;font-size:10px;font-weight:800}
@@ -351,6 +353,9 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 .ttd{position:relative;display:grid;grid-template-columns:1fr 1fr;width:61.5cqw;max-width:calc(100% - 6.5cqw);margin:3cqw 0 0 6.5cqw;text-align:center}
 .ttd img{display:block;width:100%;height:auto}
 .ttd img.stp{position:absolute;width:29.9%;left:32%;top:-1.8cqw;mix-blend-mode:multiply;opacity:.92;pointer-events:none}
+/* satu penandatangan: di kolom kanan tempat pasangan biasanya, cap bergeser ke kirinya dengan jarak yang sama seperti pada dua penandatangan */
+.ttd.one{grid-template-columns:1fr;width:30.75cqw;margin-left:37.25cqw}
+.ttd.one img.stp{width:59.8%;left:-36%}
 .ttd-t{padding-top:.3cqw}
 .ttd-t .sp{height:8.4cqw}
 .place{text-align:right;margin-top:18px}

@@ -18,6 +18,18 @@
     opts = opts || {};
     var K = PCM.kit, M = PCM.master, esc = ctx.esc, ic = ctx.ic, F = K.F;
     var tplNames = Object.keys(M.TPL);
+    /* pilihan Ditandatangani dikelompokkan: dua penandatangan lalu satu penandatangan (daftarnya di shared/master.js) */
+    function ttdSel(id, val) {
+      return '<select class="in" id="' + id + '">' + [[2, 'Dua tanda tangan'], [1, 'Satu tanda tangan']].map(function (g) {
+        return '<optgroup label="' + g[1] + '">' + M.TTD.filter(function (t) { return t[2].length === g[0]; }).map(function (t) {
+          return '<option value="' + esc(t[0]) + '"' + (t[0] === val ? ' selected' : '') + '>' + esc(t[1]) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('') + '</select>';
+    }
+    function ttdLabel(k) {
+      for (var i = 0; i < M.TTD.length; i++) if (M.TTD[i][0] === k) return M.TTD[i][1];
+      return M.TTD[0][1];
+    }
     var lastTpl = '';
     /* ACC mandiri hanya untuk akun Sekretaris sungguhan; Superadmin yang membuka panel ini memakai ACC di aplikasi Admin */
     var mandiri = ctx.role === 'sekretaris' && !(ctx.p && ctx.p.role === 'admin');
@@ -45,7 +57,7 @@
         '<details class="adv"><summary>Pengaturan nomor dan tanda tangan</summary><div class="fgrid" style="margin-top:12px">' +
           F('Kode khusus', K.sel('srKode', M.KODE_KHUSUS, ''), { f: 'srKode' }) +
           F('Pokok masalah', K.sel('srMas', M.MASALAH.map(function (m) { return [m[0], m[0] + ' · ' + m[1]]; }), 'A'), { f: 'srMas' }) +
-          F('Ditandatangani', K.sel('srTtd', [['ketua', 'Ketua'], ['wakil', 'Wakil Ketua']], 'ketua'), { f: 'srTtd' }) +
+          F('Ditandatangani', ttdSel('srTtd', 'ketua'), { f: 'srTtd', hint: 'Yang tercetak di surat hanya penandatangan yang dipilih, beserta stempel.' }) +
         '</div></details>' +
         '<div class="toolbar">' +
           (mandiri ? '<button class="btn lime big" type="button" id="srAcc">' + ic('check', 'i-s') + 'ACC mandiri &amp; terbitkan</button>'
@@ -213,7 +225,7 @@
           baris('Nomor surat', x.no || '(belum bernomor, terbit setelah disetujui)') +
           baris('Tanggal surat', Number(x.tglSurat) ? K.tgl(x.tglSurat) : '') + baris('Tanggal Hijriah', x.hijri) +
           baris('Jenis surat', x.tpl) + baris('Dari', x.asal) + baris('Dibuat oleh', x.pembuat) +
-          baris('Ditandatangani', x.ttd === 'wakil' ? 'Wakil Ketua' : (x.ttd ? 'Ketua' : '')) +
+          baris('Ditandatangani', x.ttd ? ttdLabel(x.ttd) : '') +
           baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') +
           baris('Catatan untuk Admin', x.catatan) + baris('Isi surat', x.isi) +
           (bisaAcc(x) ? '<div><button class="btn sm lime" type="button" id="srRcAcc">' + ic('check', 'i-s') + 'ACC mandiri &amp; terbitkan</button></div>' : '') +

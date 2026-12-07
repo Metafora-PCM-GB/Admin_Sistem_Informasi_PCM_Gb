@@ -28,12 +28,43 @@
   const KODE_KHUSUS=[['','Surat biasa (tanpa kode)'],['QDH','QDH · Qaidah'],['PRN','PRN · Peraturan'],['PED','PED · Pedoman'],['KTN','KTN · Ketentuan Majelis'],['KEP','KEP · Keputusan'],['INS','INS · Instruksi'],['MLM','MLM · Maklumat'],['EDR','EDR · Edaran'],['PER','PER · Pernyataan'],['KET','KET · Keterangan'],['REK','REK · Rekomendasi'],['SRN','SRN · Seruan'],['HIM','HIM · Himbauan'],['KSA','KSA · Surat Kuasa'],['TGS','TGS · Surat Tugas']];
   const MASALAH=[['A','Umum dan Tata Usaha'],['B','Organisasi'],['C','Keuangan, Perlengkapan/Perbekalan'],['D','Personalia'],['E','Keagamaan, Dakwah/Tabligh, dan Penyiaran'],['F','Pendidikan, Penelitian, dan Latihan'],['G','Perekonomian'],['H','Kesehatan, Sosial dan Kemasyarakatan'],['I','Hukum, Perundang-Undangan, Hak Asasi Manusia'],['J','Hubungan Luar/Masyarakat'],['K','Wakaf, Zakat, Infak, dan Sedekah'],['L','Pemberdayaan Masyarakat'],['M','Kepustakaan, Informasi, dan Digitalisasi'],['N','Seni Budaya dan Olahraga'],['O','Lain-lain']];
 
+  /* penandatangan surat. Nama atau NBM yang kosong dicetak titik-titik untuk diisi tangan; isi di sini bila sudah ada.
+     Hanya Ketua dan Sekretaris yang punya gambar tanda tangan (kop-ttd-*.webp); yang lain dicetak sebagai kolom kosong bernama. */
+  const PEJABAT = {
+    ketua: ['Ketua', 'Ir. H. M. Yahya Fuad, SE.', '785 135'],
+    wakil: ['Wakil Ketua', 'Widijantoro Triatmadji, S.Pd., M.M.', '883 818'],
+    sek: ['Sekretaris', 'Muhammad Ramli, S.H.I., M.H.', '975 267'],
+    wsek: ['Wakil Sekretaris', '', ''],
+    bend: ['Bendahara', '', ''],
+    wbend: ['Wakil Bendahara', '', '']
+  };
+  /* pilihan "Ditandatangani": [nilai tersimpan, tulisan di pilihan, siapa yang tercetak, dari kiri ke kanan].
+     Nilai ketua dan wakil adalah bawaan lama (sudah tersimpan di surat yang terbit), jadi artinya tidak boleh berubah: Ketua atau Wakil Ketua bersama Sekretaris.
+     Daftar yang sama dipakai aplikasi Admin (admin/index.html) dan fungsi database buat_surat_peran, ketiganya harus sama. */
+  const TTD = [
+    ['ketua', 'Ketua & Sekretaris', ['ketua', 'sek']],
+    ['wakil', 'Wakil Ketua & Sekretaris', ['wakil', 'sek']],
+    ['ketua+wsek', 'Ketua & Wakil Sekretaris', ['ketua', 'wsek']],
+    ['wakil+wsek', 'Wakil Ketua & Wakil Sekretaris', ['wakil', 'wsek']],
+    ['ketua+bend', 'Ketua & Bendahara', ['ketua', 'bend']],
+    ['wakil+bend', 'Wakil Ketua & Bendahara', ['wakil', 'bend']],
+    ['sek+bend', 'Sekretaris & Bendahara', ['sek', 'bend']],
+    ['saja:ketua', 'Ketua saja', ['ketua']],
+    ['saja:wakil', 'Wakil Ketua saja', ['wakil']],
+    ['saja:sek', 'Sekretaris saja', ['sek']],
+    ['saja:wsek', 'Wakil Sekretaris saja', ['wsek']],
+    ['saja:bend', 'Bendahara saja', ['bend']],
+    ['saja:wbend', 'Wakil Bendahara saja', ['wbend']]
+  ];
+
   PCM.master = {
     MASTER: MASTER,
     KATS: Object.keys(MASTER),
     TPL: TPL,
     KODE_KHUSUS: KODE_KHUSUS,
     MASALAH: MASALAH,
+    PEJABAT: PEJABAT,
+    TTD: TTD,
     /* kategori keuangan seperti aplikasi Admin; sub-pilihan pemasukan Infak/SWO AUM = daftar AUM */
     KEU: {
       masuk: { 'Infak AUM': MASTER.AUM, 'SWO AUM': MASTER.AUM, 'Infak Umum': ['Dana share kegiatan', 'Infak personal', 'Lain-lain'], 'Piutang': [] },

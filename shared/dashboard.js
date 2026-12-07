@@ -37,8 +37,8 @@
     root.innerHTML =
       '<div class="app" id="shell">' +
         '<aside class="side" id="side" aria-label="Menu">' +
-          '<div class="brand"><div class="brand-mark"><img data-emblem="white" alt="Logo Muhammadiyah"></div>' +
-            '<div class="brand-t"><b>Sistem Informasi</b><span>PCM Gombong</span></div></div>' +
+          '<a class="brand" href="#' + esc(nav[0].id) + '" title="Ke halaman utama"><div class="brand-mark"><img data-emblem="white" alt="Logo Muhammadiyah"></div>' +
+            '<div class="brand-t"><b>Sistem Informasi</b><span>PCM Gombong</span></div></a>' +
           '<nav class="nav" id="nav"></nav>' +
           '<div class="side-foot">' +
             '<div class="ucard"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
@@ -49,7 +49,7 @@
         '<div class="main">' +
           '<header class="top">' +
             '<button class="icon-btn menu-btn" type="button" data-act="menu" id="menuBtn" aria-label="Buka menu" aria-controls="side" aria-expanded="false">' + ic('menu') + '</button>' +
-            '<div class="top-mark"><img data-emblem="auto" alt="Logo Muhammadiyah"></div>' +
+            '<a class="top-mark" href="#' + esc(nav[0].id) + '" aria-label="Ke halaman utama"><img data-emblem="auto" alt="Logo Muhammadiyah"></a>' +
             '<div class="top-ttl"><h1 id="pageTitle">' + esc(nav[0].t) + '</h1></div>' +
             '<button class="icon-btn" type="button" id="themeBtn" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
             '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
@@ -121,6 +121,8 @@
       if (t.id === 'scrim') { drawer(false); return; }
       if (t.closest('[data-act="keAdmin"]')) { e.preventDefault(); PCM.auth.keAdmin(); location.href = '../admin/'; return; }
       if (t.closest('#nav a')) { drawer(false); return; }
+      /* logo dan nama di sidebar (dan logo kecil di bilah atas pada HP) = ke halaman utama (menu pertama); bila sudah di sana, muat ulang tampilannya */
+      if (t.closest('.side .brand, .top .top-mark')) { e.preventDefault(); drawer(false); if (current() === nav[0] && location.hash === '#' + nav[0].id) show(); else location.hash = '#' + nav[0].id; return; }
       if (t.closest('[data-act="logout"]')) {
         /* panel boleh menutup sesinya dulu sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
         var dulu = mod.keluar ? Promise.resolve().then(function () { return mod.keluar(); }).then(null, function () {}) : Promise.resolve();
