@@ -369,6 +369,16 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 .ttd-t{padding-top:.3cqw}
 .ttd-t .sp{height:8.4cqw}
 .place{text-align:right;margin-top:18px}
+.ttdrow{display:flex;align-items:flex-start;justify-content:space-between}
+.ttdrow .ttd{flex:none}
+.qrb{flex:none;display:flex;flex-direction:column;align-items:center;gap:.4cqw;width:17cqw;margin:.5cqw -4.5cqw 0 0;text-align:center;break-inside:avoid}
+.qrb svg{flex:none;display:block;width:11cqw;height:11cqw}
+.qrb .qrph{flex:none;display:grid;place-items:center;width:11cqw;height:11cqw;border:1px dashed #8a8a80;color:#8a8a80;font-size:2.2cqw;letter-spacing:.2em}
+.qrt{font-size:1.3cqw;line-height:1.3;color:#33332e}
+.qrt b{display:block;font-size:1.3cqw;color:#1c1c18}
+.qrk{display:block;margin-top:.3cqw;font-family:var(--f-mono,ui-monospace,Consolas,monospace);font-size:1.3cqw;font-weight:700;letter-spacing:.02em;color:#1c1c18;overflow-wrap:anywhere;max-width:13cqw}
+.paper.noqr .qrb{display:none}
+.qrtog{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .lisi table.kvl{border-collapse:collapse;margin:0;width:100%;text-align:left}
 .lisi table.kvl td{padding:0;vertical-align:top;white-space:normal}
 .lisi table.kvl .kp,.lisi table.kvl .kk{white-space:nowrap}
@@ -386,6 +396,7 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
  body.cetak>*:not(#printHost){display:none!important}
  body.cetak #printHost{display:block!important}
  #printHost .kw{width:210mm}
+ #printHost .qrb.ph{display:none}
  #printHost .paper{width:210mm;min-height:296mm;box-shadow:none;border:0;border-radius:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .urgstamp{display:inline-block;border:2px solid #b0241a;color:#b0241a;font-family:var(--f-ui);font-weight:800;font-size:11px;letter-spacing:.12em;padding:2px 8px;transform:rotate(-4deg);margin-bottom:8px}
@@ -989,6 +1000,7 @@ function open(){return new Promise(resolve=>{
 window.DocScanner={open,autoCrop,loadCV};
 })();
 </script>
+<script src="../shared/qr.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -1145,7 +1157,7 @@ async function loadAll(){
  KINDS.forEach(k=>SNAP[k].clear());NOTIF_OK.clear();
  u.data.forEach(r=>SNAP.inv.set(r.id,JSON.stringify(r.data)));
  m.data.forEach(r=>SNAP.masuk.set(r.id,JSON.stringify(r.data)));k.data.forEach(r=>SNAP.keluar.set(r.id,JSON.stringify(r.data)));w.data.forEach(r=>NOTIF_OK.add(r.id));
- S={v:1,masuk:m.data.map(r=>r.data).sort((a,b)=>b.t-a.t),keluar:k.data.map(r=>r.data).sort((a,b)=>b.t-a.t),wa:w.data.map(r=>({id:r.id,to:r.ke,text:r.teks,att:r.lampiran,t:r.t})).reverse(),keu:[],dana:[],kasbon:[],inv:u.data.map(r=>r.data),seq:{agenda:1,urut:1},unread:+lsGet('simrat-unread-'+PROF.id)||0};
+ S={v:1,masuk:m.data.map(r=>r.data).sort((a,b)=>b.t-a.t),keluar:k.data.map(r=>r.data).filter(x=>x.status!=='draft').sort((a,b)=>b.t-a.t),wa:w.data.map(r=>({id:r.id,to:r.ke,text:r.teks,att:r.lampiran,t:r.t})).reverse(),keu:[],dana:[],kasbon:[],inv:u.data.map(r=>r.data),seq:{agenda:1,urut:1},unread:+lsGet('simrat-unread-'+PROF.id)||0};
  n.data.forEach(r=>{S.seq[r.nama]=r.berikut;});
 }
 async function ambilNomor(nama){const {data,error}=await sb.rpc('ambil_nomor',{p_nama:nama});if(error)throw error;return data;}
@@ -1164,6 +1176,12 @@ async function liveAcc(id,ok,alasan){
  if(em){if(/kunci/i.test(em))lockSuper();toast('Gagal: '+em);return;}
  terimaBaris(data);bg();const x=findK(id);if(x&&!$('#modal').hidden)refreshK(x);
  toast(ok?'Disetujui. Nomor surat: '+data.no:'Surat ditolak.');
+}
+async function liveRevisi(id,catatan){
+ const {data,error}=await sb.rpc('minta_revisi',{p_id:id,p_catatan:catatan});
+ if(error){toast('Gagal: '+error.message);return;}
+ terimaBaris(data);bg();const x=findK(id);if(x&&!$('#modal').hidden)refreshK(x);
+ toast('Surat dikembalikan ke pembuatnya untuk direvisi.');
 }
 let viewStale=false;
 function refreshLive(){
@@ -1198,6 +1216,8 @@ function listen(){
 }
 window.addEventListener('online',()=>{if(saveFailed)save();});
 /* cetak (tombol Cetak maupun Ctrl+P): salin kertas surat yang terbuka ke #printHost, CSS cetak menyembunyikan sisanya */
+/* versi Dengan QR / Tanpa QR bisa diganti di jendela surat sebelum mencetak; kertas yang dicetak disalin dari tampilan ini */
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='qrTog'){const p=document.querySelector('#modal:not([hidden]) #sheetB .paper');if(p)p.classList.toggle('noqr',!e.target.checked);}});
 window.addEventListener('beforeprint',()=>{const o=document.getElementById('printHost');if(o)o.remove();const kw=document.querySelector('#modal:not([hidden]) #sheetB .kw');if(!kw)return;const h=document.createElement('div');h.id='printHost';h.appendChild(kw.cloneNode(true));document.body.appendChild(h);document.body.classList.add('cetak');});
 window.addEventListener('afterprint',()=>{const o=document.getElementById('printHost');if(o)o.remove();document.body.classList.remove('cetak');});
 
@@ -1311,7 +1331,7 @@ function rtPilihan(){
 }
 
 const KST=['dikirim_staf','dicetak','discan','dikirim','diterima'];
-const KST_LABEL={menunggu_acc:'Menunggu ACC',ditolak:'Ditolak',dikirim_staf:'Menunggu cetak',dicetak:'Dicetak & TTD',discan:'Discan · siap kirim',dikirim:'Dalam pengiriman',diterima:'Diterima tujuan'};
+const KST_LABEL={draft:'Draft',perlu_revisi:'Perlu revisi',menunggu_acc:'Menunggu ACC',ditolak:'Ditolak',dikirim_staf:'Menunggu cetak',dicetak:'Dicetak & TTD',discan:'Discan · siap kirim',dikirim:'Dalam pengiriman',diterima:'Diterima tujuan'};
 function createKeluar(o){
  const t=o.t||now();
  const tpl=TPL[o.tpl]||TPL['Bebas'];
@@ -1319,7 +1339,7 @@ function createKeluar(o){
  const unsur=o.mendesak?0:(+o.unsur||0);
  const no=pend?'':nomorKeluar(kode,masalah,o.tglSurat||t,null,unsur);
  if(!pend)seqInc(unsur);
- const x={id:'k'+uid(),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:TTD.some(t=>t[0]===o.ttd)?o.ttd:'ketua',di:o.di||'',pembuat:o.pembuat||(pend?'Admin':'Superadmin'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
+ const x={id:'k'+uid(),no,kode,masalah,unsur,penerbit:unsurNama(unsur),ttd:TTD.some(t=>t[0]===o.ttd)?o.ttd:'ketua',di:o.di||'',qr:o.qr!==false,pembuat:o.pembuat||(pend?'Admin':'Superadmin'),acc:null,t,tglSurat:o.tglSurat||t,hijri:o.hijri||hijriStr(o.tglSurat||t),kat:o.kat,ent:o.ent,perihal:o.perihal,tpl:o.tpl||'Bebas',isi:o.isi!=null?o.isi:(tpl.isi||'').replace(/\[[^\]]*\]/g,'…'),lamp:o.lamp||0,catStaf:o.catStaf||'',mendesak:!!o.mendesak,status:'dikirim_staf',metode:o.metode||'',penerima:'',scanKirim:null,scanTerima:null,log:[]};
  if(o.arsip){
   Object.assign(x,{no:o.no,status:'discan',sumber:'scan',kepada:o.kepada||'',penutup:o.penutup||'',scan:o.scan,scanPages:o.scanPages||null,scanKirim:o.scan});
   x.log.push({t,aksi:'Surat keluar dicatat dari scan oleh '+x.pembuat,cat:'No. '+x.no,scan:o.scan});
@@ -1366,7 +1386,7 @@ function macet(x){
    if((x.status==='di_sekretaris'||x.status==='diteruskan')&&now()-(x.arahT||x.t)>2*D)return x.status==='diteruskan'?'Belum diterima unit tujuan lebih dari 2 hari':'Belum ditandai selesai lebih dari 2 hari';
    return '';
  }
- if(x.status==='ditolak')return '';
+ if(x.status==='ditolak'||x.status==='perlu_revisi')return '';
  if(x.status==='menunggu_acc')return now()-x.t>D?'Belum di-ACC Superadmin lebih dari 24 jam':'';
  if(x.status!=='diterima'&&now()-x.t>(x.mendesak?3*H:2*D))return x.mendesak?'Surat mendesak belum diterima lebih dari 3 jam':'Belum ada bukti terima lebih dari 2 hari';
  return '';
@@ -1375,7 +1395,7 @@ const MASUK_LBL={menunggu:['p-wait','Belum diarahkan'],di_sekretaris:['p-proc','
 function stM(x){const m=MASUK_LBL[x.status]||['p-wait',x.status||'—'];const n=x.status==='diteruskan'&&x.tujuan&&x.tujuan.length?' · '+x.tujuan.filter(o=>o.done).length+'/'+x.tujuan.length+' diterima':'';return '<span class="pill '+m[0]+'">'+m[1]+n+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
 /* teks tujuan surat masuk: PCM/cabang atau daftar unit */
 function tujuanM(x){if(x.arah==='unit'&&x.tujuan&&x.tujuan.length)return x.tujuan.map(o=>o.n).join(', ');if(x.arah==='pcm')return 'PCM / cabang (Sekretaris)';return '';}
-function stK(x){if(x.status==='menunggu_acc'||x.status==='ditolak')return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+(x.status==='ditolak'?'p-rej':'p-wait')+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');const i=KST.indexOf(x.status);const cls=x.status==='diterima'?'p-done':(i===0?'p-wait':'p-proc');return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+cls+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
+function stK(x){if(x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi')return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+(x.status==='ditolak'||x.status==='perlu_revisi'?'p-rej':'p-wait')+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');const i=KST.indexOf(x.status);const cls=x.status==='diterima'?'p-done':(i===0?'p-wait':'p-proc');return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+cls+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
 function mini(x){const i=KST.indexOf(x.status);if(i<0)return '';return '<span class="mini" title="Tahap '+(i+1)+' dari 5" aria-label="Tahap '+(i+1)+' dari 5">'+KST.map((_,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')+'<b class="mini-n">'+(i+1)+'/5</b></span>';}
 
 /* ---------- gambar scan contoh ---------- */
@@ -1500,6 +1520,7 @@ async function enter(sess){
  PROF=p;session=sess;
  $('#login').hidden=false;$('#login').innerHTML='<div class="lg-loading"><span class="spin"></span>Memuat data sekretariat…</div>';
  try{await loadAll();}catch(err){loginErr='Gagal memuat data: '+(err.message||err);await sb.auth.signOut();session=null;PROF=null;S=null;showLogin();return;}
+ await muatTplAdmin();
  BENDMUAT=0;bendPastikan();listen();showApp();
 }
 function showApp(){
@@ -1539,7 +1560,7 @@ function counts(){return {masuk:S.masuk.filter(perluArah).length,disposisi:S.mas
 const navP=(id,t,i)=>({p:id,t,i});
 const NAV_UNIT=[navP('dashboard','Dashboard','home'),navP('surat','Buat Surat','doc'),navP('masuk','Surat Masuk','inbox'),navP('sejarah','Sejarah','book'),navP('profil','Profil','user'),navP('struktur','Struktur','tree'),navP('agenda','Agenda Kegiatan','cal'),navP('terdekat','Info Kegiatan Terdekat','clock'),navP('terlaksana','Kegiatan Terlaksana','check'),navP('dokumentasi','Dokumentasi','photo'),navP('kasbon','Kas Bon','receipt')];
 const NAV_G=[
- {g:'sekretaris',t:'Sekretaris',i:'mail',items:[navP('dashboard','Dashboard','home'),{v:'masuk'},{v:'disposisi'},{v:'keluar'},navP('surat','Buat Surat','doc'),{v:'tracking'},navP('rapat','Jadwal Rapat','cal'),navP('notulensi','Notulensi Rapat','pen'),navP('arsip','Arsip Dokumen','archive'),navP('kasbon','Kas Bon','receipt'),{v:'laporan'}]},
+ {g:'sekretaris',t:'Sekretaris',i:'mail',items:[navP('dashboard','Dashboard','home'),{v:'masuk'},{v:'disposisi'},{v:'keluar'},navP('arsipsurat','Arsip Surat Keluar','archive'),navP('surat','Buat Surat','doc'),{v:'templat'},{v:'tracking'},navP('rapat','Jadwal Rapat','cal'),navP('notulensi','Notulensi Rapat','pen'),navP('arsip','Arsip Dokumen','archive'),navP('kasbon','Kas Bon','receipt'),{v:'laporan'}]},
  {g:'bendahara',t:'Bendahara',i:'wallet',items:[navP('dashboard','Dashboard','home'),{v:'bendahara',t:'Keuangan'},{v:'kasbon'},navP('masuk','Pemasukan','down'),navP('keluar','Pengeluaran','up'),navP('riwayat','Nota dan Riwayat','receipt'),navP('surat','Buat Surat','doc')]},
  {g:'majelis',t:'Majelis',i:'users',items:NAV_UNIT},
  {g:'prm',t:'PRM',i:'house',items:NAV_UNIT},
@@ -1750,7 +1771,7 @@ function viewKeluar(){
 }
 function keluarRows(){
  const q=UI.kQ.trim().toLowerCase(),f=UI.kFilter;
- const list=S.keluar.filter(x=>(f==='Semua'||(f==='Selesai'&&x.status==='diterima')||(f==='Menunggu ACC'&&(x.status==='menunggu_acc'||x.status==='ditolak'))||(f==='Dalam proses'&&KST.indexOf(x.status)>=0&&x.status!=='diterima'))&&(!q||(x.no+' '+x.perihal+' '+x.ent).toLowerCase().includes(q)));
+ const list=S.keluar.filter(x=>(f==='Semua'||(f==='Selesai'&&x.status==='diterima')||(f==='Menunggu ACC'&&(x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi'))||(f==='Dalam proses'&&KST.indexOf(x.status)>=0&&x.status!=='diterima'))&&(!q||(x.no+' '+x.perihal+' '+x.ent).toLowerCase().includes(q)));
  if(!list.length)return '<div class="empty">Tidak ada surat keluar yang cocok.</div>';
  return '<div class="row head"><span class="ag">Tahap</span><span>Nomor & tanggal</span><span>Perihal & tujuan</span><span>Status</span><span></span></div>'+list.map(x=>{const act=role==='staf'&&x.status!=='diterima';return '<div class="row click" data-act="openK" data-id="'+x.id+'"><span class="ag">'+mini(x)+'</span><div class="meta"><span class="no">'+esc(x.no)+'</span><span class="hint">'+fmtShort(x.t)+'</span></div><div class="per">'+esc(x.perihal)+'<small>'+katTag(x.kat,x.ent)+'</small></div><div class="st">'+stK(x)+'</div><button class="btn sm act '+(act?'pri':'')+'" data-act="openK" data-id="'+x.id+'">'+(act?'Proses':'Detail')+'</button></div>';}).join('');
 }
@@ -1848,14 +1869,24 @@ function letter(o){
  const pilih=(TTD.find(t=>t[0]===o.ttd)||TTD[0])[2];
  const ttd=majelis?'<div class="ttd">'+tdt(['Ketua','(………………………)',''])+tdt(['Sekretaris','(………………………)',''])+'</div>'
  :'<div class="ttd'+(pilih.length<2?' one':'')+'">'+pilih.map(orang).join('')+'<img class="stp" src="../kop-stempel.webp" alt="Stempel Pimpinan Cabang Muhammadiyah Gombong"></div>';
+ /* kode QR validasi: bagian dari surat bernomor. Isinya alamat halaman verifikasi + id surat; teks di sampingnya memuat kode yang sama untuk diketik manual.
+    o.qr===false = versi "Tanpa QR" (blok tetap ada di kertas tetapi disembunyikan lewat kelas noqr, supaya Sekretaris bisa menyalakannya lagi sebelum mencetak). */
+ const qrb=(function(){
+  const ada=!!(o.id&&o.no&&PCM.qr);
+  const kode=ada?String(o.id).replace(/^[a-z]/i,'').toUpperCase().replace(/(.{4})(?=.)/g,'$1-'):'';
+  const url=ada?new URL('../verifikasi.html?k='+encodeURIComponent(o.id),location.href).href:'';
+  const gbr=ada?PCM.qr.svg(url,{border:1,label:'Kode QR validasi surat nomor '+o.no}):'<div class="qrph">QR</div>';
+  return '<div class="qrb'+(ada?'':' ph')+'">'+gbr+'<div class="qrt"><b>'+(ada?'Disetujui secara elektronik':'Kode QR validasi')+'</b>'+
+   (ada?'<span class="qrk">'+kode+'</span>':'Terbit setelah surat disetujui')+'</div></div>';
+ })();
  const kop='<div class="kop"><img class="kop-logo" src="../kop-logo.webp" alt="Logo Muhammadiyah"><div class="kop-t">'+(majelis?'<div class="kop-mj">'+esc(unsurNama(+o.unsur).toUpperCase())+'</div>':'')+'<div class="kop-1">PIMPINAN CABANG<br>MUHAMMADIYAH<br>GOMBONG</div></div><div class="kop-en"><div class="kop-ar" lang="ar" dir="rtl">الرئاسة الفرعية للجمعية المحمدية</div>THE BRANCH BOARD<br>OF MUHAMMADIYAH GOMBONG</div></div><img class="kop-bsm" src="../kop-basmalah.webp" alt="Bismillahirrahmanirrahim">';
  const foot='<div class="lft"><div class="lfoot"><div><b>Alamat</b>Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01<br>Gombong, Kebumen, Jawa Tengah, 54411</div><div><b>Call Center</b>0287 4760 413<br>+62 822 4235 2088</div><div><b>Email</b>sekrepcmgb@gmail.com</div></div><div class="lbar"><img src="../kop-footer.webp" alt=""><span>www.pcmgombong.or.id</span></div></div>';
  const head=judul?'<div class="ljudul"><u>'+esc(judul)+'</u><div>'+(o.tpl==='Surat Tugas'?'No. ':'Nomor : ')+noTx+'</div></div>':
   '<div class="lhead"><table class="lmeta"><tr><td>Nomor</td><td>:</td><td>'+noTx+'</td></tr>'+(o.mendesak?'<tr><td>Sifat</td><td>:</td><td><b>Segera</b></td></tr>':'')+'<tr><td>Lamp</td><td>:</td><td>'+(o.lamp?o.lamp+' berkas':'-')+'</td></tr><tr><td>Hal</td><td>:</td><td><b>'+esc(o.perihal)+'</b></td></tr></table>'+
   '<div class="ltgl">Gombong, <u>'+esc(hij)+'</u><br>'+tglM(o.ts)+'</div></div>';
- const body=judul?'<div class="lbody"><div class="lisi">'+isiHtml(isi)+'</div><div class="place">Gombong, '+tglM(o.ts)+' / '+esc(hij)+'</div>'+ttd+'</div>':
-  '<div class="lbody"><div class="kpdp">Kepada Yth :'+(kp.length>1?'':'<br>')+kpd+'Di '+esc(o.di||'Tempat')+'</div><div class="lisi">'+isiHtml(pembuka+isi+penutup)+'</div>'+ttd+'</div>';
- return '<div class="kw"><div class="paper">'+kop+'<div class="lpad">'+(o.mendesak?'<div style="text-align:right"><div class="urgstamp">SEGERA</div></div>':'')+head+body+'</div>'+foot+'</div></div>';
+ const body=judul?'<div class="lbody"><div class="lisi">'+isiHtml(isi)+'</div><div class="place">Gombong, '+tglM(o.ts)+' / '+esc(hij)+'</div>'+'<div class="ttdrow">'+ttd+qrb+'</div></div>':
+  '<div class="lbody"><div class="kpdp">Kepada Yth :'+(kp.length>1?'':'<br>')+kpd+'Di '+esc(o.di||'Tempat')+'</div><div class="lisi">'+isiHtml(pembuka+isi+penutup)+'</div>'+'<div class="ttdrow">'+ttd+qrb+'</div></div>';
+ return '<div class="kw"><div class="paper'+(o.qr===false?' noqr':'')+'">'+kop+'<div class="lpad">'+(o.mendesak?'<div style="text-align:right"><div class="urgstamp">SEGERA</div></div>':'')+head+body+'</div>'+foot+'</div></div>';
 }
 
 /* ---------- modal ---------- */
@@ -1982,12 +2013,12 @@ function openSettings(){
 /* buat surat keluar */
 function kfEntList(k){const extra=k==='PRM'?['Semua PRM (15)']:k==='Ortom'?['Semua Ortom']:k==='Majelis'?['Semua Majelis']:[];return extra.concat(MASTER[k]);}
 function openNewK(){
- KF={unsur:unsurAwal(),ttd:'ketua',di:'',kat:'PRM',ent:'Semua PRM (15)',manual:'',perihal:'',tpl:'Undangan',kode:TPL['Undangan'].kode,masalah:TPL['Undangan'].masalah,isi:TPL['Undangan'].isi,lamp:0,cat:''};
+ KF={unsur:unsurAwal(),ttd:'ketua',di:'',kat:'PRM',ent:'Semua PRM (15)',manual:'',perihal:'',tpl:tplAwalAdm(),kode:TPL[tplAwalAdm()].kode,masalah:TPL[tplAwalAdm()].masalah,isi:TPL[tplAwalAdm()].isi,lamp:0,cat:'',qr:'ya'};
  openModal(role==='sek'?'Buat surat keluar':'Ajukan surat keluar',kfBody(),kfFoot());
 }
 /* Admin: surat langsung terbit. Majelis: diajukan dulu, ACC Superadmin lewat Telegram. */
 function kfFoot(){return role==='sek'?'<span class="hint">Surat langsung terbit bernomor dan masuk ke daftar tugas Majelis.</span><button class="btn" data-act="close">Batal</button><button class="btn lime" data-act="sendK">'+ic('send')+'Terbitkan & kirim ke Majelis</button>':'<span class="hint">Surat dikirim ke Telegram Superadmin untuk ACC. Nomor terbit setelah disetujui.</span><button class="btn" data-act="close">Batal</button><button class="btn lime" data-act="sendK">'+ic('tg')+'Ajukan ACC ke Superadmin</button>';}
-function kfLetter(){return letter({no:role==='sek'?nomorKeluar(KF.kode,KF.masalah,now(),null,KF.unsur):'',perihal:KF.perihal||'…',kepada:KF.manual||KF.ent,isi:KF.isi,ts:now(),lamp:+KF.lamp||0,unsur:+KF.unsur,tpl:KF.tpl,ttd:KF.ttd,di:KF.di});}
+function kfLetter(){return letter({no:role==='sek'?nomorKeluar(KF.kode,KF.masalah,now(),null,KF.unsur):'',perihal:KF.perihal||'…',kepada:KF.manual||KF.ent,isi:KF.isi,ts:now(),lamp:+KF.lamp||0,unsur:+KF.unsur,tpl:KF.tpl,ttd:KF.ttd,di:KF.di,qr:KF.qr!=='tidak'});}
 function unsurAwal(){if(role!=='staf')return 0;const u=lsGet('simrat-unit')||'',n=unsurNo(NAMA_LAMA[u]||u);return n>0?n:0;}
 function kfBody(){
  return '<div class="split w"><div class="stack">'+
@@ -1998,8 +2029,9 @@ function kfBody(){
  '<div class="field full"><label for="kf_manual">Atau ketik tujuan lain</label><textarea class="in" id="kf_manual" rows="3" data-in="kf" data-f="manual" placeholder="Kosongkan bila memakai pilihan di atas. Satu tujuan per baris; lebih dari satu baris menjadi daftar bernomor.">'+esc(KF.manual)+'</textarea></div>'+
  '<div class="field"><label for="kf_di">Di</label><input class="in" id="kf_di" data-in="kf" data-f="di" value="'+esc(KF.di)+'" placeholder="Tempat / Gombong / Semarang"></div>'+
  '<div class="field"><label for="kf_ttd">Penanda tangan</label><select class="in" id="kf_ttd" data-ch="kf" data-f="ttd">'+[[2,'Dua tanda tangan'],[1,'Satu tanda tangan']].map(g=>'<optgroup label="'+g[1]+'">'+TTD.filter(t=>t[2].length===g[0]).map(t=>'<option value="'+t[0]+'"'+((KF.ttd||'ketua')===t[0]?' selected':'')+'>'+esc(t[1])+'</option>').join('')+'</optgroup>').join('')+'</select></div>'+
+ '<div class="field"><label for="kf_qr">Kode QR validasi</label><select class="in" id="kf_qr" data-ch="kf" data-f="qr"><option value="ya"'+(KF.qr!=='tidak'?' selected':'')+'>Dengan QR</option><option value="tidak"'+(KF.qr==='tidak'?' selected':'')+'>Tanpa QR</option></select></div>'+
  '<div class="field full"><label for="kf_per">Perihal <em>*</em></label><input class="in" id="kf_per" data-in="kf" data-f="perihal" value="'+esc(KF.perihal)+'" placeholder="mis. Undangan Pengajian Pimpinan"></div>'+
- '<div class="field"><label for="kf_tpl">Template</label><select class="in" id="kf_tpl" data-ch="kf" data-f="tpl">'+Object.keys(TPL).map(t=>'<option '+(t===KF.tpl?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="kf_tpl">Template</label><select class="in" id="kf_tpl" data-ch="kf" data-f="tpl">'+Object.keys(TPL).filter(t=>TPL[t].aktif!==false||t===KF.tpl).map(t=>'<option '+(t===KF.tpl?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="kf_kode">Kode khusus</label><select class="in" id="kf_kode" data-ch="kf" data-f="kode">'+KODE_KHUSUS.map(k=>'<option value="'+k[0]+'" '+(k[0]===KF.kode?'selected':'')+'>'+esc(k[1])+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="kf_mas">Pokok masalah</label><select class="in" id="kf_mas" data-ch="kf" data-f="masalah">'+MASALAH.map(k=>'<option value="'+k[0]+'" '+(k[0]===KF.masalah?'selected':'')+'>'+k[0]+' · '+esc(k[1])+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="kf_lamp">Jml. lampiran</label><input class="in" type="number" min="0" inputmode="numeric" id="kf_lamp" data-in="kf" data-f="lamp" value="'+KF.lamp+'"></div>'+
@@ -2013,28 +2045,30 @@ function openK(id){const x=findK(id);if(!x)return;PROC={id,terima:null,pen:''};o
 function accBody(x){
  const pend=x.status==='menunggu_acc';let act='';
  if(pend){
-  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Periksa isi surat, lalu setujui atau tolak.'+(x.oleh_role==='sekretaris'?' Surat ini buatan Sekretaris, yang juga bisa menyetujuinya sendiri (ACC mandiri).':'')+'</span></div><div class="field"><label for="acc_al">Alasan bila ditolak</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
+  act=isSuper()?'<div class="box"><div class="su-note">'+ic('shield')+'<span>Periksa isi surat, lalu setujui, minta revisi, atau tolak.'+(x.oleh_role==='sekretaris'?' Surat ini buatan Sekretaris, yang juga bisa menyetujuinya sendiri (ACC mandiri).':'')+'</span></div><div class="field"><label for="acc_al">Alasan tolak atau catatan revisi</label><input class="in" id="acc_al" placeholder="mis. Tanggal acara belum benar"></div><div class="toolbar"><button class="btn lime" data-act="accK" data-id="'+x.id+'">'+ic('check')+'Setujui & terbitkan nomor</button><button class="btn" data-act="revisiK" data-id="'+x.id+'">'+ic('doc','i-s')+'Minta revisi</button><button class="btn" data-act="tolakK" data-id="'+x.id+'">'+ic('x')+'Tolak</button></div></div>'
    :'<div class="reading neutral">'+ic('tg')+'<span>Permintaan ACC sudah dikirim ke Telegram Superadmin. Nomor surat terbit otomatis setelah disetujui.</span></div><div class="toolbar"><button class="btn ghost" data-act="tgResend" data-id="'+x.id+'">'+ic('tg','i-s')+'Kirim ulang ke Telegram</button></div>';
+ }else if(x.status==='perlu_revisi'){
+  act='<div class="reading" style="background:var(--blue-soft);color:var(--blue)">'+ic('info')+'<span><b>Perlu revisi.</b> Menunggu pembuat surat memperbaiki dan mengajukan ulang. Catatan Superadmin: '+esc((x.revisi&&x.revisi.catatan)||'-')+'</span></div>'+(role==='staf'?'<div><button class="btn" data-act="remakeK" data-id="'+x.id+'">'+ic('doc','i-s')+'Perbaiki & ajukan ulang</button></div>':'');
  }else{
   act='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+ic('x')+'<span><b>Ditolak Superadmin.</b> '+esc((x.acc&&x.acc.alasan)||'Tanpa catatan.')+'</span></div><div><button class="btn" data-act="remakeK" data-id="'+x.id+'">'+ic('doc','i-s')+'Perbaiki & ajukan ulang</button></div>';
  }
- return '<div class="split w acc"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
+ return '<div class="split w acc"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di,id:x.id,qr:x.qr!==false})+'</div>'+
  '<div class="stack"><div class="toolbar">'+stK(x)+hapusBtn('keluar',x.id)+'</div><dl class="kv"><dt>Dibuat</dt><dd>'+esc(x.pembuat||'Admin')+' · '+fmtDT(x.t)+'</dd><dt>Jenis</dt><dd>'+esc(x.tpl)+'</dd><dt>Kepada</dt><dd>'+esc(x.ent)+'</dd></dl>'+act+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan untuk Sekretaris:</b> '+esc(x.catStaf)+'</span></div>':'')+
  '<button class="linkbtn" style="align-self:flex-start" data-act="riwayat" data-id="'+x.id+'">Lihat riwayat lengkap</button></div></div>';
 }
 function kBody(x){
- if(x.status==='menunggu_acc'||x.status==='ditolak')return accBody(x);
+ if(x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi')return accBody(x);
  const i=KST.indexOf(x.status),staf=role==='staf'||role==='sek';
  const st=(n,title,content)=>'<div class="step '+(i>=n?'done':(i===n-1?'cur':''))+'"><div class="dot">'+(i>=n?ic('check','i-s'):n)+'</div><div style="min-width:0"><h4>'+title+'</h4>'+content+'</div></div>';
  const lockMsg=m=>'<div class="lockmsg">'+ic('lock','i-s')+m+'</div>';
  const wait='<span class="hint">Menunggu Sekretaris</span>';
  const s1=i>=1?'<span class="hint">Selesai</span>':(staf?'<div class="box"><span class="hint">Cetak surat ini, lalu mintakan tanda tangan dan stempel.</span><button class="btn pri sm" data-act="kStep" data-id="'+x.id+'">'+ic('check','i-s')+'Sudah dicetak, ditandatangani & distempel</button></div>':wait);
  const s2=i>=2?'<div class="box">'+imgOrFile(scanSrc(x.scanKirim,'PCM Gombong','PCM'),'Scan sebelum kirim')+((x.scanPages||[]).length>1?'<div class="pages">'+x.scanPages.slice(1).map((p,n)=>imgOrFile(scanSrc(p,'PCM Gombong','PCM'),'Halaman '+(n+2),'')).join('')+'</div>':'')+(x.sumber==='scan'?'<div class="bukti"><span class="hint">Dicatat dari scan · '+((x.scanPages||[]).length||1)+' halaman</span><button class="btn sm" data-act="pdfScan" data-id="'+x.id+'">'+ic('doc','i-s')+'Unduh PDF</button></div>':'')+'</div>':(i===1?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan surat yang sudah bertanda tangan dan berstempel.</span><label class="btn pri sm" for="scanK">'+ic('cam','i-s')+'Scan sebelum kirim</label><input class="sr" id="scanK" type="file" accept="image/*,application/pdf" data-ch="kScan" data-id="'+x.id+'"></div>':wait):lockMsg('Terkunci sampai surat dicetak'));
- const s3=i>=3?'<span class="hint">'+esc(x.metode||'Antar langsung')+'</span>':(i===2?(staf?'<div class="box"><div class="field"><label for="k_met">Cara kirim</label><select class="in" id="k_met">'+['Antar langsung','WhatsApp','Email','Pos'].map(m=>'<option>'+m+'</option>').join('')+'</select></div><button class="btn pri sm" data-act="kSend" data-id="'+x.id+'">'+ic('send','i-s')+'Tandai sudah dikirim</button></div>':wait):lockMsg('Tombol kirim terkunci sampai surat discan'));
+ const s3=i>=3?'<span class="hint">'+esc(x.metode||'Antar langsung')+(x.ekspedisi?' · '+esc(x.ekspedisi):'')+'</span>':(i===2?(staf?'<div class="box"><div class="field"><label for="k_met">Cara kirim</label><select class="in" id="k_met">'+['Antar langsung','WhatsApp','Email','Pos','Kurir'].map(m=>'<option>'+m+'</option>').join('')+'</select></div><div class="field"><label for="k_eks">Keterangan pengiriman (opsional)</label><input class="in" id="k_eks" maxlength="200" placeholder="mis. JNE resi 0123456789, atau alamat email tujuan"></div><button class="btn pri sm" data-act="kSend" data-id="'+x.id+'">'+ic('send','i-s')+'Tandai sudah dikirim</button></div>':wait):lockMsg('Tombol kirim terkunci sampai surat discan'));
  const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/*,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
- return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di})+'</div>'+
- '<div class="stack"><div class="toolbar">'+stK(x)+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button>'+hapusBtn('keluar',x.id)+'</div>'+
+ return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di,id:x.id,qr:x.qr!==false})+'</div>'+
+ '<div class="stack"><div class="toolbar">'+stK(x)+''+(x.no&&x.id?'<label class="chk qrtog"><input type="checkbox" id="qrTog"'+(x.qr!==false?' checked':'')+'> Sertakan QR validasi</label>':'')+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button>'+hapusBtn('keluar',x.id)+'</div>'+
  (x.acc&&x.acc.mandiri?'<div class="reading neutral">'+ic('check')+'<span>Disetujui <b>Sekretaris</b> sendiri (ACC mandiri). Superadmin diberi notifikasi.</span></div>':'')+
  (x.catStaf?'<div class="reading neutral"><span><b>Catatan Superadmin:</b> '+esc(x.catStaf)+'</span></div>':'')+
  (role==='sek'&&x.status!=='diterima'?'<div class="reading neutral">'+ic('info')+'<span>Cetak, scan, kirim, dan bukti terima dikerjakan <b>Sekretaris</b> dari panelnya. Superadmin boleh mengerjakannya di sini bila perlu.</span></div>':'')+
@@ -2124,7 +2158,8 @@ const ACT={
  themeRow:()=>{ACT.theme();},
  accK:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc')return;if(!isSuper()){openKunci(()=>openK(x.id));return;}liveAcc(x.id,true);},
  tolakK:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc')return;if(!isSuper()){openKunci(()=>openK(x.id));return;}const al=($('#acc_al')||{}).value||'';if(!al.trim()){toast('Tulis alasan penolakan dulu.');$('#acc_al').focus();return;}liveAcc(x.id,false,al.trim());},
- remakeK:el=>{const x=findK(el.dataset.id);if(!x)return;openNewK();if(!KF)return;const inList=kfEntList(x.kat||'PRM').indexOf(x.ent)>=0;KF=Object.assign(KF,{kat:KATS.indexOf(x.kat)>=0?x.kat:KF.kat,ent:inList?x.ent:KF.ent,manual:inList?'':x.ent,perihal:x.perihal,tpl:TPL[x.tpl]?x.tpl:'Bebas',kode:x.kode||'',masalah:x.masalah||'A',isi:x.isi,lamp:x.lamp||0,cat:x.catStaf||''});$('#sheetB').innerHTML=kfBody();},
+ revisiK:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc')return;if(!isSuper()){openKunci(()=>openK(x.id));return;}const al=($('#acc_al')||{}).value||'';if(al.trim().length<3){toast('Tulis catatan revisi dulu.');$('#acc_al').focus();return;}liveRevisi(x.id,al.trim());},
+ remakeK:el=>{const x=findK(el.dataset.id);if(!x)return;openNewK();if(!KF)return;const inList=kfEntList(x.kat||'PRM').indexOf(x.ent)>=0;KF=Object.assign(KF,{kat:KATS.indexOf(x.kat)>=0?x.kat:KF.kat,ent:inList?x.ent:KF.ent,manual:inList?'':x.ent,perihal:x.perihal,tpl:TPL[x.tpl]?x.tpl:'Bebas',kode:x.kode||'',masalah:x.masalah||'A',isi:x.isi,lamp:x.lamp||0,cat:x.catStaf||'',qr:x.qr===false?'tidak':'ya'});$('#sheetB').innerHTML=kfBody();},
  tgResend:el=>{const x=findK(el.dataset.id);if(!x)return;ajukanTele(x.id).then(r=>toast(teleMsg(r,'Dikirim ulang ke Telegram Superadmin.')),err=>toast('Gagal: '+(err.message||err)));},
  tgAcc:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc'){toast('Surat ini sudah ditindaklanjuti.');return;}accKeluar(x,'Telegram');bg();toast('Disetujui lewat Telegram (simulasi). Nomor: '+x.no);},
  tgTolak:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc'){toast('Surat ini sudah ditindaklanjuti.');return;}tolakKeluar(x,'Perlu diperbaiki (ditolak lewat Telegram).','Telegram');bg();},
@@ -2187,15 +2222,15 @@ const ACT={
   const sup=role==='sek';
   if(saving)return;saving=true;const btn=el&&el.closest?el.closest('button'):null;if(btn)btn.disabled=true;
   try{
-   const x=createKeluar({t:now(),unsur:+KF.unsur||0,ttd:KF.ttd||'ketua',di:(KF.di||'').trim(),kat:KF.kat,ent:KF.manual.trim()||KF.ent,perihal:KF.perihal.trim(),tpl:KF.tpl,kode:KF.kode,masalah:KF.masalah,isi:KF.isi,lamp:+KF.lamp||0,catStaf:KF.cat.trim(),pending:true,noTele:sup,pembuat:sup?'Admin':'Majelis'});
+   const x=createKeluar({t:now(),unsur:+KF.unsur||0,ttd:KF.ttd||'ketua',di:(KF.di||'').trim(),qr:KF.qr!=='tidak',kat:KF.kat,ent:KF.manual.trim()||KF.ent,perihal:KF.perihal.trim(),tpl:KF.tpl,kode:KF.kode,masalah:KF.masalah,isi:KF.isi,lamp:+KF.lamp||0,catStaf:KF.cat.trim(),pending:true,noTele:sup,pembuat:sup?'Admin':'Majelis'});
    closeModal();UI.kFilter='Semua';go('keluar');
    await kirimKeluar(x,sup?'admin':'ajukan');
   }finally{saving=false;if(btn&&document.contains(btn))btn.disabled=false;}
  },
- cetakK:()=>{if(!document.querySelector('#modal:not([hidden]) #sheetB .kw')){toast('Buka suratnya dulu.');return;}window.print();},
+ cetakK:()=>{if(!document.querySelector('#modal:not([hidden]) #sheetB .kw')){toast('Buka suratnya dulu.');return;}const pid=PROC&&PROC.id;if(pid){sb.rpc('catat_cetak',{p_id:pid}).then(r=>{if(r.error)return;return sb.from('surat_keluar').select('id,data').eq('id',pid).maybeSingle().then(q=>{if(q&&q.data)terimaBaris(q.data.data);});}).catch(()=>{});}window.print();},
  kStep:el=>{const x=findK(el.dataset.id);x.status='dicetak';logPush(x,{aksi:'Dicetak, ditandatangani & distempel oleh '+whoK()});bg();refreshK(x);},
  kScanSample:el=>kScanDone(findK(el.dataset.id),'sample'),
- kSend:el=>{const x=findK(el.dataset.id);x.metode=$('#k_met').value;x.status='dikirim';logPush(x,{aksi:'Dikirim ke tujuan oleh '+whoK(),cat:'Cara kirim: '+x.metode});if(role!=='sek'){waPush('ramli','🚚 Surat No. '+x.no+' sedang dikirim ke '+x.ent+' ('+x.metode+').');logPush(x,{aksi:'Notifikasi terkirim ke Superadmin',wa:true});}bg();refreshK(x);},
+ kSend:el=>{const x=findK(el.dataset.id);x.metode=$('#k_met').value;x.ekspedisi=(($('#k_eks')||{}).value||'').trim().slice(0,200);x.status='dikirim';logPush(x,{aksi:'Dikirim ke tujuan oleh '+whoK(),cat:'Cara kirim: '+x.metode+(x.ekspedisi?' · '+x.ekspedisi:'')});if(role!=='sek'){waPush('ramli','🚚 Surat No. '+x.no+' sedang dikirim ke '+x.ent+' ('+x.metode+').');logPush(x,{aksi:'Notifikasi terkirim ke Superadmin',wa:true});}bg();refreshK(x);},
  tScanSample:el=>{const x=findK(el.dataset.id);PROC.terima=sampleScan(x.ent,'DITERIMA');refreshK(x);},
  kTerima:el=>{const x=findK(el.dataset.id);const nm=$('#k_pen').value.trim();if(!nm){toast('Isi nama penerima dulu');$('#k_pen').focus();return;}if(!PROC.terima)return;x.penerima=nm;x.scanTerima=PROC.terima;x.status='diterima';logPush(x,{aksi:'Diterima '+x.ent+' · penerima: '+nm,cat:'Bukti terima dicatat oleh '+whoK(),scan:PROC.terima});if(role!=='sek'){waPush('ramli','✅ Surat No. '+x.no+' sudah DITERIMA '+x.ent+'.\nPenerima: '+nm+'\nBukti scan terlampir.',{type:'img',name:'bukti-terima.jpg'});logPush(x,{aksi:'Notifikasi terkirim ke Superadmin',wa:true});}PROC.terima=null;bg();refreshK(x);}
 };
@@ -2252,7 +2287,77 @@ I.wallet='<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0
 I.receipt='<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>';
 I.box='<path d="M3 7.5l9-4.5 9 4.5-9 4.5z"/><path d="M3 7.5v9l9 4.5 9-4.5v-9"/><path d="M12 12v9"/>';
 (function(){const i=VIEWS_META.findIndex(m=>m.id==='laporan');VIEWS_META.splice(i,0,{id:'bendahara',t:'Bendahara',s:'Bendahara',i:'wallet',sek:true},{id:'kasbon',t:'Kas Bon',s:'Kas bon',i:'receipt'},{id:'inventaris',t:'Inventaris & Aset',s:'Inventaris',i:'box',sek:true});})();
-Object.assign(VIEWS,{bendahara:viewBendahara,kasbon:viewKasbon,inventaris:viewInventaris});
+Object.assign(VIEWS,{bendahara:viewBendahara,kasbon:viewKasbon,inventaris:viewInventaris,templat:viewTemplat});
+/* --- Templat surat: Superadmin mengatur jenis surat (nama, kode, pokok masalah, judul, isi baku). Disimpan di tabel templat_surat dan dipakai semua panel. --- */
+let TPLROWS=null,TPLED=null;
+VIEWS_META.splice(VIEWS_META.findIndex(m=>m.id==='tracking'),0,{id:'templat',t:'Templat Surat',s:'Templat',i:'doc',sek:true});
+function tplDaftar(){
+ if(!TPLROWS)TPLROWS=Object.keys(TPL).map((n,i)=>({nama:n,kode:TPL[n].kode||'',masalah:TPL[n].masalah||'A',judul:TPL[n].judul||'',isi:TPL[n].isi||'',urut:(i+1)*10,aktif:TPL[n].aktif!==false}));
+ return TPLROWS;
+}
+/* TPL diubah di tempat supaya pilihan Template di form surat dan kertas surat ikut memakai daftar Superadmin */
+function terapkanTpl(rows){
+ const baru={};
+ rows.forEach(r=>{baru[r.nama]={kode:r.kode||'',masalah:r.masalah||'A',isi:r.isi||'',aktif:r.aktif!==false};if(r.judul)baru[r.nama].judul=r.judul;});
+ if(!baru.Bebas)baru.Bebas={kode:'',masalah:'A',isi:'',aktif:true};
+ Object.keys(TPL).forEach(k=>{delete TPL[k];});Object.assign(TPL,baru);
+}
+async function muatTplAdmin(){
+ try{
+  const {data,error}=await sb.from('templat_surat').select('nama,kode,masalah,judul,isi,urut,aktif').order('urut',{ascending:true}).order('nama',{ascending:true});
+  if(error||!Array.isArray(data)||!data.length)return;
+  TPLROWS=data;terapkanTpl(data);
+ }catch(e){}
+}
+/* templat awal form Buat Surat: Undangan bila masih aktif, kalau tidak templat aktif pertama menurut urutan Superadmin */
+function tplAwalAdm(){return TPL.Undangan&&TPL.Undangan.aktif!==false?'Undangan':(Object.keys(TPL).find(t=>TPL[t].aktif!==false)||'Bebas');}
+function viewTemplat(){
+ if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Super Admin</h2></div>';
+ const rows=tplDaftar();
+ return '<div class="card"><div class="card-h"><h2>Templat surat</h2><span class="hint">Jenis surat yang dipilih pembuat surat di semua panel</span><div style="margin-left:auto"><button class="btn lime sm" data-act="tplNew">'+ic('plus','i-s')+'Templat baru</button></div></div>'+
+ '<div class="card-b stack"><p class="hint" style="margin:0">Setiap jenis surat punya isi baku, kode, dan pokok masalah sendiri. Perubahan langsung dipakai di form Buat Surat semua panel. Nama templat tidak bisa diganti karena sudah tercatat di surat yang pernah dibuat; templat yang tidak dipakai lagi cukup dinonaktifkan.</p>'+
+ '<div class="tbl-wrap"><table class="tbl" id="tplTbl"><thead><tr><th>Jenis surat</th><th>Kode</th><th>Pokok masalah</th><th class="num">Urutan</th><th>Status</th><th></th></tr></thead><tbody>'+
+ rows.map(r=>{const m=MASALAH.find(k=>k[0]===r.masalah);return '<tr data-tpl="'+esc(r.nama)+'"><td><b>'+esc(r.nama)+'</b>'+(r.judul?'<div class="hint">Judul tengah: '+esc(r.judul)+'</div>':'')+'<div class="hint">'+esc((r.isi||'(isi kosong)').replace(/\s+/g,' ').slice(0,90))+(r.isi&&r.isi.length>90?'…':'')+'</div></td><td class="mono">'+esc(r.kode||'–')+'</td><td>'+esc(r.masalah)+(m?' · '+esc(m[1]):'')+'</td><td class="num">'+(+r.urut||0)+'</td><td><span class="pill '+(r.aktif===false?'p-wait':'p-done')+'">'+(r.aktif===false?'Nonaktif':'Aktif')+'</span></td>'+
+  '<td class="act"><button class="btn xs" data-act="tplEdit" data-n="'+esc(r.nama)+'">Ubah</button>'+(r.nama==='Bebas'?'':'<button class="btn xs ghost" data-act="tplToggle" data-n="'+esc(r.nama)+'">'+(r.aktif===false?'Aktifkan':'Nonaktifkan')+'</button>')+'</td></tr>';}).join('')+
+ '</tbody></table></div></div></div>';
+}
+function openTpl(x){
+ TPLED={ada:!!x,nama:x?x.nama:''};
+ const v=x||{nama:'',kode:'',masalah:'A',judul:'',isi:'',urut:(tplDaftar().reduce((a,r)=>Math.max(a,+r.urut||0),0)+10),aktif:true};
+ openModal(x?'Ubah templat surat':'Templat surat baru','<div class="fgrid">'+
+  '<div class="field full"><label for="tp_nama">Nama jenis surat <em>*</em></label><input class="in" id="tp_nama" maxlength="80" value="'+esc(v.nama)+'" '+(x?'readonly aria-describedby="tp_nama_h"':'')+' placeholder="mis. Surat Izin Kegiatan"><span class="hint" id="tp_nama_h">'+(x?'Nama tidak bisa diganti. Nonaktifkan lalu buat templat baru bila perlu nama lain.':'Nama ini muncul di pilihan Jenis surat dan tercatat di setiap surat.')+'</span></div>'+
+  '<div class="field"><label for="tp_kode">Kode khusus</label><select class="in" id="tp_kode">'+KODE_KHUSUS.map(k=>'<option value="'+k[0]+'" '+(k[0]===v.kode?'selected':'')+'>'+esc(k[1])+'</option>').join('')+'</select></div>'+
+  '<div class="field"><label for="tp_mas">Pokok masalah</label><select class="in" id="tp_mas">'+MASALAH.map(k=>'<option value="'+k[0]+'" '+(k[0]===v.masalah?'selected':'')+'>'+k[0]+' · '+esc(k[1])+'</option>').join('')+'</select></div>'+
+  '<div class="field full"><label for="tp_judul">Judul di tengah surat</label><input class="in" id="tp_judul" maxlength="200" value="'+esc(v.judul)+'" placeholder="mis. SURAT TUGAS"><span class="hint">Isi bila suratnya berjudul di tengah (surat tugas, rekomendasi, keputusan). Kosongkan untuk surat biasa dengan Nomor, Lampiran, dan Hal.</span></div>'+
+  '<div class="field full"><label for="tp_isi">Isi baku surat</label><textarea class="in" id="tp_isi" rows="12" maxlength="20000">'+esc(v.isi)+'</textarea><span class="hint">Bagian dalam tanda [ ] adalah isian yang harus diganti pembuat surat.</span></div>'+
+  '<div class="field"><label for="tp_urut">Urutan di pilihan</label><input class="in mono" id="tp_urut" type="number" min="0" max="100000" inputmode="numeric" value="'+(+v.urut||0)+'"></div>'+
+  '<div class="field"><label for="tp_aktif">Status</label><label class="chk"><input type="checkbox" id="tp_aktif" '+(v.aktif!==false?'checked':'')+(v.nama==='Bebas'?' disabled':'')+'> Aktif (muncul di pilihan Jenis surat)</label></div></div>',
+  '<button class="btn" data-act="close">Batal</button><button class="btn lime" data-act="tplSave">'+ic('check','i-s')+'Simpan</button>');
+}
+Object.assign(ACT,{
+ tplNew:()=>openTpl(null),
+ tplEdit:el=>{const x=tplDaftar().find(r=>r.nama===el.dataset.n);if(x)openTpl(x);},
+ tplToggle:async el=>{
+  const x=tplDaftar().find(r=>r.nama===el.dataset.n);if(!x||x.nama==='Bebas')return;
+  const aktif=x.aktif===false;
+  const {data,error}=await sb.from('templat_surat').update({aktif}).eq('nama',x.nama).select('nama');
+  if(error||!data||!data.length){toast('Status templat belum berubah'+(error?': '+error.message:'.'));return;}
+  x.aktif=aktif;terapkanTpl(TPLROWS);render();toast(x.nama+(aktif?' diaktifkan.':' dinonaktifkan.'));
+ },
+ tplSave:async()=>{
+  const v=i=>($('#'+i)||{value:''}).value,nama=v('tp_nama').trim(),baru=!(TPLED&&TPLED.ada);
+  if(!nama){toast('Isi nama jenis surat.');return;}
+  if(baru&&tplDaftar().some(r=>r.nama.toLowerCase()===nama.toLowerCase())){toast('Nama itu sudah dipakai templat lain.');return;}
+  const row={nama,kode:v('tp_kode'),masalah:v('tp_mas'),judul:v('tp_judul').trim(),isi:v('tp_isi'),urut:Math.max(0,Math.min(100000,parseInt(v('tp_urut'),10)||0)),aktif:nama==='Bebas'?true:!!($('#tp_aktif')&&$('#tp_aktif').checked)};
+  const b=document.querySelector('[data-act="tplSave"]');if(b)b.disabled=true;
+  const q=baru?await sb.from('templat_surat').insert(row).select('nama'):await sb.from('templat_surat').update(row).eq('nama',nama).select('nama');
+  if(q.error||!q.data||!q.data.length){if(b)b.disabled=false;toast('Templat belum tersimpan'+(q.error?': '+q.error.message:'. Periksa akses Superadmin.'));return;}
+  const rows=tplDaftar().slice(),i=rows.findIndex(r=>r.nama===nama);
+  if(i>=0)rows[i]=row;else rows.push(row);
+  rows.sort((a,b2)=>(+a.urut||0)-(+b2.urut||0)||a.nama.localeCompare(b2.nama));
+  TPLROWS=rows;terapkanTpl(rows);closeModal();render();toast('Templat "'+nama+'" tersimpan. Langsung dipakai di semua panel.');
+ }
+});
 /* --- Panel peran: Superadmin masuk ke 6 panel peran tanpa kunci dan tanpa login ulang --- */
 I.users='<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.6 3 4.7"/>';
 I.house='<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>';

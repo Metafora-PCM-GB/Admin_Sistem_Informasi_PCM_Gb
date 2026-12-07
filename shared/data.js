@@ -43,6 +43,26 @@
     });
   }
 
+  /* panggil Edge Function milik pengguna yang sedang masuk. Tidak pernah menolak: hasilnya selalu {ok, pesan},
+     karena fungsi ini dipakai untuk kabar tambahan (mis. Telegram) yang tidak boleh menggagalkan alur utama. */
+  function fn(name, body) {
+    return A.api('/functions/v1/' + name, { method: 'POST', body: body || {} }).then(function (r) {
+      var j = r.json || {};
+      if (r.ok && j.ok !== false) return { ok: true, pesan: j.pesan || '' };
+      return { ok: false, pesan: j.pesan || j.message || j.msg || ('kode ' + r.status) };
+    }, function (e) { return { ok: false, pesan: (e && e.message) || 'tidak terhubung' }; });
+  }
+
+  /* Kabari Pimpinan lewat Telegram tentang satu surat keluar (menunggu ACC, atau pemberitahuan ACC mandiri). Hanya kabar tambahan:
+     Pimpinan tetap menerima surat itu di aplikasi, jadi galat (bot belum dipasang, Telegram belum tersambung, jaringan) tidak
+     pernah menggagalkan alur dan tidak ditampilkan. Hasil: teks tambahan untuk pesan sukses, atau teks kosong. */
+  function kabarTele(id) {
+    if (!id) return Promise.resolve('');
+    return fn('telegram', { aksi: 'ajukan', id: id }).then(function (h) {
+      return h && h.ok && !/sudah diberitahukan/i.test(h.pesan || '') ? ' Pimpinan juga diberi tahu lewat Telegram.' : '';
+    }, function () { return ''; });
+  }
+
   var REP = { Prefer: 'return=representation' };
   function insert(table, rec) {
     return A.api('/rest/v1/' + table, { method: 'POST', body: rec, headers: REP }).then(function (r) {
@@ -98,5 +118,5 @@
     });
   }
 
-  PCM.data = { list: list, select: select, rpc: rpc, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
+  PCM.data = { list: list, select: select, rpc: rpc, fn: fn, kabarTele: kabarTele, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
 })();

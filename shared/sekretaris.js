@@ -13,14 +13,14 @@
   var MASUK_PILL = { menunggu: 'p-wait', di_sekretaris: 'p-proc', diteruskan: 'p-proc', selesai: 'p-done' };
   var MASUK_TAHAP = [['Semua', null], ['Belum diarahkan', ['menunggu']], ['Di Sekretaris', ['di_sekretaris']], ['Di unit', ['diteruskan']], ['Selesai', ['selesai']]];
   var JENIS_UNIT = { majelis: 'Majelis dan lembaga', ortom: 'ORTOM', prm: 'PRM', aum: 'AUM' };
-  var CARA_KIRIM = ['Antar langsung', 'WhatsApp', 'Email', 'Pos'];
+  var CARA_KIRIM = ['Antar langsung', 'WhatsApp', 'Email', 'Pos', 'Kurir'];
   /* Setelah ACC, Sekretaris yang memproses surat keluar: cetak & tanda tangan, scan, kirim, lalu catat bukti terima */
   var KELUAR = {
-    menunggu_acc: 'Menunggu ACC', ditolak: 'Ditolak', dikirim_staf: 'Menunggu dicetak', dicetak: 'Dicetak · menunggu scan',
+    draft: 'Draft', perlu_revisi: 'Perlu revisi', menunggu_acc: 'Menunggu ACC', ditolak: 'Ditolak', dikirim_staf: 'Menunggu dicetak', dicetak: 'Dicetak · menunggu scan',
     discan: 'Discan · siap kirim', dikirim: 'Dikirim · menunggu bukti terima', diterima: 'Diterima tujuan'
   };
   var LANGKAH = { dikirim_staf: 'Berikutnya: cetak & tanda tangan', dicetak: 'Berikutnya: unggah scan', discan: 'Berikutnya: kirim ke tujuan', dikirim: 'Berikutnya: catat bukti terima' };
-  var KELUAR_PILL = { menunggu_acc: 'p-wait', ditolak: 'p-late', dikirim_staf: 'p-proc', dicetak: 'p-proc', discan: 'p-proc', dikirim: 'p-proc', diterima: 'p-done' };
+  var KELUAR_PILL = { draft: 'p-wait', perlu_revisi: 'p-late', menunggu_acc: 'p-wait', ditolak: 'p-late', dikirim_staf: 'p-proc', dicetak: 'p-proc', discan: 'p-proc', dikirim: 'p-proc', diterima: 'p-done' };
   var PROSES = ['dikirim_staf', 'dicetak', 'discan', 'dikirim'];
   var KATS = ['Persyarikatan', 'PRM', 'AUM', 'Ortom', 'Majelis', 'Pemerintah', 'Umum'];
   var KCOL = { Persyarikatan: 'var(--c1)', PRM: 'var(--c2)', AUM: 'var(--c3)', Ortom: 'var(--c4)', Majelis: 'var(--c6)', Pemerintah: 'var(--c5)', Umum: 'var(--c7)' };
@@ -47,7 +47,7 @@
       if (x.status === 'diteruskan' && n - a > 2 * HARI) return 'Belum diterima unit tujuan lebih dari 2 hari';
       return '';
     }
-    if (x.status === 'ditolak') return '';
+    if (x.status === 'ditolak' || x.status === 'perlu_revisi' || x.status === 'draft') return '';
     if (x.status === 'menunggu_acc') return n - t > HARI ? (x.oleh_role === 'sekretaris' ? 'Belum di-ACC lebih dari 24 jam · bisa ACC mandiri' : 'Belum di-ACC Superadmin lebih dari 24 jam') : '';
     if (x.status !== 'diterima' && n - t > (urg(x) ? 3 * JAM : 2 * HARI)) return urg(x) ? 'Surat mendesak belum diterima lebih dari 3 jam' : 'Belum ada bukti terima lebih dari 2 hari';
     return '';
@@ -72,10 +72,11 @@
     cacheT = Date.now();
     cache = Promise.all([
       PCM.data.list('surat_masuk', 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,dana:data->>danaDiajukan,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan', 1000),
-      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,mendesak:data->>mendesak,oleh_role:data->>oleh_role', 1000),
+      PCM.data.list('surat_keluar', 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,tglSurat:data->>tglSurat,status:data->>status,mendesak:data->>mendesak,oleh_role:data->>oleh_role,metode:data->>metode', 1000),
       PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat&status=eq.terjadwal&order=tanggal.asc&limit=5').then(null, function () { return []; })
     ]).then(function (x) {
-      return { masuk: x[0].sort(baru), keluar: x[1].sort(baru), rapat: x[2] };
+      /* draft hanya milik pembuatnya (daftar "Surat yang saya buat"), bukan bagian alur surat keluar */
+      return { masuk: x[0].sort(baru), keluar: x[1].filter(function (r) { return r.status !== 'draft'; }).sort(baru), rapat: x[2] };
     });
     cache.then(null, function () { cache = null; });
     return cache;
@@ -88,6 +89,7 @@
       { id: 'surat', t: 'Buat Surat', s: 'Buat', i: 'doc', bar: true },
       { id: 'masuk', t: 'Surat Masuk', s: 'Masuk', i: 'inbox', bar: true },
       { id: 'keluar', t: 'Surat Keluar', s: 'Keluar', i: 'send', bar: true },
+      { id: 'arsipsurat', t: 'Arsip Surat Keluar', s: 'Arsip surat', i: 'archive' },
       { id: 'rapat', t: 'Jadwal Rapat', s: 'Rapat', i: 'cal', bar: true },
       { id: 'notulensi', t: 'Notulensi Rapat', s: 'Notulensi', i: 'pen' },
       { id: 'arsip', t: 'Arsip Dokumen', s: 'Arsip', i: 'archive' },
@@ -100,7 +102,7 @@
       if (id === 'notulensi') { PCM.sek.notulensi(el, ctx); return; }
       if (id === 'arsip') { PCM.sek.arsip(el, ctx); return; }
       if (id === 'kasbon') { PCM.kasbon.view(el, ctx); return; }
-      var UI = { mQ: '', mKat: 'Semua', mTahap: 'Semua', kQ: '', kF: 'Semua' };
+      var UI = { mQ: '', mKat: 'Semua', mTahap: 'Semua', kQ: '', kF: 'Semua', aQ: '', aTh: 'Semua', aSt: 'Semua' };
 
       function pill(map, cls, s) { return '<span class="pill ' + (cls[s] || 'p-wait') + '">' + esc(map[s] || s || '-') + '</span>'; }
       function kat(k, teks) {
@@ -228,7 +230,7 @@
         var m = jenis === 'm';
         var cols = m
           ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan'
-          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,oleh_role:data->>oleh_role,metode:data->>metode,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
+          : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,oleh_role:data->>oleh_role,metode:data->>metode,ekspedisi:data->>ekspedisi,revisi:data->revisi->>catatan,qr:data->>qr,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
         var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
           '<button class="btn" type="button" data-close>Tutup</button>', false);
         function baris(l, v) {
@@ -268,7 +270,8 @@
             baris('Jenis surat', x.tpl) + baris('Dibuat oleh', x.pembuat) + baris('Tanggal Hijriah', x.hijri) +
             baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') +
             baris('Ringkasan', x.ring) + baris('Ditujukan kepada', x.kepada) + baris('Tujuan surat', m ? tujuanTeks(x) : '') +
-            baris('Catatan', x.catatan) + baris('Cara kirim', x.metode) + baris('Penerima', x.penerima) + baris('Isi surat', x.isi) +
+            baris('Catatan', x.catatan) + (x.status === 'perlu_revisi' ? '<div class="hint"><b>Catatan revisi dari Superadmin:</b> ' + esc(x.revisi || 'tidak dicatat') + '. Surat diperbaiki oleh pembuatnya.</div>' : '') +
+            baris('Cara kirim', x.metode) + baris('Keterangan pengiriman', x.ekspedisi) + baris('Penerima', x.penerima) + baris('Isi surat', x.isi) +
             (!m && bisaLihat(x) ? '<div><button class="btn sm lime" type="button" id="rcLihat">' + ic('doc', 'i-s') + 'Lihat surat · Cetak</button></div>' : '') +
             (aksi ? '<div class="stack" id="rcAksi">' + aksi + '</div>' : '') +
             (!m && fotoKirim(x).length ? '<div><button class="btn sm" type="button" id="rcScanK">' + ic('cam', 'i-s') + 'Lihat scan surat (' + fotoKirim(x).length + ' halaman)</button></div>' : '') +
@@ -341,7 +344,7 @@
             K.konfirmasi('ACC mandiri?', 'Surat langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
               if (!ya) return;
               bam.disabled = true;
-              PCM.data.rpc('acc_mandiri', { p_id: x.id }).then(function () { usai('Surat diterbitkan lewat ACC mandiri. Siap dicetak.'); }, function (e) { gagal(bam, e); });
+              PCM.data.rpc('acc_mandiri', { p_id: x.id }).then(function () { usai('Surat diterbitkan lewat ACC mandiri. Siap dicetak.'); PCM.data.kabarTele(x.id).then(function (t) { if (t) K.toast(t.trim()); }); }, function (e) { gagal(bam, e); });
             });
           });
           var bc = md.$('#rcCetak');
@@ -372,9 +375,10 @@
           var bkr = md.$('#rcKirim');
           if (bkr) bkr.addEventListener('click', function () {
             K.form('Kirim surat ke tujuan',
-              '<div class="stack"><div class="hint">' + esc(x.tujuan || '') + '</div>' + K.F('Cara kirim', K.sel('krCara', CARA_KIRIM, CARA_KIRIM[0]), { f: 'krCara', req: true, full: true }) + '</div>', 'Tandai terkirim',
+              '<div class="stack"><div class="hint">' + esc(x.tujuan || '') + '</div>' + K.F('Cara kirim', K.sel('krCara', CARA_KIRIM, CARA_KIRIM[0]), { f: 'krCara', req: true, full: true }) +
+              K.F('Keterangan pengiriman (opsional)', K.inp('krEks', '', 'maxlength="200" autocomplete="off" placeholder="mis. JNE resi 0123456789, atau alamat email tujuan"'), { f: 'krEks', full: true, hint: 'Nama kurir dan nomor resi, atau alamat email yang dituju, supaya mudah dilacak.' }) + '</div>', 'Tandai terkirim',
               function (mm) {
-                return langkah({ aksi: 'kirim', metode: K.v(mm.root, 'krCara') }).then(function () { usai('Surat ditandai terkirim.'); });
+                return langkah({ aksi: 'kirim', metode: K.v(mm.root, 'krCara'), ekspedisi: K.v(mm.root, 'krEks') }).then(function () { usai('Surat ditandai terkirim.'); });
               });
           });
           var bt = md.$('#rcTerima');
@@ -633,7 +637,7 @@
       function cocokK(x, f) {
         if (f === 'Semua') return true;
         if (f === 'Selesai') return x.status === 'diterima';
-        if (f === 'Menunggu ACC') return x.status === 'menunggu_acc' || x.status === 'ditolak';
+        if (f === 'Menunggu ACC') return x.status === 'menunggu_acc' || x.status === 'ditolak' || x.status === 'perlu_revisi';
         return PROSES.indexOf(x.status) >= 0;
       }
       function keluarRows(D) {
@@ -680,8 +684,93 @@
         paint();
       }
 
+
+      /* ---------- arsip surat keluar: surat yang sudah dikirim masuk sendiri, tanpa langkah tambahan ---------- */
+      var ARSIP_ST = [['Semua', null], ['Dalam pengiriman', ['dikirim']], ['Diterima tujuan', ['diterima']]];
+      function tglIso(t) {
+        var n = Number(t);
+        if (!n) return '';
+        var d = new Date(n);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function arsipTersedia(D) {
+        return D.keluar.filter(function (x) { return x.status === 'dikirim' || x.status === 'diterima'; });
+      }
+      function arsipRows(D) {
+        var q = UI.aQ.trim().toLowerCase();
+        var all = arsipTersedia(D);
+        var list = all.filter(function (x) {
+          var tg = x.tglSurat || x.t;
+          if (UI.aTh !== 'Semua' && String(new Date(Number(tg)).getFullYear()) !== UI.aTh) return false;
+          var st = ARSIP_ST.filter(function (a) { return a[0] === UI.aSt; })[0];
+          if (st && st[1] && st[1].indexOf(x.status) < 0) return false;
+          return !q || ((x.no || '') + ' ' + (x.perihal || '') + ' ' + (x.tujuan || '') + ' ' + tgl(tg) + ' ' + tglIso(tg)).toLowerCase().indexOf(q) >= 0;
+        }).sort(function (a, b) { return Number(b.tglSurat || b.t || 0) - Number(a.tglSurat || a.t || 0); });
+        var sum = '<div class="list-sum"><span>' + list.length + ' dari ' + all.length + ' surat terkirim' + (q ? ' · cocok dengan “' + esc(UI.aQ.trim()) + '”' : '') +
+          '</span><span>' + (list.length > BATAS ? 'Menampilkan ' + BATAS + ' terbaru' : 'Tanggal surat terbaru di atas') + '</span></div>';
+        if (!list.length) return sum + '<div class="empty">' + (all.length ? 'Tidak ada surat yang cocok.' : 'Belum ada surat yang terkirim. Surat masuk ke arsip ini otomatis begitu ditandai terkirim.') + '</div>';
+        return sum + '<div class="row head"><span class="ag">Jenis</span><span>Nomor & tanggal surat</span><span>Perihal & tujuan</span><span>Status</span><span></span></div>' +
+          list.slice(0, BATAS).map(function (x) {
+            return '<div class="row click" data-buka="' + esc(x.id) + '"><span class="ag ic" title="Surat keluar">' + ic('send') + '</span>' +
+              '<div class="meta"><span class="no">' + esc(x.no || '-') + '</span><span class="hint">' + esc(tgl(x.tglSurat || x.t)) + '</span></div>' +
+              '<div class="per">' + esc(x.perihal || '(tanpa perihal)') + '<small>' + kat(x.kat, x.tujuan) + (x.metode ? ' · ' + esc(x.metode) : '') + '</small></div>' +
+              '<div class="st">' + pill(KELUAR, KELUAR_PILL, x.status) + '</div>' +
+              '<span class="act"><button class="btn xs" type="button" data-buka="' + esc(x.id) + '" aria-label="Buka rincian surat">Detail</button></span></div>';
+          }).join('');
+      }
+      /* riwayat aktivitas semua surat keluar, hanya untuk Superadmin (fungsi database audit_surat) */
+      function auditHtml(rows, lagi) {
+        if (!rows.length) return '<div class="empty">Belum ada aktivitas tercatat.</div>';
+        return rows.map(function (a) {
+          return '<div class="task"><div class="tx"><b>' + esc(a.aksi || '') + '</b><small>' + esc(waktu(a.t)) + (a.oleh ? ' · ' + esc(a.oleh) : '') +
+            '</small><small>' + (a.no ? '<span class="mono">' + esc(a.no) + '</span> · ' : '') + esc(a.perihal || '(tanpa perihal)') + '</small>' +
+            (a.cat ? '<small>' + esc(a.cat) + '</small>' : '') + '</div>' +
+            '<button class="btn xs" type="button" data-buka="' + esc(a.id) + '" aria-label="Buka rincian surat">Detail</button></div>';
+        }).join('') + (lagi ? '<div style="padding:12px 16px"><button class="btn sm" type="button" id="auLagi">Muat lebih lama</button></div>' : '');
+      }
+      function arsipSurat(D) {
+        var tahun = {};
+        arsipTersedia(D).forEach(function (x) { var y = new Date(Number(x.tglSurat || x.t)).getFullYear(); if (y) tahun[y] = 1; });
+        var yrs = ['Semua'].concat(Object.keys(tahun).sort().reverse());
+        var super_ = (ctx.p || {}).role === 'admin';
+        el.innerHTML =
+          '<div class="card"><div class="card-h"><h2>Arsip surat keluar</h2></div>' +
+          '<div class="card-b" style="display:flex;flex-direction:column;gap:12px">' +
+            '<p class="hint" style="margin:0">Surat yang sudah ditandai terkirim masuk ke arsip ini otomatis dan tersimpan permanen. Cari berdasarkan nomor, tanggal, perihal, atau tujuan.</p>' +
+            '<div class="toolbar"><div class="search">' + ic('search') + '<input class="in" id="aQ" type="search" placeholder="Cari nomor, tanggal, perihal, atau tujuan" aria-label="Cari arsip surat keluar" value="' + esc(UI.aQ) + '"></div></div>' +
+            '<div class="chips" role="group" aria-label="Saring status" id="aSt"></div>' +
+            '<div class="chips scroller" role="group" aria-label="Saring tahun surat" id="aTh"></div>' +
+          '</div><div class="rows" id="aList"></div></div>' +
+          (super_ ? '<div class="card"><div class="card-h"><h2>Riwayat aktivitas surat keluar</h2><span class="hint">Khusus Superadmin</span></div><div id="auBox"><div class="empty">Memuat…</div></div></div>' : '');
+        var st = document.getElementById('aSt'), th = document.getElementById('aTh'), list = document.getElementById('aList');
+        function paint() {
+          st.innerHTML = ARSIP_ST.map(function (a) { return '<button class="chip ' + (UI.aSt === a[0] ? 'on' : '') + '" type="button" data-s="' + esc(a[0]) + '" aria-pressed="' + (UI.aSt === a[0]) + '">' + esc(a[0]) + '</button>'; }).join('');
+          th.innerHTML = yrs.map(function (y) { return '<button class="chip ' + (UI.aTh === y ? 'on' : '') + '" type="button" data-y="' + y + '" aria-pressed="' + (UI.aTh === y) + '">' + (y === 'Semua' ? 'Semua tahun' : y) + '</button>'; }).join('');
+          list.innerHTML = arsipRows(D);
+        }
+        st.addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (b) { UI.aSt = b.getAttribute('data-s'); paint(); } });
+        th.addEventListener('click', function (e) { var b = e.target.closest('[data-y]'); if (b) { UI.aTh = b.getAttribute('data-y'); paint(); } });
+        document.getElementById('aQ').addEventListener('input', function (e) { UI.aQ = e.target.value; list.innerHTML = arsipRows(D); });
+        list.addEventListener('click', function (e) { var o = e.target.closest('[data-buka]'); if (o) rincian('k', o.getAttribute('data-buka')); });
+        paint();
+        if (!super_) return;
+        var box = document.getElementById('auBox'), semua = [], LIM = 100;
+        function muatAudit(sebelum) {
+          PCM.data.rpc('audit_surat', { p_limit: LIM, p_sebelum: sebelum || null }).then(function (r) {
+            if (!box.isConnected) return;
+            r = Array.isArray(r) ? r : [];
+            semua = semua.concat(r);
+            box.innerHTML = auditHtml(semua, r.length === LIM);
+            var lg = document.getElementById('auLagi');
+            if (lg) lg.addEventListener('click', function () { lg.disabled = true; muatAudit(semua[semua.length - 1].t); });
+          }, function (e) { if (box.isConnected) box.innerHTML = '<div class="empty">Riwayat belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi.') + '</div>'; });
+        }
+        box.addEventListener('click', function (e) { var o = e.target.closest('[data-buka]'); if (o) rincian('k', o.getAttribute('data-buka')); });
+        muatAudit(null);
+      }
+
       function draw(D) {
-        if (id === 'masuk') masuk(D); else if (id === 'keluar') keluar(D); else dashboard(D);
+        if (id === 'masuk') masuk(D); else if (id === 'keluar') keluar(D); else if (id === 'arsipsurat') arsipSurat(D); else dashboard(D);
       }
       load();
     }

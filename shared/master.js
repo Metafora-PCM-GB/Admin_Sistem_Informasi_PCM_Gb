@@ -71,6 +71,35 @@
       keluar: { 'Sekretariat': [], 'Majelis': MASTER.Majelis, 'Hutang': [], 'Lain-lain': [] }
     },
     BANK: ['BSI', 'BRI', 'BNI', 'BCA', 'Mandiri', 'BPD Jateng', 'Muamalat', 'BTM'],
-    EWALLET: ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja']
+    EWALLET: ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'],
+    tplSiap: false
+  };
+
+  /* Templat surat diatur Superadmin (tabel templat_surat, menu Templat Surat di aplikasi Admin). Daftar bawaan di atas dipakai bila tabel
+     tak terbaca. TPL diubah di tempat (objek yang sama) supaya semua yang memegang acuan PCM.master.TPL ikut berubah. Templat yang
+     dinonaktifkan (aktif:false) tidak muncul di pilihan Jenis surat, tetapi tetap ada supaya surat lama tetap tercetak dengan judulnya. */
+  PCM.master.namaTpl = function () {
+    return Object.keys(TPL).filter(function (n) { return TPL[n].aktif !== false; });
+  };
+  var tplJanji = null;
+  PCM.master.muatTpl = function (segar) {
+    if (tplJanji && !segar) return tplJanji;
+    function selesai() { PCM.master.tplSiap = true; return TPL; }
+    if (!PCM.data || !PCM.data.select) { return Promise.resolve(selesai()); }
+    tplJanji = PCM.data.select('templat_surat', 'select=nama,kode,masalah,judul,isi,urut,aktif&order=urut.asc,nama.asc&limit=200').then(function (rows) {
+      if (Array.isArray(rows) && rows.length) {
+        var baru = {};
+        rows.forEach(function (r) {
+          if (!r || !r.nama) return;
+          baru[r.nama] = { kode: r.kode || '', masalah: r.masalah || 'A', isi: r.isi || '', aktif: r.aktif !== false };
+          if (r.judul) baru[r.nama].judul = r.judul;
+        });
+        if (!baru.Bebas) baru.Bebas = { kode: '', masalah: 'A', isi: '', aktif: true };
+        Object.keys(TPL).forEach(function (k) { delete TPL[k]; });
+        Object.keys(baru).forEach(function (k) { TPL[k] = baru[k]; });
+      }
+      return selesai();
+    }, function () { tplJanji = null; return selesai(); });
+    return tplJanji;
   };
 })();
