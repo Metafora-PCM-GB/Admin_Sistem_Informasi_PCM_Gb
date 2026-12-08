@@ -86,6 +86,14 @@ svg.i-l{width:22px;height:22px}
 .p-wait{background:var(--gold-soft);color:var(--gold)}
 .p-proc{background:var(--blue-soft);color:var(--blue)}
 .p-done{background:var(--green-soft);color:var(--green)}
+/* Pengaturan Superadmin: daftar akun peran dan unit */
+.ak-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:440px;overflow-y:auto}
+.ak-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) 128px 76px;gap:6px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.ak-row:first-child{border-top:0}
+.ak-row .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.ak-row .nm .hint{font-weight:400}
+.ak-row .un{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+@media (max-width:699px){.ak-row{grid-template-columns:minmax(0,1fr) auto}.ak-row .un{grid-column:1/2}.ak-row .pill{justify-self:start}}
 .p-late{background:var(--red-soft);color:var(--red)}
 .p-urg{background:var(--red);color:#fff;letter-spacing:.05em}
 .kat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
@@ -1253,7 +1261,7 @@ const kunciAktif=()=>role==='sek'&&SUPER.until>now();
 const superLeft=()=>Math.max(1,Math.ceil((SUPER.until-now())/60e3))+' mnt';
 async function cekKunci(pin){const {data,error}=await sb.rpc('cek_kunci',{p_pin:pin});if(error)throw error;return data;}
 async function aturKunci(lama,baru){const {error}=await sb.rpc('atur_kunci',{p_lama:lama,p_baru:baru});return error?error.message:'';}
-function lockSuper(msg){SUPER={until:0,pin:''};if(session&&!$('#app').hidden){updateTop();render();}if(msg)toast(msg);}
+function lockSuper(msg){SUPER={until:0,pin:''};AKUN={s:0,data:[],q:'',err:''};if(session&&!$('#app').hidden){updateTop();render();}if(msg)toast(msg);}
 setInterval(()=>{if(SUPER.until&&now()>SUPER.until)lockSuper('Mode Superadmin terkunci otomatis.');else if(SUPER.until)renderSu();},15000);
 
 /* ---------- tema ---------- */
@@ -1785,6 +1793,35 @@ function keluarRows(){
  return '<div class="row head"><span class="ag">Tahap</span><span>Nomor & tanggal</span><span>Perihal & tujuan</span><span>Status</span><span></span></div>'+list.map(x=>{const act=role==='staf'&&x.status!=='diterima';return '<div class="row click" data-act="openK" data-id="'+x.id+'"><span class="ag">'+mini(x)+'</span><div class="meta"><span class="no">'+esc(x.no)+'</span><span class="hint">'+fmtShort(x.t)+'</span></div><div class="per">'+esc(x.perihal)+'<small>'+katTag(x.kat,x.ent)+'</small></div><div class="st">'+stK(x)+'</div><button class="btn sm act '+(act?'pri':'')+'" data-act="openK" data-id="'+x.id+'">'+(act?'Proses':'Detail')+'</button></div>';}).join('');
 }
 
+/* akun peran dan unit di Pengaturan Superadmin: daftar akun, tanda kata sandi sementara (sama dengan username), dan reset kata sandi menjadi sama dengan username.
+   Fungsi database daftar_akun_peran dan reset_sandi_akun, keduanya khusus Superadmin. s: 0 belum, 1 memuat, 2 selesai, -1 gagal. Daftar dibuang saat kunci Superadmin dikunci. */
+let AKUN={s:0,data:[],q:'',err:''};
+const AK_ROLE={sekretaris:'Sekretaris',bendahara:'Bendahara',majelis:'Majelis',prm:'PRM',ortom:'ORTOM',aum:'AUM'};
+const akNama=a=>a.unit?(a.role==='prm'?'PRM ':'')+a.unit:(a.role==='sekretaris'||a.role==='bendahara'?AK_ROLE[a.role]:'Akun induk '+(AK_ROLE[a.role]||a.role));
+function akunRows(){
+ const q=AKUN.q.trim().toLowerCase(),list=AKUN.data.filter(a=>!q||(akNama(a)+' '+a.username+' '+(AK_ROLE[a.role]||'')).toLowerCase().includes(q));
+ if(!list.length)return '<div class="empty">Tidak ada akun yang cocok.</div>';
+ return '<div class="ak-list">'+list.map(a=>'<div class="ak-row"><div class="nm">'+esc(akNama(a))+'<div class="hint">'+esc(AK_ROLE[a.role]||a.role)+(a.masuk_terakhir?' · masuk terakhir '+fmtShort(Date.parse(a.masuk_terakhir)):' · belum pernah masuk')+'</div></div>'+
+  '<div class="un">'+esc(a.username)+'</div><span class="pill '+(a.sementara?'p-wait':'p-done')+'">'+(a.sementara?'Sandi sementara':'Sudah diganti')+'</span>'+
+  '<button class="btn sm" type="button" data-act="akReset" data-id="'+esc(a.id)+'" aria-label="Reset kata sandi '+esc(akNama(a))+'">Reset</button></div>').join('')+'</div>';
+}
+function akunHtml(){
+ if(AKUN.s===-1)return '<div class="empty">Daftar akun gagal dimuat: '+esc(AKUN.err)+' <button class="btn sm" data-act="akMuat">Coba lagi</button></div>';
+ if(AKUN.s!==2)return '<div class="empty">Memuat daftar akun…</div>';
+ const sem=AKUN.data.filter(a=>a.sementara).length;
+ return '<p class="hint" style="margin:0">'+AKUN.data.length+' akun, <b>'+sem+'</b> masih memakai kata sandi sementara (sama dengan username). Reset mengembalikan kata sandi akun menjadi sama dengan username dan mengeluarkan akun itu dari semua perangkat.</p>'+
+  '<div class="toolbar"><div class="search">'+ic('search')+'<input class="in" data-in="akQ" type="search" placeholder="Cari unit, peran, atau username" value="'+esc(AKUN.q)+'" aria-label="Cari akun"></div><button class="btn sm" type="button" data-act="akMuat">Muat ulang</button></div>'+
+  '<div id="akList">'+akunRows()+'</div>';
+}
+async function akunMuat(){
+ AKUN.s=1;
+ try{const {data,error}=await sb.rpc('daftar_akun_peran');if(error)throw error;AKUN.data=Array.isArray(data)?data:[];AKUN.s=2;}catch(e){AKUN.s=-1;AKUN.err=e&&e.message?e.message:String(e);}
+ const b=$('#akunBox');if(b)b.innerHTML=akunHtml();
+}
+function akunCard(){
+ if(AKUN.s===0)akunMuat();
+ return '<div class="card su-panel"><div class="card-h"><h2>Akun peran dan unit</h2></div><div class="card-b stack" id="akunBox">'+akunHtml()+'</div></div>';
+}
 function viewPengaturan(){
  if(role!=='sek')return '<div class="card restricted">'+ic('lock')+'<h2>Menu ini khusus Admin</h2><p class="hint">Masuk dengan akun Admin untuk membuka pengaturan.</p></div>';
  return kunciAktif()?superPanel():superTutup();
@@ -1797,7 +1834,7 @@ function superPanel(){
  return '<div class="card su-panel"><div class="card-h"><h2>Pengaturan Superadmin</h2><span class="hint">Mode aktif · terkunci otomatis '+superLeft()+' lagi</span><button class="btn sm" data-act="lockSuper" style="margin-left:auto">'+ic('lock','i-s')+'Kunci sekarang</button></div>'+
  '<div class="card-b stack"><p class="hint" style="margin:0">Surat keluar dari Admin dikirim ke Telegram Superadmin dengan tombol <b>Setujui</b> dan <b>Tolak</b>. Nomor surat terbit otomatis setelah disetujui.</p>'+
  '<div id="tgStat">'+tgStatusHtml()+'</div>'+
- '<div class="toolbar"><button class="btn" data-act="tgPair">'+ic('tg','i-s')+'Sambungkan / ganti akun Telegram</button><button class="btn" data-act="gantiKunci">'+ic('key','i-s')+'Ganti kunci</button></div></div></div>';
+ '<div class="toolbar"><button class="btn" data-act="tgPair">'+ic('tg','i-s')+'Sambungkan / ganti akun Telegram</button><button class="btn" data-act="gantiKunci">'+ic('key','i-s')+'Ganti kunci</button></div></div></div>'+akunCard();
 }
 
 function viewTracking(){
@@ -2003,7 +2040,7 @@ function mBody(x){
 /* kunci Superadmin */
 function openKunci(then){
  afterUnlock=then||null;
- openModal('Kunci Superadmin','<div class="stack"><div class="su-note">'+ic('shield')+'<span>Khusus <b>Superadmin</b>. Mode ini membuka pengaturan Telegram dan penggantian kunci, lalu terkunci lagi otomatis setelah 15 menit.</span></div><div class="field"><label for="su_pin">Kunci (4–8 angka)</label><input class="in pin" id="su_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••••"></div></div>',
+ openModal('Kunci Superadmin','<div class="stack"><div class="su-note">'+ic('shield')+'<span>Khusus <b>Superadmin</b>. Mode ini membuka pengaturan Telegram, penggantian kunci, dan reset kata sandi akun peran dan unit, lalu terkunci lagi otomatis setelah 15 menit.</span></div><div class="field"><label for="su_pin">Kunci (4–8 angka)</label><input class="in pin" id="su_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••••"></div></div>',
   '<button class="btn" data-act="close">Batal</button><button class="btn lime" data-act="doUnlock">'+ic('key')+'Buka</button>',true);
  setTimeout(()=>{const i=$('#su_pin');if(i)i.focus();},60);
 }
@@ -2185,6 +2222,21 @@ const ACT={
   SUPER={until:now()+SUPER_MS,pin:a};closeModal();updateTop();render();toast('Kunci Superadmin tersimpan. Mode Superadmin aktif.');
  },
  gantiKunci:()=>openKunciBaru(true),
+ akMuat:()=>{AKUN.s=0;const b=$('#akunBox');if(b)b.innerHTML=akunHtml();akunMuat();},
+ akReset:el=>{const a=AKUN.data.find(x=>x.id===el.dataset.id);if(!a)return;
+  if(!kunciAktif()){toast('Buka kunci Superadmin dulu.');return;}
+  openModal('Reset kata sandi','<div class="stack"><div><b>'+esc(akNama(a))+'</b><div class="hint">Username: '+esc(a.username)+'</div></div><p style="margin:0">Kata sandi akun ini diatur ulang menjadi <b>sama dengan username</b>, dan semua perangkat yang sedang masuk dengan akun ini dikeluarkan.</p><p class="hint" style="margin:0">Beri tahu pemilik akun, lalu minta dia mengganti kata sandi lewat tombol Ganti kata sandi setelah masuk.</p></div>',
+   '<button class="btn" data-act="close">Batal</button><button class="btn urg" data-act="akResetOk" data-id="'+esc(a.id)+'">Reset kata sandi</button>',true);},
+ akResetOk:async el=>{const a=AKUN.data.find(x=>x.id===el.dataset.id);if(!a||saving)return;
+  if(!kunciAktif()){closeModal();toast('Kunci Superadmin sudah terkunci. Buka lagi, lalu ulangi.');return;}
+  saving=true;el.disabled=true;
+  try{
+   const {data,error}=await sb.rpc('reset_sandi_akun',{p_pin:SUPER.pin,p_id:a.id});const em=error?error.message:data&&data.error;
+   if(em){if(/kunci/i.test(em)){closeModal();lockSuper();}toast('Belum direset: '+em);return;}
+   a.sementara=true;closeModal();const b=$('#akunBox');if(b)b.innerHTML=akunHtml();toast('Kata sandi '+a.username+' direset menjadi sama dengan username.');
+  }catch(e){toast('Belum direset: '+(e&&e.message?e.message:e));}
+  finally{saving=false;if(el&&document.contains(el))el.disabled=false;}
+ },
  settings:()=>{if(!kunciAktif()){openKunci(()=>ACT.settings());return;}openSettings();},
  tgPair:async()=>{const el=$('#tgStat');if(el)el.innerHTML='<span class="hint">Menyiapkan link…</span>';try{const r=await tgCall({aksi:'pasang',pin:SUPER.pin});if(!r.ok){if(el)el.innerHTML='<div class="reading" style="background:var(--red-soft);color:var(--red)">'+esc(r.pesan||'Gagal')+'</div>';return;}if(el)el.innerHTML='<div class="stack" style="gap:8px"><span>Buka link ini <b>dari HP Superadmin</b> (aplikasi Telegram), lalu tekan <b>Start</b>. Link berlaku 15 menit.</span><a class="btn lime" href="'+esc(r.link)+'" target="_blank" rel="noopener">'+ic('tg','i-s')+'Buka Telegram</a><span class="mono" style="font-size:12px;word-break:break-all">'+esc(r.link)+'</span></div>';}catch(err){if(el)el.innerHTML='<span class="hint">Gagal: '+esc(err.message||err)+'</span>';}},
  themeRow:()=>{ACT.theme();},
@@ -2275,6 +2327,7 @@ const IN={
  mQ:e=>{UI.mQ=e.target.value;$('#mList').innerHTML=masukRows();},
  kQ:e=>{UI.kQ=e.target.value;$('#kList').innerHTML=keluarRows();},
  trQ:e=>{UI.tr.q=e.target.value;$('#trList').innerHTML=trRows();},
+ akQ:e=>{AKUN.q=e.target.value;const l=$('#akList');if(l)l.innerHTML=akunRows();},
  kf:e=>{KF[e.target.dataset.f]=e.target.value;$('#kfPrev').innerHTML=kfLetter();},
  pen:e=>{if(PROC)PROC.pen=e.target.value;},
  rtQ:e=>{const q=e.target.value.trim().toLowerCase();$$('#rt_list label').forEach(l=>{l.style.display=!q||(l.dataset.row||'').includes(q)?'':'none';});}
