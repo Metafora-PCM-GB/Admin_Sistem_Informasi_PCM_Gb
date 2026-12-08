@@ -327,9 +327,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @keyframes scan{50%{top:calc(100% - 3px)}}
 
 /* letter */
-/* kertas A4 mengikuti Surat_kosong.docx: kop, basmalah, footer, TTD & stempel. Semua ukuran dalam cqw (1cqw = 1% lebar kertas, A4 = 21 cm) supaya proporsinya tetap di lebar berapa pun. */
+/* kertas A4 mengikuti Surat_kosong.docx: kop, basmalah, footer, TTD & stempel. Semua ukuran dalam cqw (1cqw = 1% lebar kertas, A4 = 21 cm) supaya proporsinya tetap di lebar berapa pun. Huruf isi surat 12 pt: 12 pt = 0,4233 cm = 2,016cqw, jadi tercetak 12 pt di A4 dan sebanding di layar (batas bawah 11,5px agar terbaca di HP). */
 .kw{container-type:inline-size;min-width:0}
-.paper{--bl:#2B398E;position:relative;display:flex;flex-direction:column;min-height:141.4cqw;background:var(--paper);color:var(--paper-ink);font-family:var(--f-letter);font-size:clamp(11.5px,2.15cqw,14px);line-height:1.55;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.16);border:1px solid #d8d8d0;overflow:hidden;overflow-wrap:anywhere}
+.paper{--bl:#2B398E;position:relative;display:flex;flex-direction:column;min-height:141.4cqw;background:var(--paper);color:var(--paper-ink);font-family:var(--f-letter);font-size:max(11.5px,2.016cqw);line-height:1.4;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.16);border:1px solid #d8d8d0;overflow:hidden;overflow-wrap:anywhere}
 .kop{display:grid;grid-template-columns:13.7cqw 2cqw minmax(0,33.3cqw) minmax(0,1fr);align-items:center;padding:4.4cqw 6cqw 0 10.5cqw;color:var(--bl);font-family:var(--f-ui)}
 .kop-logo{width:13.7cqw;height:auto;display:block}
 .kop-t{grid-column:3;min-width:0}
@@ -338,15 +338,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .kop-en{grid-column:4;align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-left:.35cqw solid var(--bl);padding:.6cqw 0 .6cqw 2.4cqw;font-weight:700;font-size:2.3cqw;line-height:1.22}
 .kop-ar{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic","Geeza Pro",serif;font-weight:600;font-size:2.5cqw;line-height:1.5;margin-bottom:.4cqw}
 .kop-bsm{display:block;width:17.4cqw;height:auto;margin:1.2cqw auto 0}
-.lpad{padding:3cqw 9.5cqw 0}
+.lpad{padding:2.4cqw 9.5cqw 0}
 .lhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
 .ltgl{text-align:right;white-space:nowrap}
 .lbody{padding-left:0}
 .kpdp{margin:0 0 12px}
 ol.kpd{margin:0;padding-left:20px;font-weight:700}
-.ljudul{text-align:center;font-weight:700;margin:4px 0 14px;font-size:14px}
-.ljudul div{font-size:12.5px}
-.lft{margin-top:auto;padding-top:5cqw}
+.ljudul{text-align:center;font-weight:700;margin:4px 0 14px;font-size:1em}
+.ljudul div{font-size:.9em}
+.lft{margin-top:auto;padding-top:3cqw}
 .lfoot{display:grid;grid-template-columns:47.4fr 26.2fr 26.4fr;width:85.7cqw;margin-left:6.5cqw;font:400 max(1.68cqw,6.5px)/1.32 var(--f-ui);color:var(--bl)}
 .lfoot{overflow-wrap:normal}
 .lfoot>div{padding-right:1.5cqw;min-width:0}
