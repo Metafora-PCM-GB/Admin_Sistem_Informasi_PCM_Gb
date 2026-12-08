@@ -1,6 +1,7 @@
 /* Halaman awal: satu dropdown peran. Peran dipilih dari daftar, lalu form login muncul di halaman yang sama.
-   Peran terakhir yang berhasil login diingat di perangkat (kunci pcm-role). Kalau sesi login masih aktif,
-   langsung masuk ke dashboard peran itu. */
+   Peran terakhir yang berhasil login diingat di perangkat (kunci pcm-role). Halaman ini tidak pernah masuk otomatis:
+   setiap kali dibuka harus login dulu, walau tab ini sudah punya sesi. "Ingat perangkat ini" hanya mengisi username
+   (per peran) di form; kata sandi tetap diketik setiap kali. */
 (function () {
   'use strict';
   var PCM = window.PCM, U = PCM.ui, ic = U.ic, esc = U.esc;
@@ -42,13 +43,21 @@
         '<div class="field"><label for="p">Kata sandi</label>' +
           '<div class="pw"><input class="in" id="p" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>' +
           '<button type="button" id="t" aria-label="Tampilkan kata sandi">' + ic('eye') + '</button></div></div>' +
+        '<div class="field"><label class="chk"><input type="checkbox" id="rem">Ingat perangkat ini</label>' +
+          '<span class="hint">Hanya username yang diingat di perangkat ini. Kata sandi tetap diisi setiap masuk.</span></div>' +
         '<button class="btn pri big block" type="submit" id="go">Masuk ' + ic('arrow') + '</button>' +
       '</form>';
 
     var dd = document.getElementById('dd'), btn = document.getElementById('ddBtn'), list = document.getElementById('ddList');
     var f = document.getElementById('f'), u = document.getElementById('u'), p = document.getElementById('p');
-    var err = document.getElementById('err'), go = document.getElementById('go'), t = document.getElementById('t');
+    var err = document.getElementById('err'), go = document.getElementById('go'), t = document.getElementById('t'), rem = document.getElementById('rem');
     var goHtml = go.innerHTML;
+
+    /* username yang diingat untuk peran terpilih: isi form, kata sandi dikosongkan */
+    function isiIngat() {
+      var v = cur ? PCM.auth.akunIngat(cur) : '';
+      u.value = v; p.value = ''; rem.checked = !!v;
+    }
 
     function show(msg) { err.textContent = msg; err.hidden = !msg; }
 
@@ -76,8 +85,8 @@
       var changed = cur !== o.getAttribute('data-k');
       cur = o.getAttribute('data-k');
       paint(); open(false); show('');
-      if (changed) { p.value = ''; }
-      u.focus();
+      if (changed) isiIngat();
+      (u.value ? p : u).focus();
     });
     document.addEventListener('click', function (e) { if (!dd.contains(e.target)) open(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) { open(false); btn.focus(); } });
@@ -98,7 +107,7 @@
       go.textContent = 'Memeriksa…';
       var role = cur;
       PCM.auth.login(role, u.value, p.value).then(
-        function () { U.lsSet(KEY, role); location.replace(role + '/dashboard.html'); },
+        function () { U.lsSet(KEY, role); PCM.auth.ingatAkun(role, rem.checked ? u.value : ''); location.replace(role + '/dashboard.html'); },
         function (ex) { show(ex.message || 'Login gagal. Coba lagi.'); go.disabled = false; go.innerHTML = goHtml; p.select(); }
       );
     });
@@ -107,14 +116,8 @@
     var saved = U.lsGet(KEY);
     if (saved && find(saved)) cur = saved;
     paint();
-    if (cur) u.focus();
-
-    /* sesi masih aktif: langsung ke dashboard peran akun itu */
-    if (PCM.auth.hasSession()) {
-      PCM.auth.profile().then(function (pr) {
-        if (pr && pr.aktif && pr.role && pr.role !== 'admin' && find(pr.role)) location.replace(pr.role + '/dashboard.html');
-      });
-    }
+    isiIngat();
+    if (cur) (u.value ? p : u).focus();
   }
 
   U.logos().then(function () { draw(); U.paintEmblems(); });

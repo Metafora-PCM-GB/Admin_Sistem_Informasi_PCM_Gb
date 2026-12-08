@@ -1,6 +1,9 @@
 /* Login Supabase tanpa library: memakai REST API Auth (GoTrue) dan PostgREST langsung.
-   Sesi disimpan di localStorage pada kunci "pcm-auth". Peran dibaca dari kolom role di tabel public.profil,
-   dan tabel itu dilindungi RLS, jadi peran tidak bisa dipalsukan dari browser. */
+   Sesi disimpan di sessionStorage pada kunci "pcm-auth": hanya hidup di tab yang sedang dipakai. Tautan yang dibuka di tab, jendela,
+   atau perangkat lain, dan tautan yang dibagikan, selalu meminta login dulu. Sesi lama di localStorage (versi sebelumnya) dibuang.
+   Fitur "Ingat perangkat ini" hanya mengingat username per peran (kunci "pcm-perangkat" di localStorage); kata sandi tidak pernah disimpan
+   dan tetap diisi setiap kali masuk. Peran dibaca dari kolom role di tabel public.profil, dan tabel itu dilindungi RLS,
+   jadi peran tidak bisa dipalsukan dari browser. */
 (function () {
   'use strict';
   var PCM = (window.PCM = window.PCM || {});
@@ -17,8 +20,23 @@
     aum: { label: 'AUM' }
   };
 
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
-  function store(s) { try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch (e) {} }
+  /* sesi lama yang tersimpan permanen di perangkat (localStorage) dibuang supaya tidak ada yang masuk otomatis */
+  try { localStorage.removeItem(KEY); localStorage.removeItem('simrat-auth'); localStorage.removeItem('simrat-ingat'); } catch (e) {}
+
+  function load() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function store(s) { try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  /* ingat perangkat: hanya username per peran, bukan sesi dan bukan kata sandi */
+  var DEV = 'pcm-perangkat';
+  function devGet() {
+    try { var d = JSON.parse(localStorage.getItem(DEV) || 'null'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+  }
+  function akunIngat(role) { var v = devGet()[role]; return typeof v === 'string' ? v : ''; }
+  function ingatAkun(role, id) {
+    var d = devGet(), v = String(id || '').trim().slice(0, 200);
+    if (v) d[role] = v; else delete d[role];
+    try { if (Object.keys(d).length) localStorage.setItem(DEV, JSON.stringify(d)); else localStorage.removeItem(DEV); } catch (e) {}
+  }
 
   function toEmail(v) {
     v = String(v || '').trim();
@@ -149,7 +167,7 @@
   }
 
   /* Admin pindah dari panel peran kembali ke aplikasi Admin: sesi terbaru dikembalikan ke penyimpanan aplikasi Admin
-     (kunci simrat-auth) supaya token penyegar yang dipakai kedua halaman tetap satu garis dan tidak saling membatalkan. */
+     (kunci simrat-auth, juga di sessionStorage tab ini) supaya token penyegar yang dipakai kedua halaman tetap satu garis dan tidak saling membatalkan. */
   function keAdmin() {
     var s = load();
     if (!s) return;
@@ -159,10 +177,7 @@
       access_token: s.access_token, token_type: 'bearer', expires_in: 3600, expires_at: s.expires_at, refresh_token: s.refresh_token,
       user: u || { id: s.user && s.user.id, email: s.user && s.user.email, aud: 'authenticated', role: 'authenticated' }
     });
-    try {
-      if (sessionStorage.getItem('simrat-auth') !== null) sessionStorage.setItem('simrat-auth', j);
-      else localStorage.setItem('simrat-auth', j);
-    } catch (e) {}
+    try { sessionStorage.setItem('simrat-auth', j); } catch (e) {}
   }
   /* Keluar dari akun Admin lewat panel peran: sesi di penyimpanan aplikasi Admin ikut dihapus */
   function bersihAdmin() {
@@ -177,6 +192,8 @@
     profile: profile,
     requireRole: requireRole,
     signOut: signOut,
+    akunIngat: akunIngat,
+    ingatAkun: ingatAkun,
     hasSession: function () { return !!load(); }
   };
 })();

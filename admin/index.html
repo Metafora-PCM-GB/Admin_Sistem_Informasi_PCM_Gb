@@ -1225,8 +1225,14 @@ window.addEventListener('afterprint',()=>{const o=document.getElementById('print
 
 /* ---------- akun: Supabase Auth, peran dari tabel profil ---------- */
 const SB_URL='https://omxtiryjertxhigvmqvx.supabase.co',SB_KEY='sb_publishable_vm_zooUWDiLSrEw21x9mMg_KU4Q9ePQ';
-const ingat=()=>lsGet('simrat-ingat')!=='0';
-const authStore={getItem:k=>lsGet(k)||ssGet(k),setItem:(k,v)=>{if(ingat()){lsSet(k,v);ssDel(k);}else{ssSet(k,v);lsDel(k);}},removeItem:k=>{lsDel(k);ssDel(k);}};
+/* Sesi hanya disimpan di tab ini (sessionStorage): tautan yang dibuka di tab, jendela, atau perangkat lain, dan tautan yang dibagikan, selalu meminta login dulu.
+   Sesi lama di localStorage (versi sebelumnya) dibuang. "Ingat perangkat ini" hanya mengingat email Admin (kunci pcm-perangkat); kata sandi tetap diisi setiap masuk. */
+lsDel('simrat-auth');lsDel('pcm-auth');lsDel('simrat-ingat');
+const devGet=()=>{try{const d=JSON.parse(lsGet('pcm-perangkat')||'null');return d&&typeof d==='object'?d:{};}catch(e){return {};}};
+const akunIngat=()=>{const v=devGet().admin;return typeof v==='string'?v:'';};
+const ingatAkun=v=>{const d=devGet();v=String(v||'').trim().slice(0,200);if(v)d.admin=v;else delete d.admin;if(Object.keys(d).length)lsSet('pcm-perangkat',JSON.stringify(d));else lsDel('pcm-perangkat');};
+let lgRem=!!akunIngat();
+const authStore={getItem:k=>ssGet(k),setItem:(k,v)=>ssSet(k,v),removeItem:k=>{lsDel(k);ssDel(k);}};
 const bendFetch=(url,opt)=>{let tk='';try{tk=BEND.until>Date.now()?BEND.token:'';}catch(e){}if(tk&&String(url).indexOf('/rest/v1/')>=0){opt=Object.assign({},opt);const h=new Headers(opt.headers||{});h.set('x-bendahara',tk);opt.headers=h;}return fetch(url,opt);};
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{global:{fetch:bendFetch},auth:{storage:authStore,persistSession:true,autoRefreshToken:true,storageKey:'simrat-auth'}}):null;
 const LABEL={sek:'Superadmin',staf:'Majelis/PRM'};
@@ -1503,9 +1509,10 @@ function renderLogin(){
   '<div class="lg-main"><form class="lg-card" id="loginForm" novalidate>'+
    '<div><h1>Masuk</h1></div><p class="lead">Khusus sekretariat. Masuk dengan email dan kata sandi dari Admin.</p>'+
    (loginErr?'<div class="lg-err" role="alert">'+esc(loginErr)+'</div>':'')+
-   '<div class="field"><label for="lg_u">Email</label><input class="in" id="lg_u" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nama@contoh.com" required></div>'+
+   '<div class="field"><label for="lg_u">Email</label><input class="in" id="lg_u" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nama@contoh.com" value="'+esc(akunIngat())+'" required></div>'+
    '<div class="field"><label for="lg_p">Kata sandi</label><div class="pw"><input class="in" id="lg_p" name="password" type="'+(pwShow?'text':'password')+'" autocomplete="current-password" placeholder="••••••••" required><button type="button" data-act="pwToggle" aria-label="'+(pwShow?'Sembunyikan':'Tampilkan')+' kata sandi">'+ic(pwShow?'eyeoff':'eye')+'</button></div></div>'+
-   '<div class="lg-row"><label class="chk"><input type="checkbox" id="lg_rem" '+(ingat()?'checked':'')+'>Ingat saya</label><button type="button" class="linkbtn" data-act="lgForgot">Lupa kata sandi?</button></div>'+
+   '<div class="field"><label class="chk"><input type="checkbox" id="lg_rem" '+(lgRem?'checked':'')+'>Ingat perangkat ini</label><span class="hint">Hanya email yang diingat di perangkat ini. Kata sandi tetap diisi setiap masuk.</span></div>'+
+   '<div class="lg-row"><button type="button" class="linkbtn" data-act="lgForgot">Lupa kata sandi?</button></div>'+
    '<button class="btn pri big block" type="submit" id="lgBtn">Masuk '+ic('arrow')+'</button>'+
   '</form></div>'+
   '<footer class="lg-footer"><span>© '+new Date().getFullYear()+' Pimpinan Cabang Muhammadiyah Gombong</span><button class="lg-theme-btn" type="button" data-act="themeRow">'+themeLabel()+'</button></footer>'+
@@ -2404,7 +2411,7 @@ async function bukaPeran(r,v){
  const {data}=await sb.auth.getSession();const se=data&&data.session;
  if(!se){toast('Sesi habis. Masuk lagi.');return;}
  try{
-  localStorage.setItem('pcm-auth',JSON.stringify({access_token:se.access_token,refresh_token:se.refresh_token,expires_at:se.expires_at,user:{id:se.user.id,email:se.user.email}}));
+  sessionStorage.setItem('pcm-auth',JSON.stringify({access_token:se.access_token,refresh_token:se.refresh_token,expires_at:se.expires_at,user:{id:se.user.id,email:se.user.email}}));
   sessionStorage.setItem('pcm-admin-user',JSON.stringify(se.user));
  }catch(e){toast('Browser menolak menyimpan sesi.');return;}
  location.href='../'+r+'/dashboard.html'+(v&&v!=='dashboard'?'#'+v:'');
@@ -2995,11 +3002,11 @@ document.addEventListener('submit',async e=>{
  const email=$('#lg_u').value.trim(),pw=$('#lg_p').value;
  if(!email||!pw){loginErr='Isi email dan kata sandi.';renderLogin();$('#lg_u').value=email;return;}
  if(!sb){loginErr='Tidak bisa terhubung ke server. Periksa internet lalu muat ulang halaman.';renderLogin();return;}
- lsSet('simrat-ingat',$('#lg_rem').checked?'1':'0');
+ lgRem=$('#lg_rem').checked;
  const b=$('#lgBtn');b.disabled=true;b.textContent='Memproses…';
  const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
  if(error){loginErr=/invalid login/i.test(error.message)?'Email atau kata sandi salah.':/fetch|network/i.test(error.message)?'Tidak bisa terhubung ke server. Periksa internet.':'Gagal masuk: '+error.message;renderLogin();$('#lg_u').value=email;$('#lg_p').focus();return;}
- loginErr='';await enter(data.session);
+ loginErr='';ingatAkun(lgRem?email:'');await enter(data.session);
 });
 document.addEventListener('input',e=>{const h=e.target.dataset&&e.target.dataset.in;if(h&&IN[h])IN[h](e);});
 document.addEventListener('change',e=>{const h=e.target.dataset&&e.target.dataset.ch;if(h&&CH[h])CH[h](e);});
