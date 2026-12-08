@@ -25,6 +25,8 @@ html.pcm-wait body{visibility:hidden}
 /* ---------- dashboard peran ---------- */
 .row .act:empty{display:none}
 .row .ag.ic{display:flex;align-items:center;color:var(--muted)}
+/* ikon jenis hanya di desktop (>=1100px); di tablet dan HP kolomnya disembunyikan oleh app.css, jangan ditimpa .ag.ic */
+@media (max-width:1099px){.row .ag.ic{display:none}}
 .row .ag.urg{color:var(--red)}
 .hero-grid.one{grid-template-columns:minmax(0,1fr)}
 .hero-num .big.rp{font-size:clamp(30px,4.4vw,52px);letter-spacing:-.03em;line-height:1}

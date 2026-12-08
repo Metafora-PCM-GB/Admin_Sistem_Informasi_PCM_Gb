@@ -94,7 +94,7 @@
       if (box && box.isConnected) box.innerHTML = '<div class="empty">Data belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') + '</div>';
     }
     function paragraf(t) {
-      return String(t).split(/\n{2,}/).map(function (p) { return '<p style="margin:0 0 10px;white-space:normal">' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
+      return String(t).split(/\n{2,}/).map(function (p) { return '<p style="margin:0 0 10px;white-space:normal;overflow-wrap:anywhere">' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
     }
     function hn(t) {
       var d = K().hari(t);
