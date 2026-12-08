@@ -218,8 +218,8 @@
       function bisaLihat(x) {
         return !!(PCM.kertas && x.no && x.status !== 'menunggu_acc' && x.status !== 'ditolak' && x.sumber !== 'scan');
       }
-      /* ACC mandiri: hanya akun Sekretaris sungguhan, untuk surat yang dibuat Sekretaris dan masih menunggu ACC (database memeriksa ulang) */
-      function bisaAccMandiri(x) { return (ctx.p || {}).role !== 'admin' && x.oleh_role === 'sekretaris' && !x.no && x.status === 'menunggu_acc'; }
+      /* ACC mandiri: akun Sekretaris dan Superadmin (hak atas semua peran), untuk surat yang dibuat Sekretaris dan masih menunggu ACC (database memeriksa ulang) */
+      function bisaAccMandiri(x) { return x.oleh_role === 'sekretaris' && !x.no && x.status === 'menunggu_acc'; }
       /* hapus surat: Superadmin boleh semua; Sekretaris hanya surat keluar buatannya sendiri yang belum diterbitkan. Database memeriksa ulang. */
       function bisaHapus(x, m) {
         var pr = ctx.p || {};
@@ -341,10 +341,11 @@
           });
           var bam = md.$('#rcAccMandiri');
           if (bam) bam.addEventListener('click', function () {
-            K.konfirmasi('ACC mandiri?', 'Surat langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
+            var sup = (ctx.p || {}).role === 'admin';
+            K.konfirmasi('ACC mandiri?', sup ? 'Surat langsung bernomor dan masuk antrean cetak Sekretaris. Terbitkan sekarang?' : 'Surat langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
               if (!ya) return;
               bam.disabled = true;
-              PCM.data.rpc('acc_mandiri', { p_id: x.id }).then(function () { usai('Surat diterbitkan lewat ACC mandiri. Siap dicetak.'); PCM.data.kabarTele(x.id).then(function (t) { if (t) K.toast(t.trim()); }); }, function (e) { gagal(bam, e); });
+              PCM.data.rpc('acc_mandiri', { p_id: x.id }).then(function () { usai('Surat diterbitkan lewat ACC mandiri. Siap dicetak.'); if (!sup) PCM.data.kabarTele(x.id).then(function (t) { if (t) K.toast(t.trim()); }); }, function (e) { gagal(bam, e); });
             });
           });
           var bc = md.$('#rcCetak');

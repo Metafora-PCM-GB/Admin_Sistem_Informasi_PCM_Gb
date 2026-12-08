@@ -1,7 +1,7 @@
 /* Buat surat keluar dari halaman peran (dipakai ke-6 peran). Surat masuk ke tabel surat_keluar yang sama dengan aplikasi Admin,
    lewat fungsi database buat_surat_peran: statusnya "menunggu ACC" dan nomornya kosong. Nomor terbit saat Superadmin menyetujui
-   di aplikasi Admin, jadi nomor tidak bisa bentrok. Khusus akun Sekretaris (tempat persuratan): surat buatannya boleh disetujui
-   sendiri (ACC mandiri) lewat acc_mandiri atau lewat opsi accMandiri saat membuat surat; Superadmin diberi notifikasi di aplikasi Admin. Ketentuan isi surat yang lebih rinci menyusul; jenis, kode, dan pokok masalah
+   di aplikasi Admin, jadi nomor tidak bisa bentrok. Khusus akun Sekretaris (tempat persuratan) dan Superadmin (hak atas semua peran): surat buatannya boleh disetujui
+   sendiri (ACC mandiri) lewat acc_mandiri atau lewat opsi accMandiri saat membuat surat; bila Sekretaris yang menerbitkan, Superadmin diberi notifikasi di aplikasi Admin. Ketentuan isi surat yang lebih rinci menyusul; jenis, kode, dan pokok masalah
    memakai daftar yang sama dengan aplikasi Admin (shared/master.js).
    Draft: surat bisa disimpan sebagai draft di server (status draft, belum ada notifikasi) lalu dilanjutkan. Bila Superadmin meminta revisi
    (status perlu_revisi, ada catatan), pembuat memperbaiki lewat form yang sama lalu mengajukan ulang. */
@@ -41,12 +41,16 @@
       return M.TTD[0][1];
     }
     var lastTpl = '', editing = null; /* editing: surat sendiri yang sedang diubah ({ id, status, revisi }) */
-    /* ACC mandiri hanya untuk akun Sekretaris sungguhan; Superadmin yang membuka panel ini memakai ACC di aplikasi Admin */
-    var mandiri = ctx.role === 'sekretaris' && !(ctx.p && ctx.p.role === 'admin');
+    /* ACC mandiri hanya untuk akun Sekretaris dan Superadmin (Superadmin punya hak atas semua peran, jadi tombolnya ada di keenam panel).
+       Surat Superadmin terbit lewat jalur Admin: tanpa notifikasi ke dirinya sendiri dan tanpa kabar Telegram. */
+    var sup = !!(ctx.p && ctx.p.role === 'admin');
+    var mandiri = ctx.role === 'sekretaris' || sup;
 
     el.innerHTML =
       '<div class="card"><div class="card-h"><h2>Buat surat keluar</h2></div><div class="card-b stack">' +
-        '<p class="hint" style="margin:0">' + (mandiri
+        '<p class="hint" style="margin:0">' + (sup
+          ? 'Sebagai Superadmin, surat yang Anda buat langsung disetujui (ACC mandiri): nomor terbit, lalu Sekretaris mencetak, menandatangani, memindai, mengirim, dan mencatat bukti terimanya. Anda tidak perlu menyetujuinya lagi di aplikasi Admin; posisinya bisa dipantau di menu Surat Keluar aplikasi Admin.'
+          : mandiri
           ? 'Sebagai Sekretaris, surat yang Anda buat langsung disetujui sendiri (ACC mandiri): nomor terbit dan surat siap dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya. Superadmin otomatis mendapat notifikasi di aplikasi Admin.'
           : 'Surat dikirim ke Superadmin untuk disetujui (ACC), lalu bernomor dan diproses Sekretaris (dicetak, ditandatangani, discan, dikirim, dan dicatat bukti terimanya). Nomor surat terbit setelah disetujui.') +
           ' Isian tersimpan otomatis di perangkat ini sampai surat terkirim. Tekan Simpan draft untuk menyimpannya di akun supaya bisa dilanjutkan nanti dari daftar "Surat yang saya buat". Bila Superadmin meminta revisi, catatannya muncul di daftar itu: perbaiki surat lalu ajukan lagi. Surat yang belum disetujui masih bisa dihapus.</p>' +
@@ -215,8 +219,11 @@
         });
       });
     }
+    function pesanAcc() {
+      return sup ? 'langsung bernomor dan masuk antrean cetak Sekretaris.' : 'langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu.';
+    }
     function accSurat(r, tombol, selesai) {
-      K.konfirmasi('ACC mandiri?', 'Surat "' + (r.perihal || '(tanpa perihal)') + '" langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
+      K.konfirmasi('ACC mandiri?', 'Surat "' + (r.perihal || '(tanpa perihal)') + '" ' + pesanAcc() + ' Terbitkan sekarang?', 'Terbitkan').then(function (ya) {
         if (!ya) return;
         if (tombol) tombol.disabled = true;
         (r.status === 'menunggu_acc' ? PCM.data.rpc('acc_mandiri', { p_id: r.id }) : PCM.data.rpc('ajukan_surat', { p_id: r.id, p_mandiri: true })).then(function () {
@@ -224,7 +231,7 @@
           if (PCM.sek && PCM.sek.segar) PCM.sek.segar();
           if (selesai) selesai();
           K.toast('Surat diterbitkan lewat ACC mandiri.');
-          PCM.data.kabarTele(r.id).then(function (t) { if (t) K.toast(t.trim()); });
+          if (!sup) PCM.data.kabarTele(r.id).then(function (t) { if (t) K.toast(t.trim()); });
           muatList();
         }, function (e) {
           if (tombol) tombol.disabled = false;
@@ -362,11 +369,11 @@
     });
     $('srMuat').addEventListener('click', muatList);
 
-    /* Tombol: Simpan draft (semua peran), lalu ACC mandiri (hanya Sekretaris) atau Kirim untuk disetujui (peran lain) */
+    /* Tombol: Simpan draft (semua peran), lalu ACC mandiri (hanya Sekretaris dan Superadmin) atau Kirim untuk disetujui (peran lain) */
     var kirim = $('srKirim'), kirimHtml = kirim ? kirim.innerHTML : '', accBtn = $('srAcc'), accHtml = accBtn ? accBtn.innerHTML : '', drafBtn = $('srDraf'), drafHtml = drafBtn.innerHTML;
     function kunci(on) { if (kirim) kirim.disabled = on; if (accBtn) accBtn.disabled = on; drafBtn.disabled = on; }
     function pulih() { kunci(false); if (kirim) kirim.innerHTML = kirimHtml; if (accBtn) accBtn.innerHTML = accHtml; drafBtn.innerHTML = drafHtml; }
-    /* mode: 'draft' = simpan draft; 'acc' = ACC mandiri (hanya Sekretaris), nomor terbit sekarang; 'kirim' = menunggu ACC Superadmin */
+    /* mode: 'draft' = simpan draft; 'acc' = ACC mandiri (hanya Sekretaris dan Superadmin), nomor terbit sekarang; 'kirim' = menunggu ACC Superadmin */
     function ajukan(mode) {
       var draft = mode === 'draft', acc = mode === 'acc';
       tampil(''); $('srOk').textContent = '';
@@ -397,10 +404,10 @@
             K.toast('Draft disimpan.');
           } else {
             editing = null; bannerEdit(); resetForm(); hapusDraf();
-            var ok = acc ? 'Surat diterbitkan (ACC mandiri). Siap dicetak di menu Surat Keluar. Superadmin sudah diberi notifikasi.' : 'Surat terkirim. Menunggu ACC Superadmin, yang sudah diberi notifikasi.';
+            var ok = acc ? (sup ? 'Surat diterbitkan (ACC mandiri). Sekretaris akan mencetak dan mengirimnya; pantau posisinya di menu Surat Keluar aplikasi Admin.' : 'Surat diterbitkan (ACC mandiri). Siap dicetak di menu Surat Keluar. Superadmin sudah diberi notifikasi.') : 'Surat terkirim. Menunggu ACC Superadmin, yang sudah diberi notifikasi.';
             $('srOk').textContent = ok;
             K.toast(acc ? 'Surat diterbitkan lewat ACC mandiri.' : 'Surat terkirim, menunggu ACC Superadmin.');
-            PCM.data.kabarTele(id).then(function (t) { if (t && $('srOk').textContent === ok) $('srOk').textContent = ok + t; });
+            if (!(acc && sup)) PCM.data.kabarTele(id).then(function (t) { if (t && $('srOk').textContent === ok) $('srOk').textContent = ok + t; });
           }
           muatList();
         }, function (e) {
@@ -410,7 +417,7 @@
       }
       function lanjut() {
         if (!acc) { proses(); return; }
-        K.konfirmasi('ACC mandiri?', 'Surat langsung bernomor dan tidak bisa dihapus Sekretaris lagi. Superadmin diberi tahu. Terbitkan sekarang?', 'Terbitkan').then(function (ok) { if (ok) proses(); });
+        K.konfirmasi('ACC mandiri?', 'Surat ' + pesanAcc() + ' Terbitkan sekarang?', 'Terbitkan').then(function (ok) { if (ok) proses(); });
       }
       if (!draft && IDLE.test(isi)) {
         K.konfirmasi('Isi surat belum lengkap', 'Masih ada bagian dalam tanda [ ] yang belum diganti. Tetap ' + (acc ? 'terbitkan' : 'kirim') + '?', acc ? 'Tetap terbitkan' : 'Tetap kirim').then(function (ok) { if (ok) lanjut(); });

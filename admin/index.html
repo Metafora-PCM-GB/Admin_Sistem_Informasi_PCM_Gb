@@ -616,6 +616,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
 .bub .tg-act{display:flex;gap:6px;margin-top:8px;white-space:normal}
 .bub .tg-act .btn{flex:1;justify-content:center}
 .bub .tg-done{display:block;margin-top:6px;font-size:12px;font-weight:600;white-space:normal;opacity:.8}
+.bub .tg-loc{display:block;margin-top:8px;padding-top:7px;border-top:1px dashed rgba(0,0,0,.2);font-size:12px;white-space:normal}
+.bub .tg-loc .btn{display:flex;margin-top:6px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px;margin:0}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0;font-weight:600}
@@ -1487,7 +1489,7 @@ const emblemImg=(alt)=>LOGO.emblem?'<img src="'+LOGO.emblem+'" alt="'+esc(alt||'
 
 /* ---------- UI state ---------- */
 const UI={mKat:'Semua',mTahap:'Semua',mQ:'',kQ:'',kFilter:'Semua',tr:{q:'',jenis:'Semua',kat:'Semua',ent:'Semua'},lap:{y:new Date().getFullYear(),m:new Date().getMonth()},waTab:'ramli'};
-let saving=false, SC=null, DS=null, KF=null, PROC=null, curMId=null, pendingM=null, heroShown=false, loginRole='sek', loginErr='', pwShow=false;
+let saving=false, SC=null, DS=null, KF=null, PROC=null, curMId=null, pendingM=null, pendingK=null, heroShown=false, loginRole='sek', loginErr='', pwShow=false;
 
 function toast(msg,kind){const t=document.createElement('div');t.className='toast';t.innerHTML=ic(kind==='wa'?'wa':'info')+'<span>'+esc(msg)+'</span>';$('#toasts').appendChild(t);setTimeout(()=>t.remove(),3200);if(S)updateWaBtn();}
 
@@ -2087,12 +2089,35 @@ function openRiwayat(id){
 
 /* panel WA */
 function tgButtons(id){const x=findK(id);if(!x)return '';if(x.status!=='menunggu_acc')return '<span class="tg-done">'+(x.status==='ditolak'?'❌ Ditolak':'✅ Disetujui · No. '+esc(x.no))+'</span>';return '<div class="tg-act"><button class="btn sm lime" data-act="tgAcc" data-id="'+x.id+'">✅ Setujui</button><button class="btn sm" data-act="tgTolak" data-id="'+x.id+'">❌ Tolak</button></div>';}
+/* Posisi surat di balik sebuah notifikasi: surat dicari dari id lampiran, lalu nomor, lalu perihal pada teks notifikasi.
+   Hasilnya letak menu (Surat Masuk, Penerusan Surat, atau Surat Keluar beserta kelompok tahapnya) dan tombol untuk membukanya. */
+function suratNotif(m){
+ const t=String(m.text||'');
+ if(/SURAT DIHAPUS/.test(t))return null;
+ if(m.att&&m.att.id){const k=findK(m.att.id);if(k)return {j:'keluar',x:k};}
+ const no=((t.match(/\bNo\.?:\s*([^\n]+)/)||[])[1]||'').trim(),per=((t.match(/(?:^|\n)Perihal:\s*([^\n]+)/)||[])[1]||'').trim();
+ if(no){const k=S.keluar.find(x=>x.no===no);if(k)return {j:'keluar',x:k};const mm=S.masuk.find(x=>x.no===no);if(mm)return {j:'masuk',x:mm};}
+ if(per){const msk=/SURAT MASUK/.test(t),l=(msk?S.masuk:S.keluar).filter(x=>x.perihal===per).sort((a,b)=>b.t-a.t);if(l[0])return {j:msk?'masuk':'keluar',x:l[0]};}
+ return null;
+}
+const grupKeluar=x=>x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi'?'Menunggu ACC':(x.status==='diterima'?'Selesai':'Dalam proses');
+function posisiSurat(j,x){
+ const g=role==='sek'?'Sekretaris › ':'';
+ if(j==='keluar'){const lab=KST_LABEL[x.status]||x.status,grup=grupKeluar(x);return {menu:'Surat Keluar',txt:g+'Surat Keluar › '+grup+(grup===lab?'':' › '+lab)};}
+ const menu=perluArah(x)?'Surat Masuk':'Penerusan Surat';
+ return {menu,txt:g+menu+' › '+((MASUK_LBL[x.status]||[0,x.status])[1])};
+}
+function posisiHtml(m){
+ const r=suratNotif(m);if(!r)return '';
+ const p=posisiSurat(r.j,r.x);
+ return '<div class="tg-loc">📍 <b>Posisi sekarang:</b> '+esc(p.txt)+'<button class="btn xs" type="button" data-act="bukaPosisi" data-j="'+r.j+'" data-id="'+esc(r.x.id)+'">Buka di '+p.menu+'</button></div>';
+}
 function renderWa(){
  const w=$('#wa');
  const msgs=S.wa.filter(m=>m.to===UI.waTab).sort((a,b)=>a.t-b.t);
  w.innerHTML='<div class="wa-h"><div class="wa-av">'+ic('wa')+'</div><div><b>Sistem Informasi PCM Gombong</b><small>Kotak notifikasi sekretariat</small></div><button class="icon-btn" data-act="waClose" aria-label="Tutup">'+ic('x')+'</button></div>'+
  '<div class="wa-tabs" role="tablist">'+(role==='staf'?['staf']:['ramli']).map(k=>'<button role="tab" aria-selected="'+(UI.waTab===k)+'" class="'+(UI.waTab===k?'on':'')+'" data-act="waTab" data-k="'+k+'">'+WA_NAME[k]+'</button>').join('')+'</div>'+
- '<div class="wa-body" id="waBody"><div class="wa-note">Notifikasi untuk '+WA_NAME[UI.waTab]+': permintaan ACC, surat diterbitkan, surat dihapus, dan penerimaan surat.</div>'+msgs.map(m=>'<div class="bub">'+(m.att&&m.att.type!=='acc'?'<div class="att">'+ic(m.att.type==='pdf'?'doc':'cam')+esc(m.att.name)+'</div>':'')+esc(m.text).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(m.att&&m.att.type==='acc'?tgButtons(m.att.id):'')+'<span class="tm">'+fmtDT(m.t)+'</span></div>').join('')+'</div>';
+ '<div class="wa-body" id="waBody"><div class="wa-note">Notifikasi untuk '+WA_NAME[UI.waTab]+': permintaan ACC, surat diterbitkan, surat dihapus, dan penerimaan surat. Tiap notifikasi surat menyebut posisinya di menu dan punya tombol untuk membukanya.</div>'+msgs.map(m=>'<div class="bub">'+(m.att&&m.att.type!=='acc'?'<div class="att">'+ic(m.att.type==='pdf'?'doc':'cam')+esc(m.att.name)+'</div>':'')+esc(m.text).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(m.att&&m.att.type==='acc'?tgButtons(m.att.id):'')+posisiHtml(m)+'<span class="tm">'+fmtDT(m.t)+'</span></div>').join('')+'</div>';
  const b=$('#waBody');b.scrollTop=b.scrollHeight;
 }
 
@@ -2162,6 +2187,7 @@ const ACT={
  remakeK:el=>{const x=findK(el.dataset.id);if(!x)return;openNewK();if(!KF)return;const inList=kfEntList(x.kat||'PRM').indexOf(x.ent)>=0;KF=Object.assign(KF,{kat:KATS.indexOf(x.kat)>=0?x.kat:KF.kat,ent:inList?x.ent:KF.ent,manual:inList?'':x.ent,perihal:x.perihal,tpl:TPL[x.tpl]?x.tpl:'Bebas',kode:x.kode||'',masalah:x.masalah||'A',isi:x.isi,lamp:x.lamp||0,cat:x.catStaf||'',qr:x.qr===false?'tidak':'ya'});$('#sheetB').innerHTML=kfBody();},
  tgResend:el=>{const x=findK(el.dataset.id);if(!x)return;ajukanTele(x.id).then(r=>toast(teleMsg(r,'Dikirim ulang ke Telegram Superadmin.')),err=>toast('Gagal: '+(err.message||err)));},
  tgAcc:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc'){toast('Surat ini sudah ditindaklanjuti.');return;}accKeluar(x,'Telegram');bg();toast('Disetujui lewat Telegram (simulasi). Nomor: '+x.no);},
+ bukaPosisi:el=>{const id=el.dataset.id;$('#wa').hidden=true;if(el.dataset.j==='keluar'){const x=findK(id);if(!x){toast('Surat tidak ditemukan.');return;}UI.kFilter=grupKeluar(x);UI.kQ='';save();if(route()==='keluar'){render();openK(id);}else{pendingK=id;location.hash='#keluar';}}else{const x=findM(id);if(!x){toast('Surat tidak ditemukan.');return;}UI.mTahap=perluArah(x)?'menunggu':'Semua';UI.mKat='Semua';UI.mQ='';save();const h=perluArah(x)?'masuk':'disposisi';if(route()===h){render();openM(id);}else{pendingM=id;location.hash='#'+h;}}},
  tgTolak:el=>{const x=findK(el.dataset.id);if(!x||x.status!=='menunggu_acc'){toast('Surat ini sudah ditindaklanjuti.');return;}tolakKeluar(x,'Perlu diperbaiki (ditolak lewat Telegram).','Telegram');bg();},
  zoomScan:el=>{if(matchMedia('(max-width:699px)').matches)el.classList.toggle('full');},
  mKat:el=>{UI.mKat=el.dataset.k;render();},
@@ -2984,7 +3010,7 @@ document.addEventListener('keydown',e=>{
  if($('#side').classList.contains('open'))closeDrawer();
 });
 document.addEventListener('pointermove',e=>{const s=e.target.closest&&e.target.closest('.spot');if(!s)return;const r=s.getBoundingClientRect();s.style.setProperty('--mx',(e.clientX-r.left)+'px');s.style.setProperty('--my',(e.clientY-r.top)+'px');},{passive:true});
-window.addEventListener('hashchange',()=>{if(!session)return;closeModal();render();window.scrollTo(0,0);if(pendingM){const id=pendingM;pendingM=null;openM(id);}});
+window.addEventListener('hashchange',()=>{if(!session)return;closeModal();render();window.scrollTo(0,0);if(pendingM){const id=pendingM;pendingM=null;openM(id);}if(pendingK){const id=pendingK;pendingK=null;openK(id);}});
 window.addEventListener('resize',()=>{if(window.innerWidth>=700)closeDrawer();});
 
 /* ---------- start ---------- */
