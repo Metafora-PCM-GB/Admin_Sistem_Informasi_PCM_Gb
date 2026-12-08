@@ -2,7 +2,8 @@
    Hanya tampil untuk akun dengan peran yang sama; selain itu kembali ke halaman login.
    Isi tiap peran ada di modul panel (shared/<peran>.js): PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }.
    Menu bawah di HP maksimal 5 ikon: item nav yang diberi bar:true, atau 5 item pertama bila tidak ada yang diberi tanda.
-   Sisanya, mode gelap, dan Keluar ada di menu samping yang dibuka tombol garis 3 di bilah atas (HP). */
+   Sisanya, mode gelap, Ganti kata sandi, dan Keluar ada di menu samping yang dibuka tombol garis 3 di bilah atas (HP).
+   Akun yang masuk dengan kata sandi sementara (sama dengan username) melihat pengingat di atas isi sampai kata sandinya diganti. */
 (function () {
   'use strict';
   var PCM = window.PCM, U = PCM.ui, ic = U.ic, esc = U.esc, role = document.body.dataset.role;
@@ -43,6 +44,7 @@
           '<div class="side-foot">' +
             '<div class="ucard"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
             '<button class="side-btn m-only" type="button" data-act="themeRow">' + U.themeLabel() + '</button>' +
+            '<button class="side-btn" type="button" data-act="sandi" title="Ganti kata sandi">' + ic('key', 'i-s') + '<span class="lbl">Ganti kata sandi</span></button>' +
             '<button class="side-btn" type="button" data-act="logout" title="Keluar">' + ic('logout', 'i-s') + '<span class="lbl">Keluar</span></button>' +
           '</div>' +
         '</aside>' +
@@ -54,6 +56,10 @@
             '<button class="icon-btn" type="button" id="themeBtn" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
             '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
           '</header>' +
+          (PCM.auth.sandiSementara() ? '<div class="sandi-note" id="sandiNote" role="status">' + ic('key', 'i-s') +
+            '<span><b>Kata sandi akun ini masih sementara</b> (sama dengan username). Ganti sekarang supaya akun tidak mudah dimasuki orang lain.</span>' +
+            '<button class="btn lime sm" type="button" data-act="sandi">Ganti sekarang</button>' +
+            '<button class="btn ghost sm" type="button" data-act="sandiNanti">Nanti</button></div>' : '') +
           '<main class="view" id="view"></main>' +
         '</div>' +
         '<nav class="bnav" id="bnav" aria-label="Navigasi bawah" style="grid-template-columns:repeat(' + bar.length + ',minmax(0,1fr))"></nav>' +
@@ -114,9 +120,41 @@
       if (mod.view) mod.view(cur.id, view, ctx); else kosong(view, ctx);
     }
 
+    /* ganti kata sandi sendiri: lama diperiksa dulu, baru minimal 8 karakter, tidak sama dengan username atau yang lama */
+    function gantiSandi() {
+      var K = PCM.kit;
+      var lokal = String(p.email || '').split('@')[0].toLowerCase();
+      var f = function (id, lab, auto) {
+        return '<div class="field"><label for="' + id + '">' + lab + '</label><input class="in" id="' + id + '" type="password" autocomplete="' + auto + '" autocapitalize="none" spellcheck="false"></div>';
+      };
+      K.form('Ganti kata sandi',
+        '<div class="stack">' + f('sdLama', 'Kata sandi sekarang', 'current-password') + f('sdBaru', 'Kata sandi baru', 'new-password') + f('sdUlang', 'Ulangi kata sandi baru', 'new-password') +
+        '<label class="chk"><input type="checkbox" id="sdLihat">Tampilkan kata sandi</label>' +
+        '<span class="hint">Minimal 8 karakter dan jangan sama dengan username. Sesudah diganti, pakai kata sandi baru saat masuk berikutnya.</span></div>',
+        'Ganti kata sandi',
+        function (m) {
+          var lama = m.$('#sdLama').value, baru = m.$('#sdBaru').value, ulang = m.$('#sdUlang').value;
+          if (!lama || !baru || !ulang) throw new Error('Isi ketiga kolom.');
+          if (baru.length < 8) throw new Error('Kata sandi baru minimal 8 karakter.');
+          if (lokal && baru.toLowerCase() === lokal) throw new Error('Kata sandi baru tidak boleh sama dengan username.');
+          if (baru === lama) throw new Error('Kata sandi baru harus berbeda dari yang sekarang.');
+          if (baru !== ulang) throw new Error('Pengulangan kata sandi baru tidak sama.');
+          return PCM.auth.ubahSandi(lama, baru).then(function () {
+            var n = document.getElementById('sandiNote'); if (n) n.remove();
+            K.toast('Kata sandi sudah diganti. Pakai yang baru saat masuk berikutnya.');
+          });
+        });
+      var lihat = document.getElementById('sdLihat');
+      if (lihat) lihat.addEventListener('change', function () {
+        ['sdLama', 'sdBaru', 'sdUlang'].forEach(function (id) { var i = document.getElementById(id); if (i) i.type = lihat.checked ? 'text' : 'password'; });
+      });
+    }
+
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target : null;
       if (!t) return;
+      if (t.closest('[data-act="sandi"]')) { drawer(false); gantiSandi(); return; }
+      if (t.closest('[data-act="sandiNanti"]')) { var n = document.getElementById('sandiNote'); if (n) n.remove(); return; }
       if (t.closest('[data-act="menu"]')) { drawer(!side.classList.contains('open')); return; }
       if (t.id === 'scrim') { drawer(false); return; }
       if (t.closest('[data-act="keAdmin"]')) { e.preventDefault(); PCM.auth.keAdmin(); location.href = '../admin/'; return; }

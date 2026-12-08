@@ -3,7 +3,10 @@
    atau perangkat lain, dan tautan yang dibagikan, selalu meminta login dulu. Sesi lama di localStorage (versi sebelumnya) dibuang.
    Fitur "Ingat perangkat ini" hanya mengingat username per peran (kunci "pcm-perangkat" di localStorage); kata sandi tidak pernah disimpan
    dan tetap diisi setiap kali masuk. Peran dibaca dari kolom role di tabel public.profil, dan tabel itu dilindungi RLS,
-   jadi peran tidak bisa dipalsukan dari browser. */
+   jadi peran tidak bisa dipalsukan dari browser.
+   Ganti kata sandi sendiri: ubahSandi(lama, baru). Kata sandi lama diperiksa dengan masuk sekali lagi; sesi pemeriksa itu dipakai
+   untuk mengganti kata sandi lalu dibuang, jadi tidak terhalang batas usia sesi tab. Saat masuk, bila kata sandi sama dengan
+   username (kata sandi sementara dari Admin), tab diberi penanda ya/tidak (bukan kata sandinya) supaya panel mengingatkan untuk menggantinya. */
 (function () {
   'use strict';
   var PCM = (window.PCM = window.PCM || {});
@@ -25,6 +28,14 @@
 
   function load() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function store(s) { try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  /* penanda "kata sandi masih sementara": hanya ya/tidak per tab, bukan kata sandinya */
+  var SEM = 'pcm-sandi-sementara';
+  function tandaiSementara(id, pw) {
+    var u = String(id || '').trim().toLowerCase(), l = u.indexOf('@') > -1 ? u.split('@')[0] : u, w = String(pw || '').toLowerCase();
+    try { if (w && (w === l || w === u)) sessionStorage.setItem(SEM, '1'); else sessionStorage.removeItem(SEM); } catch (e) {}
+  }
+  function sandiSementara() { try { return sessionStorage.getItem(SEM) === '1'; } catch (e) { return false; } }
 
   /* ingat perangkat: hanya username per peran, bukan sesi dan bukan kata sandi */
   var DEV = 'pcm-perangkat';
@@ -119,7 +130,7 @@
   function signOut() {
     var s = load();
     store(null);
-    try { sessionStorage.removeItem('simrat-session'); } catch (e) {}
+    try { sessionStorage.removeItem('simrat-session'); sessionStorage.removeItem(SEM); } catch (e) {}
     if (!s) return Promise.resolve();
     return req('/auth/v1/logout?scope=local', { method: 'POST', token: s.access_token }).then(function () {}, function () {});
   }
@@ -139,8 +150,32 @@
             : 'Akun ini bukan akun ' + lab + '. Pilih peran yang sesuai di halaman awal.');
         });
       }
+      tandaiSementara(id, pw);
       return p;
     });
+  }
+
+  /* ganti kata sandi akun yang sedang masuk. Gagal dengan pesan bahasa Indonesia yang bisa langsung ditampilkan. */
+  function ubahSandi(lama, baru) {
+    var s = load();
+    if (!s || !s.user || !s.user.email) return Promise.reject(new Error('Sesi habis. Masuk lagi.'));
+    function putus() { throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.'); }
+    return req('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: s.user.email, password: lama } }).then(function (r) {
+      if (r.status === 429) throw new Error('Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.');
+      if (!(r.ok && r.json && r.json.access_token)) throw new Error('Kata sandi lama salah.');
+      var t = r.json.access_token;
+      return req('/auth/v1/user', { method: 'PUT', token: t, body: { password: baru } }).then(function (u) {
+        req('/auth/v1/logout?scope=local', { method: 'POST', token: t }).then(function () {}, function () {});
+        if (u.ok) { try { sessionStorage.removeItem(SEM); } catch (e) {} return true; }
+        var m = (u.json && (u.json.msg || u.json.message || u.json.error_description)) || '', c = (u.json && (u.json.error_code || u.json.code)) || '';
+        throw new Error(
+          c === 'same_password' || /different from the old/i.test(m) ? 'Kata sandi baru harus berbeda dari yang lama.'
+          : c === 'weak_password' || /weak|at least/i.test(m) ? 'Kata sandi baru terlalu lemah. Pakai minimal 8 karakter dan jangan sama dengan username.'
+          : u.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+          : 'Kata sandi gagal diganti. Coba lagi.'
+        );
+      }, putus);
+    }, putus);
   }
 
   /* penjaga halaman: lolos untuk akun dengan peran yang sama dan untuk akun Admin (Superadmin), selain itu kembali ke halaman login */
@@ -189,6 +224,8 @@
     keAdmin: keAdmin,
     bersihAdmin: bersihAdmin,
     login: login,
+    ubahSandi: ubahSandi,
+    sandiSementara: sandiSementara,
     profile: profile,
     requireRole: requireRole,
     signOut: signOut,

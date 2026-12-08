@@ -147,3 +147,9 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .smt-grid span{font-size:11.5px;color:var(--muted);font-weight:600}
 .smt-grid b{font-family:var(--f-mono);font-size:14px}
 @media (max-width:699px){.smt-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* pengingat kata sandi sementara, di atas isi panel */
+.sandi-note{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin:14px max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px));padding:10px 14px;border:1px solid var(--gold);background:var(--gold-soft);border-radius:12px;font-size:13px;line-height:1.45}
+.sandi-note .i{flex:none;color:var(--gold)}
+.sandi-note>span{flex:1 1 260px;min-width:0}
+@media (max-width:699px){.sandi-note{margin:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}}
