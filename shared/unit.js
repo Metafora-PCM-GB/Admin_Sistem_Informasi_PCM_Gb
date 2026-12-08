@@ -2,7 +2,10 @@
    Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 26 AUM). Pilih satu unit di kotak "aktif",
    lalu menu di bawahnya bekerja untuk unit itu: buat surat, sejarah, profil, struktur, agenda, kegiatan terdekat, kegiatan terlaksana,
    dokumentasi. AUM punya menu Aset tambahan (shared/aset.js). Siapa boleh baca dan tulis diputuskan RLS di database
-   (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini. */
+   (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini.
+   Dua jenis akun: akun induk (profil.unit kosong, mis. username "prm") membawahi semua unit sejenis dan memakai kotak pilih unit;
+   akun unit (profil.unit berisi id unit, mis. "prm-wero") hanya melihat unitnya sendiri. Akun unit langsung masuk ke unitnya, tanpa kotak
+   pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -36,11 +39,18 @@
     function tampilNama(u) { return role === 'majelis' ? u.nama.replace(/^(Majelis|Lembaga)\s+/i, '') : u.nama; }
     function eyebrow(u) { return role === 'majelis' ? (u.kelompok || 'Majelis') : LABEL[role]; }
 
+    /* akun unit: id unit yang mengikat akun ini; kosong untuk akun induk */
+    function terikat() { return !!(ctx && ctx.p && ctx.p.unit) ? String(ctx.p.unit) : ''; }
+
     function muatUnit() {
       if (S.units) return Promise.resolve();
-      return D().select('unit', 'select=*&jenis=eq.' + role + '&aktif=eq.true&order=nama.asc').then(function (rows) {
+      var ikat = terikat();
+      return D().select('unit', 'select=*&jenis=eq.' + role + '&aktif=eq.true&order=nama.asc' + (ikat ? '&id=eq.' + encodeURIComponent(ikat) : '')).then(function (rows) {
         S.units = rows.sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama), 'id', { numeric: true }); });
-        if (S.id && !aktif()) setAktif('');
+        if (ikat) {
+          S.units = S.units.filter(function (u) { return u.id === ikat; });
+          setAktif(S.units.length ? ikat : '');
+        } else if (S.id && !aktif()) setAktif('');
       });
     }
 
@@ -69,7 +79,7 @@
         '<select class="in" id="unSel" aria-label="Pilih ' + esc(LABEL[role]) + '">' + opts + '</select></div>';
     }
     function frame(tanpaBar) {
-      host.innerHTML = (tanpaBar ? '' : barHtml()) + '<div class="unit-body" id="unBody"></div>';
+      host.innerHTML = (tanpaBar || terikat() ? '' : barHtml()) + '<div class="unit-body" id="unBody"></div>';
       var sel = document.getElementById('unSel');
       if (sel) sel.addEventListener('change', function () { setAktif(sel.value); render(cur); });
       return document.getElementById('unBody');
@@ -121,11 +131,11 @@
       var jml = (S.units || []).length;
       body.innerHTML =
         '<div class="unit-body" id="unHero">' + (u ? '<div class="card"><div class="card-b"><div class="empty">Memuat…</div></div></div>' : heroKosong(jml)) + '</div>' +
-        '<div class="card"><div class="card-h"><h2>' + esc(role === 'majelis' ? 'Majelis dan lembaga' : LABEL[role]) + ' · ' + jml + '</h2>' +
+        (terikat() ? '' : '<div class="card"><div class="card-h"><h2>' + esc(role === 'majelis' ? 'Majelis dan lembaga' : LABEL[role]) + ' · ' + jml + '</h2>' +
           '<span class="hint">' + (u ? 'Pilih kartu lain untuk berpindah' : 'Pilih satu kartu untuk mulai') + '</span></div>' +
-          '<div class="card-b stack" id="unGrid">' + (jml ? gridHtml() : '<div class="empty">Belum ada data ' + esc(LABEL[role]) + ' di database.</div>') + '</div></div>';
+          '<div class="card-b stack" id="unGrid">' + (jml ? gridHtml() : '<div class="empty">Belum ada data ' + esc(LABEL[role]) + ' di database.</div>') + '</div></div>');
       var gr = document.getElementById('unGrid');
-      gr.addEventListener('click', function (e) {
+      if (gr) gr.addEventListener('click', function (e) {
         var b = e.target.closest('[data-u]');
         if (!b) return;
         setAktif(b.getAttribute('data-u'));
@@ -188,7 +198,7 @@
     /* ---------- surat ---------- */
     function vSurat() {
       var body = frame(), u = aktif();
-      PCM.surat.view(body, ctx, { asal: u ? asalOf(u) : '', asalList: (S.units || []).map(asalOf) });
+      PCM.surat.view(body, ctx, { asal: u ? asalOf(u) : '', asalList: (S.units || []).map(asalOf), asalKunci: !!terikat() });
     }
 
     /* ---------- sejarah ---------- */
@@ -370,7 +380,7 @@
         if (mine !== R) return;
         var nama = {};
         (S.units || []).forEach(function (x) { nama[x.id] = x; });
-        var satu = S.terdekat === 'satu' && u;
+        var satu = (terikat() || S.terdekat === 'satu') && u;
         var list = keg.filter(function (x) { return nama[x.unit_id] && (!satu || x.unit_id === u.id); });
         var lewat = list.filter(function (x) { return K().hari(x.tanggal) < 0; }).reverse();
         var depan = list.filter(function (x) { return K().hari(x.tanggal) >= 0; });
@@ -381,9 +391,9 @@
             '<div class="tx"><b>' + esc(x.judul) + '</b><small>' + (satu ? '' : esc(un.nama) + ' · ') + (esc(waktu(x)) || 'Waktu dan tempat belum diisi') + '</small></div>' +
             '<div class="tside">' + hn(x.tanggal) + (satu ? '' : '<button class="btn xs" type="button" data-buka="' + esc(x.unit_id) + '">Buka</button>') + '</div></div>';
         }
-        var h = '<div class="card"><div class="card-h"><h2>Info kegiatan terdekat</h2><div class="chips" role="group" aria-label="Cakupan">' +
+        var h = '<div class="card"><div class="card-h"><h2>Info kegiatan terdekat' + (terikat() && u ? ' · ' + esc(u.nama) : '') + '</h2>' + (terikat() ? '' : '<div class="chips" role="group" aria-label="Cakupan">' +
           '<button class="chip' + (!satu ? ' on' : '') + '" type="button" data-sc="semua">Semua ' + esc(LABEL[role]) + '</button>' +
-          (u ? '<button class="chip' + (satu ? ' on' : '') + '" type="button" data-sc="satu">Hanya ' + esc(tampilNama(u)) + '</button>' : '') + '</div></div>' +
+          (u ? '<button class="chip' + (satu ? ' on' : '') + '" type="button" data-sc="satu">Hanya ' + esc(tampilNama(u)) + '</button>' : '') + '</div>') + '</div>' +
           (depan.length ? '' : '<div class="empty">Tidak ada agenda mendatang.</div>') + '</div>';
         G.forEach(function (g) {
           var l = depan.filter(function (x) { var d = K().hari(x.tanggal); return d >= g[1] && d <= g[2]; });
@@ -566,11 +576,11 @@
       D().rpc('surat_masuk_unit_saya', { p_peran: role }).then(function (rows) {
         if (mine !== R) return;
         rows = Array.isArray(rows) ? rows : [];
-        var semua = !u || !!S.mSemua;
+        var semua = !terikat() && (!u || !!S.mSemua);
         var list = rows.filter(function (x) { return semua || tujuanSaya(x).some(function (t) { return t.id === u.id; }); });
         var belum = list.filter(function (x) { return tujuanSaya(x).some(function (t) { return !t.done && (semua || t.id === u.id); }); }).length;
         body.innerHTML = '<div class="card"><div class="card-h"><h2>Surat masuk' + (u && !semua ? ' · ' + esc(u.nama) : '') + '</h2>' +
-          (u ? '<button class="btn ghost sm" type="button" id="msSemua" aria-pressed="' + semua + '">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
+          (u && !terikat() ? '<button class="btn ghost sm" type="button" id="msSemua" aria-pressed="' + semua + '">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
           '<div class="card-b"><p class="hint" style="margin:0">Surat yang diarahkan Sekretaris ke ' + (role === 'majelis' ? 'Majelis dan lembaga' : esc(LABEL[role])) + '. ' +
           (belum ? belum + ' surat belum dicatat diterima.' : 'Semua surat sudah diterima.') + ' Surat berhenti di sini setelah diterima; Sekretaris tetap melihat statusnya.</p></div>' +
           (list.length ? list.map(function (x) {
@@ -606,7 +616,7 @@
           baris('Ditujukan kepada', x.kepada) + baris('Lampiran', Number(x.lamp) ? x.lamp + ' lembar' : '') + baris('Ringkasan', x.ring) + baris('Isi surat', x.isi) +
           '<div><div class="hint">Unit tujuan</div>' + tj.map(function (t) {
             return '<div class="task"><div class="tx"><b>' + esc(t.n) + '</b><small>' + (t.done ? 'Sudah diterima ' + esc(tglMs(t.t)) : 'Belum diterima') + '</small></div>' +
-              (!t.done && t.jenis === role && x.status === 'diteruskan' ? '<button class="btn xs lime" type="button" data-terima="' + esc(t.id) + '">Terima</button>' : '') + '</div>';
+              (!t.done && t.jenis === role && x.status === 'diteruskan' && (!terikat() || t.id === terikat()) ? '<button class="btn xs lime" type="button" data-terima="' + esc(t.id) + '">Terima</button>' : '') + '</div>';
           }).join('') + '</div>' +
           (Array.isArray(x.scans) && x.scans.length ? '<div><button class="btn sm" type="button" id="msScan">' + ic('cam', 'i-s') + 'Lihat scan (' + x.scans.length + ' halaman)</button></div>' : '') +
           (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
@@ -649,6 +659,10 @@
     function render(id) {
       cur = id;
       R++;
+      if (terikat() && !aktif()) {
+        host.innerHTML = '<div class="card"><div class="empty">Unit untuk akun ini tidak ditemukan atau sudah dinonaktifkan. Hubungi Admin PCM.</div></div>';
+        return;
+      }
       (VIEWS[id] || vDash)();
     }
 

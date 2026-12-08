@@ -18,7 +18,7 @@
       '<div class="card restricted">' + ic('shield') +
         '<h2>Modul ' + esc(R.label) + ' belum diisi</h2>' +
         '<p class="hint">Halaman ini sudah terkunci khusus untuk akun ' + esc(R.label) + '. Modul untuk bidang ini ditambahkan di tahap berikutnya.</p>' +
-        '<p class="acct">Akun: ' + esc(p.email || '-') + ' · Unit: ' + esc(p.unit || '-') + '</p>' +
+        '<p class="acct">Akun: ' + esc(p.email || '-') + ' · Unit: ' + esc(p.unit ? (p.nama || 'terikat') : '-') + '</p>' +
       '</div>';
   }
 

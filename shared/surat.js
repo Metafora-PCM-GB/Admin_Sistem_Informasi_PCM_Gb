@@ -16,7 +16,7 @@
   };
   var IDLE = /\[[^\]]*\]/;
 
-  /* opts: { asal: teks pengirim bawaan, asalList: [nama] untuk saran, kunci: gambar ulang saat unit berganti } */
+  /* opts: { asal: teks pengirim bawaan, asalList: [nama] untuk saran, asalKunci: true mengunci kolom Dari (akun unit), kunci: gambar ulang saat unit berganti } */
   function view(el, ctx, opts) {
     opts = opts || {};
     var K = PCM.kit, M = PCM.master, esc = ctx.esc, ic = ctx.ic, F = K.F;
@@ -63,7 +63,7 @@
           F('Tujuan surat', K.inp('srEnt', '', 'list="srEntList" autocomplete="off" placeholder="mis. PRM Semanding"'), { f: 'srEnt', req: true }) +
           '<datalist id="srEntList"></datalist>' +
           F('Perihal', K.inp('srPer', '', 'maxlength="300" placeholder="mis. Undangan Pengajian Akbar"'), { f: 'srPer', req: true, full: true }) +
-          F('Dari (pengirim surat)', K.inp('srAsal', opts.asal || '', 'maxlength="200" list="srAsalList" autocomplete="off" placeholder="mis. PRM Wero"'), { f: 'srAsal', hint: 'Dicatat di surat sebagai asal pengajuan.' }) +
+          F('Dari (pengirim surat)', K.inp('srAsal', opts.asal || '', 'maxlength="200" list="srAsalList" autocomplete="off" placeholder="mis. PRM Wero"' + (opts.asalKunci ? ' readonly' : '')), { f: 'srAsal', hint: opts.asalKunci ? 'Terkunci: surat selalu atas nama unit akun ini.' : 'Dicatat di surat sebagai asal pengajuan.' }) +
           '<datalist id="srAsalList">' + (opts.asalList || []).map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist>' +
           F('Lampiran (lembar)', K.inp('srLamp', '0', 'type="number" min="0" max="999" inputmode="numeric"'), { f: 'srLamp' }) +
           F('Kode QR validasi', K.sel('srQr', [['ya', 'Dengan QR'], ['tidak', 'Tanpa QR']], 'ya'), { f: 'srQr', hint: 'Dengan QR: kode untuk memeriksa keaslian surat tercetak di bawah tanda tangan. Sekretaris masih bisa mengganti saat mencetak.' }) +

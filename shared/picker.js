@@ -57,6 +57,7 @@
     function isiIngat() {
       var v = cur ? PCM.auth.akunIngat(cur) : '';
       u.value = v; p.value = ''; rem.checked = !!v;
+      u.placeholder = cur && PCM.roles[cur] && PCM.roles[cur].contoh ? 'mis. ' + PCM.roles[cur].contoh : 'username';
     }
 
     function show(msg) { err.textContent = msg; err.hidden = !msg; }
