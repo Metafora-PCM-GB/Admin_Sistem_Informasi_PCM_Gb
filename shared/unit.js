@@ -179,7 +179,7 @@
           var tot = r[2].reduce(function (a, x) { return a + (x.jenis === 'tanah' ? Number(x.nilai) : Number(x.nilai) * Number(x.jumlah)); }, 0);
           stat.push([K().rp(tot), 'Nilai aset tercatat', '#aset', false, 'box']);
         } else stat.push([selesai.filter(function (k) { return String(k.tanggal).slice(0, 4) === thn; }).length, 'Terlaksana tahun ini', '#terlaksana', false, 'cal']);
-        /* grafik: 3 bulan lalu sampai 2 bulan ke depan; garis hijau terlaksana, putus-putus agenda */
+        /* grafik: 3 bulan lalu sampai 2 bulan ke depan; kolom hijau terlaksana, kolom putih pucat agenda */
         var tfT = function (k) { return k.tanggal; };
         var gl = K().perBulan(selesai, tfT, 6, null, -3);
         var ga = K().perBulan(keg.filter(function (k) { return k.status === 'agenda'; }), tfT, 6, null, -3);
@@ -187,7 +187,7 @@
           tag: LABEL[role], eyebrow: 'Agenda mendatang', big: next.length, judul: asalOf(u),
           sub: [u.ketua ? [null, 'Ketua: ' + u.ketua] : null, role === 'majelis' && u.kelompok ? [null, u.kelompok] : null],
           aksi: '<a class="btn lime" href="#surat">' + ic('doc', 'i-s') + 'Buat surat</a><a class="btn glass" href="#agenda">' + ic('cal', 'i-s') + 'Agenda</a>',
-          grafik: { judul: 'Kegiatan', sub: 'per bulan', legend: [['var(--lime)', 'Terlaksana'], ['#fff', 'Agenda']], labels: gl.labels, a: gl.v, b: ga.v, min: 5, fokus: 3, badge: gl.v[3] + ' terlaksana' },
+          grafik: { judul: 'Kegiatan', sub: 'per bulan', legend: [['var(--lime)', 'Terlaksana'], ['rgba(232,245,238,.6)', 'Agenda']], labels: gl.labels, a: gl.v, b: ga.v, min: 5, fokus: 3 },
           stat: stat
         }) + kartuM + (next.length ? '<div class="card"><div class="card-h"><h2>Agenda terdekat</h2><a class="btn ghost sm" href="#terdekat">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + next.slice(0, 3).map(function (k) {
           return '<div class="task"><div class="tx"><b>' + esc(k.judul) + '</b><small>' + esc(K().tglPanjang(k.tanggal)) + (waktu(k) ? ' · ' + esc(waktu(k)) : '') + '</small></div>' + hn(k.tanggal) + '</div>';

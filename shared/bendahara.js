@@ -132,7 +132,7 @@
     if (sel > 0) kanan.push({ n: 'Sisa kas', v: sel, c: 'n' });
     var sempit = !!(host && host.clientWidth && host.clientWidth < 640);
     var total = Math.max(tm, tk), Hc = 220, s = Hc / total, gap = 12, minH = 40;
-    var W = sempit ? 360 : 640, xl = sempit ? 112 : 168, xc1 = sempit ? 166 : 292, xc2 = sempit ? 196 : 348, xr = sempit ? 250 : 472;
+    var W = sempit ? 360 : 640, xl = sempit ? 112 : 168, xc1 = sempit ? 173 : 313, xc2 = sempit ? 187 : 327, xr = sempit ? 250 : 472;
     function tata(items) {
       items.forEach(function (x) { x.t = Math.max(x.v * s, 3); x.slot = Math.max(x.t, minH); });
       var tot = items.reduce(function (a, x) { return a + x.slot; }, 0) + gap * Math.max(0, items.length - 1);
@@ -156,22 +156,22 @@
     }
     var g = '';
     kiri.forEach(function (x) {
-      g += pita(x, true) + '<rect class="nd ' + (x.c === 'g' ? 'fg' : 'fn') + '" x="' + (xl - 8) + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="2"/>' +
+      g += pita(x, true) + '<rect class="nd ' + (x.c === 'g' ? 'fg' : 'fn') + '" x="' + (xl - 8) + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="3"/>' +
         '<text class="tn" x="' + (xl - 14) + '" y="' + (x.cy - 3) + '" text-anchor="end">' + esc(x.n) + '</text>' +
         '<text class="tv ' + (x.c === 'g' ? 'tg' : '') + '" x="' + (xl - 14) + '" y="' + (x.cy + 13) + '" text-anchor="end">' + esc(rp(x.v)) + '</text>';
     });
     kanan.forEach(function (x) {
-      g += pita(x, false) + '<rect class="nd ' + (x.c === 'r' ? 'fr' : 'fn') + '" x="' + xr + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="2"/>' +
+      g += pita(x, false) + '<rect class="nd ' + (x.c === 'r' ? 'fr' : 'fn') + '" x="' + xr + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="3"/>' +
         '<text class="tn" x="' + (xr + 14) + '" y="' + (x.cy - 3) + '">' + esc(x.n) + '</text>' +
         '<text class="tv ' + (x.c === 'r' ? 'tr' : '') + '" x="' + (xr + 14) + '" y="' + (x.cy + 13) + '">' + esc(rp(x.v)) + '</text>';
     });
     var cx = (xc1 + xc2) / 2;
-    g += '<rect class="kas" x="' + xc1 + '" y="' + cy0 + '" width="' + (xc2 - xc1) + '" height="' + Hc + '" rx="6"/>' +
-      '<text class="tn" x="' + cx + '" y="' + (cy0 - 22) + '" text-anchor="middle">Kas PCM</text>' +
-      '<text class="tv ' + (sel >= 0 ? 'tg' : 'tr') + '" x="' + cx + '" y="' + (cy0 - 7) + '" text-anchor="middle">' + esc((sel >= 0 ? '+' : '−') + rp(Math.abs(sel))) + '</text>' +
-      '<text class="th" x="0" y="14">PEMASUKAN</text><text class="tv tg" x="0" y="31">' + esc(rp(tm)) + '</text>' +
-      '<text class="th" x="' + W + '" y="14" text-anchor="end">PENGELUARAN</text><text class="tv tr" x="' + W + '" y="31" text-anchor="end">' + esc(rp(tk)) + '</text>';
-    return '<div class="alur-wrap"><svg class="alur" viewBox="0 0 ' + W + ' ' + Math.ceil(H) + '" role="img" aria-label="Diagram alur kas: pemasukan ' + esc(rp(tm)) + ', pengeluaran ' + esc(rp(tk)) + ', selisih ' + esc(rp(sel)) + '">' + g + '</svg></div>' +
+    g += '<rect class="kas" x="' + xc1 + '" y="' + cy0 + '" width="' + (xc2 - xc1) + '" height="' + Hc + '" rx="7"/>' +
+      '<text class="th" x="' + (xl - 14) + '" y="14" text-anchor="end">PEMASUKAN</text><text class="tv tg" x="' + (xl - 14) + '" y="31" text-anchor="end">' + esc(rp(tm)) + '</text>' +
+      '<text class="th" x="' + cx + '" y="14" text-anchor="middle">KAS PCM</text><text class="tv ' + (sel >= 0 ? 'tg' : 'tr') + '" x="' + cx + '" y="31" text-anchor="middle">' + esc((sel >= 0 ? '+' : '−') + rp(Math.abs(sel))) + '</text>' +
+      '<text class="th" x="' + (xr + 14) + '" y="14">PENGELUARAN</text><text class="tv tr" x="' + (xr + 14) + '" y="31">' + esc(rp(tk)) + '</text>';
+    var vx = sempit ? 0 : 40, vw = sempit ? W : W - 80;
+    return '<div class="alur-wrap"><svg class="alur" viewBox="' + vx + ' 0 ' + vw + ' ' + Math.ceil(H) + '" role="img" aria-label="Diagram alur kas: pemasukan ' + esc(rp(tm)) + ', pengeluaran ' + esc(rp(tk)) + ', selisih ' + esc(rp(sel)) + '">' + g + '</svg></div>' +
       '<div class="alur-key"><span><i class="fg"></i>Pemasukan</span><span><i class="fr"></i>Pengeluaran</span><span><i class="fn"></i>Selisih atau saldo</span></div>';
   }
 
@@ -204,9 +204,9 @@
     var danaTunggu = S.rows.filter(function (r) { return r.tipe === 'dana' && r.status === 'menunggu'; }).length;
     var heroHtml = hk.hero({
       tag: 'Bendahara', eyebrow: 'Saldo kas PCM', big: rp(jumlah(all, 'masuk') - jumlah(all, 'keluar')), kecil: true,
-      sub: [['var(--lime)', 'Masuk ' + rp(jumlah(bulanIni, 'masuk')) + ' bulan ini'], ['#fff', 'Keluar ' + rp(jumlah(bulanIni, 'keluar')) + ' bulan ini']],
+      sub: [['var(--lime)', 'Masuk ' + rp(jumlah(bulanIni, 'masuk')) + ' bulan ini'], ['rgba(232,245,238,.6)', 'Keluar ' + rp(jumlah(bulanIni, 'keluar')) + ' bulan ini']],
       aksi: '<a class="btn lime" href="#masuk">' + ctx.ic('plus') + 'Catat Pemasukan</a><a class="btn glass" href="#keluar">' + ctx.ic('plus') + 'Catat Pengeluaran</a>',
-      grafik: { judul: 'Arus kas', sub: 'per bulan', legend: [['var(--lime)', 'Pemasukan'], ['#fff', 'Pengeluaran']], labels: gm.labels, a: gm.v, b: gk.v, min: 100000, fmt: hk.singkat, kiri: 46, badge: 'Masuk ' + hk.singkat(gm.v[gm.v.length - 1]) },
+      grafik: { judul: 'Arus kas', sub: 'per bulan', legend: [['var(--lime)', 'Pemasukan'], ['rgba(232,245,238,.6)', 'Pengeluaran']], labels: gm.labels, a: gm.v, b: gk.v, min: 100000, fmt: hk.singkat, full: rp, kiri: 46 },
       stat: [
         [rp(kbOut), 'Kas bon belum kembali', '#riwayat', kbOut > 0, 'wallet'],
         [danaTunggu, 'Permohonan dana menunggu', '#riwayat', danaTunggu > 0, 'doc'],

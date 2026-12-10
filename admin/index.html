@@ -254,6 +254,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hc-h > span{font-size:11.5px;color:var(--hero-muted)}
 .hc-h .legend{margin-left:auto;color:var(--hero-muted)}
 .hero-card svg.chart{width:100%;height:auto;display:block}
+.hero-card{position:relative}
+.gb{transform-box:fill-box;transform-origin:50% 100%}
+.hero.anim .gb{animation:gbIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gbIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.gx{fill:transparent;outline:none;cursor:default}
+.gx:hover,.gx:focus-visible{fill:rgba(255,255,255,.07)}
+.gx:focus-visible{stroke:var(--lime);stroke-width:1.5px}
+.gtip{position:absolute;z-index:3;pointer-events:none;background:rgba(3,33,26,.96);border:1px solid rgba(201,242,77,.35);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--hero-ink);display:flex;flex-direction:column;gap:4px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.gtip b{font-size:12px}
+.gtip span{display:flex;align-items:center;gap:6px;color:var(--hero-muted)}
+.gtip em{font-style:normal;color:var(--hero-ink);font-weight:600;margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+.gtip i{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+.gtab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hero.anim .hero-card{animation:tilt .9s cubic-bezier(.2,.7,.2,1)}
 .hero.anim .hero-num{animation:rise .7s ease-out}
 @keyframes tilt{from{transform:perspective(900px) rotateX(16deg) translateY(14px);opacity:.55}to{transform:none;opacity:1}}
@@ -442,9 +455,9 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 /* report */
 .bars{display:flex;flex-direction:column;gap:12px}
 .bar{display:grid;grid-template-columns:112px minmax(0,1fr) 132px;gap:12px;align-items:center;font-size:13px}
-.bar .track{height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;display:flex}
-.bar .m{background:var(--green)}
-.bar .k{background:var(--c2)}
+.bar .track{height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;display:flex;gap:2px}
+.bar .m{background:var(--green);border-radius:99px}
+.bar .k{background:var(--c2);border-radius:99px}
 .bar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
 .tbl-wrap{overflow-x:auto}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;table-layout:fixed}
@@ -646,7 +659,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .view.dash .hero-grid{gap:20px}
   .view.dash .hero-num{gap:8px}
   .view.dash .hero-num .big:not(.btn){font-size:clamp(46px,5vw,64px)}
-  .view.dash .hero-card svg.chart{max-height:138px}
+  .view.dash .hero-card svg.chart{max-height:150px}
   .view.dash .hstats{margin-top:12px}
   .view.dash .hstats a{padding:10px 14px}
   .view.dashc .hero{padding:16px 22px 18px}
@@ -654,7 +667,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .view.dashc .hero-grid{gap:20px}
   .view.dashc .hero-num{gap:8px}
   .view.dashc .hero-num .big:not(.btn){font-size:clamp(46px,5vw,64px)}
-  .view.dashc .hero-card svg.chart{max-height:138px}
+  .view.dashc .hero-card svg.chart{max-height:150px}
   .view.dashc .hstats{margin-top:12px}
   .view.dashc .hstats a{padding:10px 14px}
   .view.dash .proto{flex:none}
@@ -1665,23 +1678,92 @@ function chartData(){
  }
  return {labels,m,k};
 }
+  /* ---------- grafik hero: kolom berpasangan per bulan ----------
+     c: { judul, sub, legend: [[_, nama a], [_, nama b]], labels, a, b, min, fmt (angka singkat sumbu), full (angka utuh untuk tooltip dan tabel), kiri (lebar sumbu), fokus (indeks bulan yang disorot, bawaan terakhir) }
+     a = kolom hijau limau (utama), b = kolom putih pucat (pembanding). Kolom tumbuh dari dasar, ujung atas membulat. Tiap bulan punya area sentuh untuk tooltip (sentuh, kursor, atau Tab), dan tabel tersembunyi untuk pembaca layar. */
+  var GWA = 'var(--lime)', GWB = 'rgba(232,245,238,.6)';
+  function gNice(max) {
+    if (!(max > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), f = max / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  /* batas atas sumbu untuk hitungan bulat: nilai yang tengahnya juga bulat (4, 6, 8, 10, 12, 16, 20 ...) */
+  function gAtasBulat(mx) {
+    var t = [4, 6, 8, 10, 12, 16, 20, 24, 30, 40, 50, 60, 80, 100];
+    for (var i = 0; i < t.length; i++) if (mx <= t[i]) return t[i];
+    return gNice(mx);
+  }
+  /* kolom dengan ujung atas membulat 4 px dan dasar rata */
+  function gKolom(x, y, w, h) {
+    if (!(h > 0)) return '';
+    var r = Math.min(4, w / 2, h), f = function (n) { return Math.round(n * 10) / 10; };
+    return 'M' + f(x) + ',' + f(y + h) + 'V' + f(y + r) + 'Q' + f(x) + ',' + f(y) + ' ' + f(x + r) + ',' + f(y) + 'H' + f(x + w - r) + 'Q' + f(x + w) + ',' + f(y) + ' ' + f(x + w) + ',' + f(y + r) + 'V' + f(y + h) + 'Z';
+  }
+  function grafik(c) {
+    var ph = window.matchMedia && matchMedia('(max-width:699px)').matches;
+    var W = ph ? 300 : 520, H = ph ? 184 : 156, L = c.kiri || 30, Rt = 6, T = 22, B = 24, n = c.labels.length;
+    var fmt = c.fmt || String, full = c.full || fmt, nm = [c.legend[0][1], c.legend[1][1]];
+    var semua = c.a.concat(c.b), mx = Math.max.apply(null, semua.concat([0]));
+    var bulat = !c.fmt && semua.every(function (v) { return v % 1 === 0; });
+    var top = bulat ? gAtasBulat(mx) : gNice(Math.max(mx, c.min || 1));
+    var pw = W - L - Rt, bw = pw / n, kw = Math.max(6, Math.min(16, bw * 0.3)), cel = 2, gw = kw * 2 + cel;
+    var Y = function (v) { return T + (H - T - B) * (1 - v / top); }, dasar = Y(0);
+    var fo = c.fokus == null ? n - 1 : c.fokus, g = '', k;
+    var sorot = '<rect x="' + (L + fo * bw + 2).toFixed(1) + '" y="' + (T - 6) + '" width="' + (bw - 4).toFixed(1) + '" height="' + (H - B - T + 6) + '" rx="8" style="fill:rgba(255,255,255,.06)"/>';
+    for (k = 0; k <= 2; k++) {
+      var v = top * k / 2, y = Y(v).toFixed(1);
+      g += '<line x1="' + L + '" x2="' + (W - Rt) + '" y1="' + y + '" y2="' + y + '" style="stroke:rgba(255,255,255,' + (k ? '.09' : '.22') + ');stroke-width:1"/>' +
+        '<text x="' + (L - 8) + '" y="' + (+y + 4) + '" text-anchor="end" style="fill:var(--hero-muted);font-size:11px">' + esc(fmt(v)) + '</text>';
+    }
+    var kol = '', lab = '', xl = '', hit = '', cap = '';
+    c.labels.forEach(function (l, i) {
+      var x0 = L + i * bw + (bw - gw) / 2, va = c.a[i], vb = c.b[i], ha = Math.max(va > 0 ? 2 : 0, dasar - Y(va)), hb = Math.max(vb > 0 ? 2 : 0, dasar - Y(vb));
+      var d = (i * 45) + 'ms';
+      kol += '<path class="gb" style="fill:' + GWA + ';animation-delay:' + d + '" d="' + gKolom(x0, dasar - ha, kw, ha) + '"/>' +
+        '<path class="gb" style="fill:' + GWB + ';animation-delay:' + d + '" d="' + gKolom(x0 + kw + cel, dasar - hb, kw, hb) + '"/>';
+      if (i === fo && (va > 0 || vb > 0)) {
+        var atasA = va >= vb, nilai = atasA ? va : vb, cx = x0 + (atasA ? kw / 2 : kw + cel + kw / 2), cy = Math.max(11, dasar - (atasA ? ha : hb) - 6);
+        cap = '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" text-anchor="middle" style="fill:var(--hero-ink);font-size:11px;font-weight:700">' + esc(fmt(nilai)) + '</text>';
+      }
+      xl += '<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" style="fill:' + (i === fo ? 'var(--hero-ink)' : 'var(--hero-muted)') + ';font-size:11px;font-weight:' + (i === fo ? 700 : 400) + '">' + esc(l) + '</text>';
+      hit += '<rect class="gx" tabindex="0" data-i="' + i + '" x="' + (L + i * bw).toFixed(1) + '" y="' + (T - 6) + '" width="' + bw.toFixed(1) + '" height="' + (H - B - T + 6) + '" rx="8" aria-label="' + esc(l + ': ' + nm[0] + ' ' + full(va) + ', ' + nm[1] + ' ' + full(vb)) + '"/>';
+    });
+    var data = { l: c.labels, n: nm, v: [c.a.map(full), c.b.map(full)] };
+    var tab = '<div class="gtab"><table><caption>' + esc(c.judul + ' ' + (c.sub || '')) + '</caption><thead><tr><th></th><th>' + esc(nm[0]) + '</th><th>' + esc(nm[1]) + '</th></tr></thead><tbody>' +
+      c.labels.map(function (l, i) { return '<tr><th>' + esc(l) + '</th><td>' + esc(full(c.a[i])) + '</td><td>' + esc(full(c.b[i])) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="hero-card spot" data-g="' + esc(JSON.stringify(data)) + '"><div class="hc-h"><b>' + esc(c.judul) + '</b><span>' + esc(c.sub || '') + '</span><span class="legend">' +
+      '<span><i style="background:' + GWA + '"></i>' + esc(nm[0]) + '</span><span><i style="background:' + GWB + '"></i>' + esc(nm[1]) + '</span></span></div>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik ' + esc(c.judul.toLowerCase()) + ' ' + esc(c.sub || '') + ', ' + n + ' bulan, rincian ada di tabel">' + sorot + g + kol + cap + xl + hit + '</svg>' + tab + '</div>';
+  }
+  /* tooltip: kursor, sentuh, atau fokus papan ketik pada satu bulan */
+  var gTip = null;
+  function gTutup() { if (gTip && gTip.parentNode) gTip.parentNode.removeChild(gTip); gTip = null; }
+  function gBuka(r) {
+    var card = r.closest('.hero-card'), d, i = +r.getAttribute('data-i');
+    try { d = JSON.parse(card.getAttribute('data-g')); } catch (e) { return; }
+    gTutup();
+    var t = document.createElement('div');
+    t.className = 'gtip';
+    t.innerHTML = '<b>' + esc(d.l[i]) + '</b>' + d.n.map(function (nama, s) { return '<span><i style="background:' + (s ? GWB : GWA) + '"></i>' + esc(nama) + '<em>' + esc(d.v[s][i]) + '</em></span>'; }).join('');
+    card.appendChild(t);
+    var cr = card.getBoundingClientRect(), rr = r.getBoundingClientRect(), w = t.offsetWidth;
+    t.style.left = Math.max(6, Math.min(cr.width - w - 6, rr.left - cr.left + rr.width / 2 - w / 2)) + 'px';
+    t.style.top = Math.max(4, rr.top - cr.top - t.offsetHeight - 2) + 'px';
+    gTip = t;
+  }
+  if (!window.__gTipPasang) {
+    window.__gTipPasang = true;
+    document.addEventListener('pointerover', function (e) {
+      var r = e.target.closest && e.target.closest('.gx');
+      if (r) gBuka(r); else if (gTip) gTutup();
+    });
+    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('gx')) gBuka(e.target); });
+    document.addEventListener('focusout', function (e) { if (e.target.classList && e.target.classList.contains('gx')) gTutup(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') gTutup(); });
+  }
 function chartCard(){
- // On phones the card is ~half as wide, so draw on a narrower canvas to keep the labels readable.
- const ph=matchMedia('(max-width:699px)').matches,cd=chartData(),W=ph?300:520,Hh=ph?170:176,L=30,R=12,T=24,B=24;
- const max=Math.max(5,...cd.m,...cd.k),top=Math.ceil(max/5)*5;
- const X=i=>L+i*(W-L-R)/5,Y=v=>T+(Hh-T-B)*(1-v/top);
- const pts=a=>a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1));
- const pm=pts(cd.m),pk=pts(cd.k),last=cd.m.length-1;
- let g='';for(let s=0;s<=2;s++){const v=top*s/2,y=Y(v).toFixed(1);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" style="stroke:rgba(255,255,255,.08)"/><text x="'+(L-8)+'" y="'+(+y+4)+'" text-anchor="end" style="fill:var(--hero-muted);font-size:11px">'+v+'</text>';}
- const xl=cd.labels.map((l,i)=>'<text x="'+X(i).toFixed(1)+'" y="'+(Hh-6)+'" text-anchor="middle" style="fill:var(--hero-muted);font-size:11px">'+l+'</text>').join('');
- const lx=X(last),ly=Y(cd.m[last]);
- return '<div class="hero-card spot"><div class="hc-h"><b>Arus surat</b><span>per bulan</span><span class="legend"><span><i style="background:var(--lime)"></i>Masuk</span><span><i style="background:#fff"></i>Keluar</span></span></div>'+
- '<svg class="chart" viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Grafik surat masuk dan keluar enam bulan terakhir"><defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F24D" stop-opacity=".42"/><stop offset="1" stop-color="#C9F24D" stop-opacity="0"/></linearGradient></defs>'+g+
- '<polygon points="'+X(0)+','+Y(0)+' '+pm.join(' ')+' '+lx+','+Y(0)+'" style="fill:url(#gm)"/>'+
- '<polyline points="'+pm.join(' ')+'" style="fill:none;stroke:var(--lime);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>'+
- '<polyline points="'+pk.join(' ')+'" style="fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.8;stroke-dasharray:5 4;stroke-linejoin:round"/>'+
- '<circle cx="'+lx+'" cy="'+ly+'" r="5" style="fill:var(--lime);stroke:var(--deep);stroke-width:2"/>'+
- '<rect x="'+(lx-86)+'" y="'+(Math.max(2,ly-30))+'" width="78" height="20" rx="10" style="fill:rgba(3,33,26,.9);stroke:rgba(201,242,77,.4)"/><text x="'+(lx-47)+'" y="'+(Math.max(2,ly-30)+14)+'" text-anchor="middle" style="fill:var(--hero-ink);font-size:11px;font-weight:600">'+cd.m[last]+' bulan ini</text>'+xl+'</svg>'+'</div>';
+ const cd=chartData();
+ return grafik({judul:'Arus surat',sub:'per bulan',legend:[['','Masuk'],['','Keluar']],labels:cd.labels,a:cd.m,b:cd.k,min:5});
 }
 function hstats(arr){return '<div class="hstats">'+arr.map(a=>'<a href="'+a[2]+'" class="'+(a[3]?'warn':'')+'">'+ic(a[4]||'arrow')+'<span style="display:flex;flex-direction:column;gap:3px"><b data-count="'+a[0]+'">'+a[0]+'</b><span>'+esc(a[1])+'</span></span></a>').join('')+'</div>';}
 
@@ -1731,7 +1813,7 @@ function viewDashboard(){
  const cd=chartData(),sm=cd.m.reduce((a,b)=>a+b,0),sk=cd.k.reduce((a,b)=>a+b,0);
  const heroSek='<section class="hero'+heroAnimCls()+'">'+heroTop('Sekretariat')+
   '<div class="hero-grid"><div class="hero-num"><span class="eyebrow">Surat tercatat · 6 bulan terakhir</span><span class="big" data-count="'+(sm+sk)+'">'+(sm+sk)+'</span>'+
-  '<div class="hero-sub"><span><i style="background:var(--lime)"></i>'+sm+' masuk</span><span><i style="background:#fff"></i>'+sk+' keluar</span><span>'+S.masuk.filter(x=>inMon(x.t)).length+' masuk bulan ini</span></div>'+
+  '<div class="hero-sub"><span><i style="background:var(--lime)"></i>'+sm+' masuk</span><span><i style="background:rgba(232,245,238,.6)"></i>'+sk+' keluar</span><span>'+S.masuk.filter(x=>inMon(x.t)).length+' masuk bulan ini</span></div>'+
   '<div class="hero-actions"><button class="btn lime" data-act="newK">'+ic('plus')+'Buat Surat Keluar</button></div></div>'+chartCard()+'</div>'+
   hstats([[c.masuk,'Surat masuk belum diarahkan','#disposisi',c.masuk>0,'forward'],[c.acc,'Menunggu ACC Superadmin','#keluar',c.acc>0,'shield'],[late.length,'Surat macet','#tracking',late.length>0,'alert']])+
  '</section>';

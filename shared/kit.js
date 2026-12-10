@@ -259,31 +259,88 @@
     var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), f = max / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
   }
-  /* c: { judul, sub, legend: [[warna, nama], [warna, nama]], labels, a, b, min, fmt, kiri, fokus, badge }
-     a = garis hijau bergaris isi, b = garis putih putus-putus */
+  /* ---------- grafik hero: kolom berpasangan per bulan ----------
+     c: { judul, sub, legend: [[_, nama a], [_, nama b]], labels, a, b, min, fmt (angka singkat sumbu), full (angka utuh untuk tooltip dan tabel), kiri (lebar sumbu), fokus (indeks bulan yang disorot, bawaan terakhir) }
+     a = kolom hijau limau (utama), b = kolom putih pucat (pembanding). Kolom tumbuh dari dasar, ujung atas membulat. Tiap bulan punya area sentuh untuk tooltip (sentuh, kursor, atau Tab), dan tabel tersembunyi untuk pembaca layar. */
+  var GWA = 'var(--lime)', GWB = 'rgba(232,245,238,.6)';
+  function gNice(max) {
+    if (!(max > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), f = max / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  /* batas atas sumbu untuk hitungan bulat: nilai yang tengahnya juga bulat (4, 6, 8, 10, 12, 16, 20 ...) */
+  function gAtasBulat(mx) {
+    var t = [4, 6, 8, 10, 12, 16, 20, 24, 30, 40, 50, 60, 80, 100];
+    for (var i = 0; i < t.length; i++) if (mx <= t[i]) return t[i];
+    return gNice(mx);
+  }
+  /* kolom dengan ujung atas membulat 4 px dan dasar rata */
+  function gKolom(x, y, w, h) {
+    if (!(h > 0)) return '';
+    var r = Math.min(4, w / 2, h), f = function (n) { return Math.round(n * 10) / 10; };
+    return 'M' + f(x) + ',' + f(y + h) + 'V' + f(y + r) + 'Q' + f(x) + ',' + f(y) + ' ' + f(x + r) + ',' + f(y) + 'H' + f(x + w - r) + 'Q' + f(x + w) + ',' + f(y) + ' ' + f(x + w) + ',' + f(y + r) + 'V' + f(y + h) + 'Z';
+  }
   function grafik(c) {
     var ph = window.matchMedia && matchMedia('(max-width:699px)').matches;
-    var W = ph ? 300 : 520, H = ph ? 170 : 176, L = c.kiri || 30, Rt = 12, T = 24, B = 24, n = c.labels.length;
-    var top = nice(Math.max.apply(null, [c.min || 1].concat(c.a, c.b))), fmt = c.fmt || String;
-    var X = function (i) { return L + i * (W - L - Rt) / (n - 1); }, Y = function (v) { return T + (H - T - B) * (1 - v / top); };
-    var pts = function (a) { return a.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }); };
-    var pa = pts(c.a), pb = pts(c.b), fo = c.fokus == null ? n - 1 : c.fokus, g = '', k;
+    var W = ph ? 300 : 520, H = ph ? 184 : 156, L = c.kiri || 30, Rt = 6, T = 22, B = 24, n = c.labels.length;
+    var fmt = c.fmt || String, full = c.full || fmt, nm = [c.legend[0][1], c.legend[1][1]];
+    var semua = c.a.concat(c.b), mx = Math.max.apply(null, semua.concat([0]));
+    var bulat = !c.fmt && semua.every(function (v) { return v % 1 === 0; });
+    var top = bulat ? gAtasBulat(mx) : gNice(Math.max(mx, c.min || 1));
+    var pw = W - L - Rt, bw = pw / n, kw = Math.max(6, Math.min(16, bw * 0.3)), cel = 2, gw = kw * 2 + cel;
+    var Y = function (v) { return T + (H - T - B) * (1 - v / top); }, dasar = Y(0);
+    var fo = c.fokus == null ? n - 1 : c.fokus, g = '', k;
+    var sorot = '<rect x="' + (L + fo * bw + 2).toFixed(1) + '" y="' + (T - 6) + '" width="' + (bw - 4).toFixed(1) + '" height="' + (H - B - T + 6) + '" rx="8" style="fill:rgba(255,255,255,.06)"/>';
     for (k = 0; k <= 2; k++) {
       var v = top * k / 2, y = Y(v).toFixed(1);
-      g += '<line x1="' + L + '" x2="' + (W - Rt) + '" y1="' + y + '" y2="' + y + '" style="stroke:rgba(255,255,255,.08)"/>' +
+      g += '<line x1="' + L + '" x2="' + (W - Rt) + '" y1="' + y + '" y2="' + y + '" style="stroke:rgba(255,255,255,' + (k ? '.09' : '.22') + ');stroke-width:1"/>' +
         '<text x="' + (L - 8) + '" y="' + (+y + 4) + '" text-anchor="end" style="fill:var(--hero-muted);font-size:11px">' + esc(fmt(v)) + '</text>';
     }
-    var xl = c.labels.map(function (l, i) { return '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--hero-muted);font-size:11px">' + esc(l) + '</text>'; }).join('');
-    var lx = X(fo), ly = Y(c.a[fo]), bw = Math.max(78, 16 + String(c.badge || '').length * 6.4), by = Math.max(2, ly - 30);
-    return '<div class="hero-card spot"><div class="hc-h"><b>' + esc(c.judul) + '</b><span>' + esc(c.sub || '') + '</span><span class="legend">' +
-      c.legend.map(function (l) { return '<span><i style="background:' + l[0] + '"></i>' + esc(l[1]) + '</span>'; }).join('') + '</span></div>' +
-      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik ' + esc(c.judul.toLowerCase()) + ' ' + esc(c.sub || '') + '"><defs><linearGradient id="hgm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F24D" stop-opacity=".42"/><stop offset="1" stop-color="#C9F24D" stop-opacity="0"/></linearGradient></defs>' + g +
-      '<polygon points="' + X(0) + ',' + Y(0) + ' ' + pa.join(' ') + ' ' + X(n - 1) + ',' + Y(0) + '" style="fill:url(#hgm)"/>' +
-      '<polyline points="' + pa.join(' ') + '" style="fill:none;stroke:var(--lime);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>' +
-      '<polyline points="' + pb.join(' ') + '" style="fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.8;stroke-dasharray:5 4;stroke-linejoin:round"/>' +
-      '<circle cx="' + lx + '" cy="' + ly + '" r="5" style="fill:var(--lime);stroke:var(--deep);stroke-width:2"/>' +
-      '<rect x="' + Math.max(2, lx - bw - 8) + '" y="' + by + '" width="' + bw + '" height="20" rx="10" style="fill:rgba(3,33,26,.9);stroke:rgba(201,242,77,.4)"/>' +
-      '<text x="' + (Math.max(2, lx - bw - 8) + bw / 2) + '" y="' + (by + 14) + '" text-anchor="middle" style="fill:var(--hero-ink);font-size:11px;font-weight:600">' + esc(c.badge || '') + '</text>' + xl + '</svg></div>';
+    var kol = '', lab = '', xl = '', hit = '', cap = '';
+    c.labels.forEach(function (l, i) {
+      var x0 = L + i * bw + (bw - gw) / 2, va = c.a[i], vb = c.b[i], ha = Math.max(va > 0 ? 2 : 0, dasar - Y(va)), hb = Math.max(vb > 0 ? 2 : 0, dasar - Y(vb));
+      var d = (i * 45) + 'ms';
+      kol += '<path class="gb" style="fill:' + GWA + ';animation-delay:' + d + '" d="' + gKolom(x0, dasar - ha, kw, ha) + '"/>' +
+        '<path class="gb" style="fill:' + GWB + ';animation-delay:' + d + '" d="' + gKolom(x0 + kw + cel, dasar - hb, kw, hb) + '"/>';
+      if (i === fo && (va > 0 || vb > 0)) {
+        var atasA = va >= vb, nilai = atasA ? va : vb, cx = x0 + (atasA ? kw / 2 : kw + cel + kw / 2), cy = Math.max(11, dasar - (atasA ? ha : hb) - 6);
+        cap = '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" text-anchor="middle" style="fill:var(--hero-ink);font-size:11px;font-weight:700">' + esc(fmt(nilai)) + '</text>';
+      }
+      xl += '<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" style="fill:' + (i === fo ? 'var(--hero-ink)' : 'var(--hero-muted)') + ';font-size:11px;font-weight:' + (i === fo ? 700 : 400) + '">' + esc(l) + '</text>';
+      hit += '<rect class="gx" tabindex="0" data-i="' + i + '" x="' + (L + i * bw).toFixed(1) + '" y="' + (T - 6) + '" width="' + bw.toFixed(1) + '" height="' + (H - B - T + 6) + '" rx="8" aria-label="' + esc(l + ': ' + nm[0] + ' ' + full(va) + ', ' + nm[1] + ' ' + full(vb)) + '"/>';
+    });
+    var data = { l: c.labels, n: nm, v: [c.a.map(full), c.b.map(full)] };
+    var tab = '<div class="gtab"><table><caption>' + esc(c.judul + ' ' + (c.sub || '')) + '</caption><thead><tr><th></th><th>' + esc(nm[0]) + '</th><th>' + esc(nm[1]) + '</th></tr></thead><tbody>' +
+      c.labels.map(function (l, i) { return '<tr><th>' + esc(l) + '</th><td>' + esc(full(c.a[i])) + '</td><td>' + esc(full(c.b[i])) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="hero-card spot" data-g="' + esc(JSON.stringify(data)) + '"><div class="hc-h"><b>' + esc(c.judul) + '</b><span>' + esc(c.sub || '') + '</span><span class="legend">' +
+      '<span><i style="background:' + GWA + '"></i>' + esc(nm[0]) + '</span><span><i style="background:' + GWB + '"></i>' + esc(nm[1]) + '</span></span></div>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik ' + esc(c.judul.toLowerCase()) + ' ' + esc(c.sub || '') + ', ' + n + ' bulan, rincian ada di tabel">' + sorot + g + kol + cap + xl + hit + '</svg>' + tab + '</div>';
+  }
+  /* tooltip: kursor, sentuh, atau fokus papan ketik pada satu bulan */
+  var gTip = null;
+  function gTutup() { if (gTip && gTip.parentNode) gTip.parentNode.removeChild(gTip); gTip = null; }
+  function gBuka(r) {
+    var card = r.closest('.hero-card'), d, i = +r.getAttribute('data-i');
+    try { d = JSON.parse(card.getAttribute('data-g')); } catch (e) { return; }
+    gTutup();
+    var t = document.createElement('div');
+    t.className = 'gtip';
+    t.innerHTML = '<b>' + esc(d.l[i]) + '</b>' + d.n.map(function (nama, s) { return '<span><i style="background:' + (s ? GWB : GWA) + '"></i>' + esc(nama) + '<em>' + esc(d.v[s][i]) + '</em></span>'; }).join('');
+    card.appendChild(t);
+    var cr = card.getBoundingClientRect(), rr = r.getBoundingClientRect(), w = t.offsetWidth;
+    t.style.left = Math.max(6, Math.min(cr.width - w - 6, rr.left - cr.left + rr.width / 2 - w / 2)) + 'px';
+    t.style.top = Math.max(4, rr.top - cr.top - t.offsetHeight - 2) + 'px';
+    gTip = t;
+  }
+  if (!window.__gTipPasang) {
+    window.__gTipPasang = true;
+    document.addEventListener('pointerover', function (e) {
+      var r = e.target.closest && e.target.closest('.gx');
+      if (r) gBuka(r); else if (gTip) gTutup();
+    });
+    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('gx')) gBuka(e.target); });
+    document.addEventListener('focusout', function (e) { if (e.target.classList && e.target.classList.contains('gx')) gTutup(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') gTutup(); });
   }
   /* o: { tag, eyebrow, big, kecil (angka rupiah: huruf lebih kecil), judul, teks, sub: [[warna|null, teks]], aksi: html,
           grafik: c, stat: [[angka, nama, href, peringatan, ikon]] } */

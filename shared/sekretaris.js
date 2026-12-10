@@ -458,9 +458,9 @@
         el.innerHTML =
           PCM.kit.hero({
             tag: 'Sekretaris', eyebrow: 'Surat tercatat · 6 bulan terakhir', big: sm + sk,
-            sub: [['var(--lime)', sm + ' masuk'], ['#fff', sk + ' keluar'], [null, bulanIni + ' masuk bulan ini']],
+            sub: [['var(--lime)', sm + ' masuk'], ['rgba(232,245,238,.6)', sk + ' keluar'], [null, bulanIni + ' masuk bulan ini']],
             aksi: '<a class="btn lime" href="#surat">' + ic('plus') + 'Buat Surat Keluar</a>',
-            grafik: { judul: 'Arus surat', sub: 'per bulan', legend: [['var(--lime)', 'Masuk'], ['#fff', 'Keluar']], labels: pm.labels, a: pm.v, b: pk.v, min: 5, badge: pm.v[pm.v.length - 1] + ' bulan ini' },
+            grafik: { judul: 'Arus surat', sub: 'per bulan', legend: [['var(--lime)', 'Masuk'], ['rgba(232,245,238,.6)', 'Keluar']], labels: pm.labels, a: pm.v, b: pk.v, min: 5 },
             stat: [
               [menunggu, 'Surat masuk belum diarahkan', '#masuk', menunggu > 0, 'forward'],
               [acc, 'Menunggu ACC', '#keluar', acc > 0, 'shield'],

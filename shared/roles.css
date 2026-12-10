@@ -104,7 +104,7 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .alur .nd.fg{fill:var(--green)}
 .alur .nd.fr{fill:var(--red)}
 .alur .nd.fn{fill:var(--muted)}
-.alur .kas{fill:var(--ink);opacity:.9}
+.alur .kas{fill:var(--deep-3)}
 .alur text{fill:var(--ink);font-size:12.5px}
 .alur .tv{font-family:var(--f-mono);font-size:12px;font-weight:600}
 .alur .tv.tg{fill:var(--green)}
