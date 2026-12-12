@@ -5,7 +5,9 @@
    (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini.
    Dua jenis akun: akun induk (profil.unit kosong, mis. username "prm") membawahi semua unit sejenis dan memakai kotak pilih unit;
    akun unit (profil.unit berisi id unit, mis. "prm-wero") hanya melihat unitnya sendiri. Akun unit langsung masuk ke unitnya, tanpa kotak
-   pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini. */
+   pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini.
+   Khusus akun Majelis Pendayagunaan Wakaf (dan Superadmin): menu Aset AUM, ringkasan aset seluruh AUM (shared/aset-aum.js).
+   Menu itu hanya dipasang bila database menjawab boleh (fungsi aset_aum_boleh); akun lain tidak melihatnya. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -686,10 +688,22 @@
 
     return {
       nav: nav,
+      /* dipanggil dashboard.js sebelum menu digambar: pasang menu Aset AUM bila akun ini berhak (hanya Majelis Wakaf dan Superadmin) */
+      siap: function () {
+        if (role !== 'majelis' || !PCM.asetAum) return null;
+        return PCM.asetAum.boleh(D()).then(function (ya) {
+          if (!ya) return;
+          for (var i = 0; i < nav.length; i++) if (nav[i].id === 'asetaum') return;
+          var at = 0;
+          nav.forEach(function (m, i) { if (m.id === 'masuk') at = i + 1; if (m.id === 'agenda') m.bar = false; });
+          nav.splice(at, 0, { id: 'asetaum', t: 'Aset AUM', s: 'Aset AUM', i: 'building', bar: true });
+        });
+      },
       view: function (id, el, c) {
         host = el; ctx = c; cur = id;
         var mine = ++R;
         if (id === 'kasbon') { PCM.kasbon.view(el, c); return; }
+        if (id === 'asetaum') { PCM.asetAum.view(el, c); return; }
         if (S.units) { render(id); return; }
         el.innerHTML = '<div class="card"><div class="empty">Memuat daftar ' + c.esc(LABEL[role]) + '…</div></div>';
         muatUnit().then(function () { if (mine === R) render(id); }, function (e) {

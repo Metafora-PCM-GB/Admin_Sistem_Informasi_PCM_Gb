@@ -155,3 +155,84 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .sandi-note .i{flex:none;color:var(--gold)}
 .sandi-note>span{flex:1 1 260px;min-width:0}
 @media (max-width:699px){.sandi-note{margin:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}}
+
+/* ---------- Aset AUM: dashboard khusus Majelis Pendayagunaan Wakaf ----------
+   Tiga warna jenis aset sudah lolos validator palet (terang dan gelap, aman untuk buta warna). Teks tetap memakai warna teks, bukan warna seri. */
+:root{--as1:#08774C;--as2:#B87F05;--as3:#235FA3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2}}
+:root[data-theme="dark"]{--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2}
+.as-page{gap:18px}
+.as-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1099px){.as-2{grid-template-columns:minmax(0,1fr)}}
+.as-stack{display:flex;gap:2px;height:22px;min-width:0}
+.as-stack i{display:block;min-width:4px;border-radius:6px}
+.as-stack.kosong{background:var(--surface-2);border:1px dashed var(--line-2);border-radius:99px}
+.as-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;min-width:0}
+.card-h .as-leg{display:flex;gap:6px 14px;flex-wrap:wrap;margin-left:auto}
+.as-leg>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;min-width:0}
+.as-leg .lb{font-size:12.5px;font-weight:600}
+.as-leg b{grid-column:2;font-family:var(--f-mono);font-size:13.5px;overflow-wrap:anywhere}
+.as-leg small{grid-column:2;font-size:11.5px;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:4px;flex:none}
+.as-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.keu-kpi.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.as-kon b{font-size:20px}
+.as-kon small{font-size:11.5px;color:var(--muted)}
+.as-kel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:1099px){.as-kel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.as-k{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--surface-2)}
+.as-k .eb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.as-k b{font-family:var(--f-mono);font-size:15px;overflow-wrap:anywhere}
+.as-k small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.as-meter{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.as-meter i{display:block;height:100%;border-radius:99px;background:var(--green)}
+.as-rank{display:flex;flex-direction:column;gap:2px}
+.as-rk{display:grid;grid-template-columns:24px minmax(0,1.1fr) minmax(0,1.7fr) 64px;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 8px;border-radius:12px;font:inherit;color:inherit;cursor:pointer}
+.as-rk:hover{background:var(--surface-2)}
+.as-rk:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.as-rk .rn{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
+.as-rk .nm{font-weight:600;font-size:13px;overflow-wrap:anywhere;line-height:1.35}
+.as-rk .tr{display:block;min-width:0}
+.as-track{display:flex;gap:2px;height:14px;max-width:100%}
+.as-track i{display:block;min-width:3px;border-radius:4px}
+.as-rk .v{font-family:var(--f-mono);font-size:12.5px;text-align:right;white-space:nowrap}
+table.tbl.lst.as-tbl{min-width:780px}
+.as-tbl th.n,.as-tbl td.n{width:44px;text-align:right;color:var(--muted);font-family:var(--f-mono)}
+.as-tbl .nm b{display:block;overflow-wrap:anywhere}
+.as-tbl .nm .hint{display:block}
+.as-tbl td small.hint{display:block}
+.as-tbl tr.as-grp td{background:var(--surface-2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-block:8px}
+.as-tbl tr.as-grp td .hint{text-transform:none;letter-spacing:0;font-weight:500}
+.as-tbl tr.as-sub td{background:var(--surface-2);font-size:12.5px}
+.as-tbl tr.as-total td{border-top:2px solid var(--line-2);font-size:13.5px}
+.as-tbl td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-sm{display:none}
+.as-det{min-width:560px}
+.as-det td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.unit-g .sw{vertical-align:-1px;margin-right:2px}
+@media (max-width:699px){
+  .as-leg{grid-template-columns:minmax(0,1fr)}
+  .keu-kpi.n3{grid-template-columns:minmax(0,1fr)}
+  .as-kon>div{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+  .as-kon small{flex:1 1 100%}
+  .as-rk{grid-template-columns:22px minmax(0,1fr) auto;row-gap:6px}
+  .as-rk .tr{grid-column:2/-1;grid-row:2}
+  /* tabel jadi daftar kartu: nomor, nama dengan ringkasan, nilai, dan tombol Rincian; kolom jenis aset ada di dialog Rincian */
+  table.tbl.lst.as-tbl{min-width:0;display:block}
+  .as-tbl thead{display:none}
+  .as-tbl tbody{display:block}
+  .as-tbl tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;row-gap:6px;align-items:start;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .as-tbl td{display:block;border:0;padding:0;width:auto}
+  .as-tbl td:empty,.as-tbl .hs{display:none}
+  .as-tbl td.n{grid-column:1;grid-row:1/3;width:auto;padding-top:2px;text-align:right}
+  .as-tbl td.nm{grid-column:2;grid-row:1/3}
+  .as-tbl td.nm b{overflow-wrap:break-word}
+  .as-tbl td.num{grid-column:3;grid-row:1;text-align:right;font-size:13px}
+  .as-tbl td.act-c{grid-column:3;grid-row:2;justify-self:end;align-self:end}
+  .as-tbl tr.as-grp{display:block;padding:8px 14px}
+  .as-tbl tr.as-sub,.as-tbl tr.as-total{grid-template-columns:minmax(0,1fr) auto;background:var(--surface-2);align-items:center}
+  .as-tbl tr.as-sub td.nm,.as-tbl tr.as-total td.nm{grid-column:1;grid-row:1}
+  .as-tbl tr.as-sub td.num,.as-tbl tr.as-total td.num{grid-column:2;grid-row:1}
+  .as-tbl tr.as-total{border-top:2px solid var(--line-2)}
+  .as-sm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;font-size:11.5px;color:var(--muted);line-height:1.4}
+}

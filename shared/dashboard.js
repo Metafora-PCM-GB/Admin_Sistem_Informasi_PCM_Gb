@@ -1,6 +1,7 @@
 /* Kerangka dashboard satu peran, bentuknya sama dengan aplikasi Admin: sidebar hijau, bilah atas, area isi, menu bawah di HP.
    Hanya tampil untuk akun dengan peran yang sama; selain itu kembali ke halaman login.
    Isi tiap peran ada di modul panel (shared/<peran>.js): PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }.
+   Modul boleh punya siap(p): dipanggil sekali sebelum menu digambar, untuk menambah menu yang hanya berlaku bagi akun tertentu.
    Menu bawah di HP maksimal 5 ikon: item nav yang diberi bar:true, atau 5 item pertama bila tidak ada yang diberi tanda.
    Sisanya, mode gelap, Ganti kata sandi, dan Keluar ada di menu samping yang dibuka tombol garis 3 di bilah atas (HP).
    Akun yang masuk dengan kata sandi sementara (sama dengan username) melihat pengingat di atas isi sampai kata sandinya diganti. */
@@ -24,6 +25,11 @@
   }
 
   PCM.auth.requireRole(role, '../').then(function (p) {
+    /* panel boleh menyiapkan menunya dulu (mis. memasang menu yang hanya untuk akun tertentu); gagal di sana tidak menahan halaman */
+    var m0 = (PCM.panels && PCM.panels[role]) || {};
+    if (!m0.siap) return p;
+    return Promise.resolve().then(function () { return m0.siap(p); }).then(null, function () {}).then(function () { return p; });
+  }).then(function (p) {
     var mod = (PCM.panels && PCM.panels[role]) || {};
     var nav = mod.nav || NAV_DEFAULT;
     var bar = nav.filter(function (m) { return m.bar; });
