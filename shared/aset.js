@@ -1,11 +1,12 @@
-/* Menu Aset untuk peran AUM. Isinya per AUM yang dipilih: pencatatan aset menurut jenis dalam tiga kelompok barang (barang tidak bergerak: tanah, bangunan,
+/* Menu Aset untuk peran AUM, PRM, dan ORTOM. Isinya per unit yang dipilih (AUM, PRM, atau ORTOM; o.peran menentukan): pencatatan aset menurut jenis dalam tiga kelompok barang (barang tidak bergerak: tanah, bangunan,
    jalan dan jaringan; barang bergerak: kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya; aset lainnya: aset tak berwujud,
    konstruksi dalam pengerjaan, persediaan; daftar lengkapnya di shared/aset-jenis.js), jumlah tenaga (karyawan, tenaga pengajar, teknisi IT, tenaga tambahan),
    dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8, jumlah fakultas, jumlah prodi, dan alumni tercatat.
+   Tenaga dan akademik hanya untuk AUM; menu Aset PRM dan ORTOM hanya memuat catatan aset, ringkasan, dan sertifikat, dengan teks yang menyebut PRM atau ORTOM.
    Tiap catatan aset memuat fungsinya di AUM, asal perolehan, merek atau tipe dan letak (barang bergerak), serta dokumen kepemilikan, tanggal dan harga perolehan,
    dan tempat simpan (tanah dan bangunan). Tab Sertifikat merekap tanah dan bangunan milik AUM itu (komponen di shared/aset-sertifikat.js).
    Tiap tab jenis diawali tiga penjelasan: untuk apa jenis itu di AUM, apa saja yang dicatat, dan cara menghitungnya.
-   Tabel: aset, aum_data, aum_prodi (RLS: hanya peran aum atau admin). */
+   Tabel: aset (RLS private.unit_boleh: peran yang sama dengan jenis unit, atau admin), aum_data dan aum_prodi (RLS: hanya peran aum atau admin). */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -24,14 +25,17 @@
 
   function view(el, ctx, o) {
     var K = o.K, D = o.D, u = o.unit, esc = ctx.esc, ic = ctx.ic, F = K.F, rp = K.rp, num = K.num;
+    var LB = { aum: 'AUM', prm: 'PRM', ortom: 'ORTOM' }[o.peran || 'aum'] || 'AUM', aumP = LB === 'AUM', nmU = o.nama || u.nama;
+    function seb(t) { return C.sebut(t, LB); }
+    function cth(jenis, kunci) { return C.contoh(jenis, kunci, LB); }
     var tkn = ++TOKEN, data = null;
     el.innerHTML = '<div class="card"><div class="empty">Memuat data aset…</div></div>';
 
     function muat() {
       return Promise.all([
         D.select('aset', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc'),
-        D.select('aum_prodi', 'select=*&unit_id=eq.' + u.id + '&order=fakultas.asc,prodi.asc'),
-        D.select('aum_data', 'select=*&unit_id=eq.' + u.id)
+        aumP ? D.select('aum_prodi', 'select=*&unit_id=eq.' + u.id + '&order=fakultas.asc,prodi.asc') : Promise.resolve([]),
+        aumP ? D.select('aum_data', 'select=*&unit_id=eq.' + u.id) : Promise.resolve([])
       ]).then(function (r) {
         if (tkn !== TOKEN || !el.isConnected) return false;
         data = { aset: r[0], prodi: r[1], sdm: r[2][0] || { karyawan: 0, dosen: 0, teknisi_it: 0, tenaga_tambahan: 0, alumni: 0 } };
@@ -53,8 +57,8 @@
     }
 
     function draw() {
-      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat([['sdm', u.kampus ? 'Tenaga dan akademik' : 'Tenaga']]);
-      el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(u.nama) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
+      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat(aumP ? [['sdm', u.kampus ? 'Tenaga dan akademik' : 'Tenaga']] : []);
+      el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(nmU) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
         tabs.map(function (t) {
           var j = C.J[t[0]], w = j ? C.GM[j.g].warna : t[0] === 'sdm' ? C.TENAGA.warna : t[0] === 'sertifikat' ? C.GM.tetap.warna : '';
           return '<button class="chip' + (TAB === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" data-t="' + t[0] + '">' + (w ? '<i class="sw" style="background:' + w + '"></i>' : '') + esc(t[1]) + '</button>';
@@ -116,9 +120,9 @@
         '<div class="card"><div class="card-h"><h2>Aset menurut jenis</h2><span class="hint">Tekan nama jenis untuk membuka daftarnya</span></div><div class="tbl-wrap"><table class="tbl lst as-jenis"><thead><tr><th>Jenis aset</th><th class="num">Catatan</th><th class="num">Jumlah</th><th class="num">Luas (m²)</th><th class="num">Nilai</th></tr></thead><tbody>' + jenisBaris +
         '<tr class="as-tr"><td><b>Total</b></td><td class="num"><b>' + num(A.length) + '</b></td><td></td><td></td><td class="num"><b>' + rp(nilai) + '</b></td></tr></tbody></table></div></div>' +
         panduan() +
-        '<div class="card"><div class="card-h"><h2>Tenaga</h2></div><div class="card-b">' +
-        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total tenaga ' + num(sdmTot)]]) + '</div></div>';
-      if (u.kampus) {
+        (aumP ? '<div class="card"><div class="card-h"><h2>Tenaga</h2></div><div class="card-b">' +
+        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total tenaga ' + num(sdmTot)]]) + '</div></div>' : '');
+      if (aumP && u.kampus) {
         h += '<div class="card"><div class="card-h"><h2>Akademik</h2></div><div class="card-b stack">' +
           kpi([['Mahasiswa aktif', num(mhsTotal(data.prodi)), 'Semester 1-8'], ['Fakultas', num(distinct(data.prodi, function (p) { return p.fakultas; }))], ['Program studi', num(data.prodi.length)], ['Alumni tercatat', num(s.alumni)]]) +
           '<div><h3 class="unit-g">Mahasiswa per semester</h3><div class="smt-grid">' +
@@ -136,26 +140,26 @@
       var T = C.TENAGA;
       return '<div class="card"><div class="card-h"><h2>Panduan jenis aset</h2><span class="hint">Untuk apa, apa yang dicatat, dan cara menghitungnya</span></div><div class="card-b as-jenis as-pandu">' +
         C.G.map(function (g) {
-          return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b></div><p class="as-jk">' + esc(g.fungsi) + ' ' + esc(g.cara) + '</p>' +
+          return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b></div><p class="as-jk">' + esc(seb(g.fungsi)) + ' ' + esc(seb(g.cara)) + '</p>' +
             g.jenis.map(function (j) {
-              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(j.fungsi) + '</span><small>Dicatat: ' + esc(j.isi) + '</small><small>Cara hitung: ' + esc(j.cara) + '</small></div>';
+              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(seb(j.fungsi)) + '</span><small>Dicatat: ' + esc(seb(j.isi)) + '</small><small>Cara hitung: ' + esc(seb(j.cara)) + '</small></div>';
             }).join('') + '</div>';
         }).join('') +
-        '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(T.fungsi) + ' ' + esc(T.cara) + '</p></div>' +
+        (aumP ? '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(T.fungsi) + ' ' + esc(T.cara) + '</p></div>' : '') +
         '</div></div>';
     }
 
-    /* ---------- sertifikat: rekap tanah dan bangunan AUM ini ---------- */
+    /* ---------- sertifikat: rekap tanah dan bangunan unit ini ---------- */
     function sertifikat(box) {
       var rows = data.aset.filter(function (x) { return x.jenis === 'tanah' || x.jenis === 'bangunan'; }).map(function (x) {
-        return Object.assign({}, x, { unit: u.nama, unit_id: u.id, kelompok: u.kelompok || '', jenis_dokumen: x.jenis_dokumen, nilai: x.nilai });
+        return Object.assign({}, x, { unit: nmU, unit_id: u.id, kelompok: u.kelompok || '', jenis_dokumen: x.jenis_dokumen, nilai: x.nilai });
       }).sort(function (a, b) { return (a.jenis === 'tanah' ? 0 : 1) - (b.jenis === 'tanah' ? 0 : 1) || String(a.nama).localeCompare(String(b.nama), 'id'); });
-      box.innerHTML = '<div class="card"><div class="card-h"><h2>Sertifikat · ' + esc(u.nama) + '</h2><span class="lock-left">' +
+      box.innerHTML = '<div class="card"><div class="card-h"><h2>Sertifikat · ' + esc(nmU) + '</h2><span class="lock-left">' +
         '<button class="btn lime sm" type="button" data-tambah="tanah">' + ic('plus', 'i-s') + 'Tambah tanah</button><button class="btn sm" type="button" data-tambah="bangunan">' + ic('plus', 'i-s') + 'Tambah bangunan</button></span></div>' +
         '<div class="card-b"><p class="hint" style="margin:0">Satu baris untuk satu tanah atau bangunan. Isi nomor sertifikat, atas nama, tanggal dan harga perolehan, serta tempat penyimpanan lewat tombol Ubah pada baris. ' +
-        'Tanah yang punya beberapa sertifikat dicatat satu per satu. Majelis Pendayagunaan Wakaf melihat rekap ini untuk seluruh AUM.</p></div></div><div id="srHost"></div>';
+        'Tanah yang punya beberapa sertifikat dicatat satu per satu.' + (aumP ? ' Majelis Pendayagunaan Wakaf melihat rekap ini untuk seluruh AUM.' : '') + '</p></div></div><div id="srHost"></div>';
       PCM.asetSertifikat.panel(document.getElementById('srHost'), rows, {
-        esc: esc, ic: ic, unit: false, berkas: u.nama,
+        esc: esc, ic: ic, unit: false, berkas: nmU,
         aksi: function (r) { var a = data.aset.filter(function (x) { return x.id === r.id; })[0]; if (a) formAset(a.jenis, a); },
         kosong: '<div class="empty">Belum ada tanah atau bangunan. Tekan Tambah tanah, lalu isi data sertifikatnya.</div>'
       });
@@ -210,8 +214,8 @@
         return '<tr>' + cols.map(function (c) { return '<td' + (c.c ? ' class="' + c.c + '"' : '') + '>' + c.v(a) + '</td>'; }).join('') + act + '</tr>';
       }).join('');
       var foot = '<tr class="as-tr">' + cols.map(function (c, i) { return i === 0 ? '<td><b>Total</b></td>' : c.f != null ? '<td class="' + (c.c || 'num') + '"><b>' + c.f + '</b></td>' : '<td></td>'; }).join('') + '<td></td></tr>';
-      var info = '<div class="as-info" style="--gc:' + C.GM[J.g].warna + '"><div><span>Untuk apa</span><p>' + esc(J.fungsi) + '</p></div><div><span>Yang dicatat</span><p>' + esc(J.isi) + '</p></div><div><span>Cara menghitung</span><p>' + esc(J.cara) + '</p></div></div>';
-      box.innerHTML = '<div class="card"><div class="card-h"><h2>' + esc(J.judul) + ' · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="asTambah">' + ic('plus', 'i-s') + 'Tambah ' + esc(J.kata) + '</button></div>' + info +
+      var info = '<div class="as-info" style="--gc:' + C.GM[J.g].warna + '"><div><span>Untuk apa</span><p>' + esc(seb(J.fungsi)) + '</p></div><div><span>Yang dicatat</span><p>' + esc(seb(J.isi)) + '</p></div><div><span>Cara menghitung</span><p>' + esc(seb(J.cara)) + '</p></div></div>';
+      box.innerHTML = '<div class="card"><div class="card-h"><h2>' + esc(J.judul) + ' · ' + esc(nmU) + '</h2><button class="btn lime sm" type="button" id="asTambah">' + ic('plus', 'i-s') + 'Tambah ' + esc(J.kata) + '</button></div>' + info +
         (list.length ? '<div class="tbl-wrap"><table class="tbl lst as-daftar"><thead><tr>' + head + '</tr></thead><tbody>' + rows + foot + '</tbody></table></div>'
           : '<div class="empty">Belum ada data ' + esc(J.kata) + '. Tekan Tambah.</div>') + '</div>';
       document.getElementById('asTambah').addEventListener('click', function () { formAset(jenis); });
@@ -236,10 +240,10 @@
       var asalOpt = [['', 'Belum diisi']].concat(C.ASAL.map(function (x) { return [x.k, x.n]; }));
       var dokOpt = [['', 'Belum diisi']].concat(C.dokUntuk(jenis).map(function (x) { return [x.k, x.n]; }));
       var m = K.form((baru ? 'Tambah ' : 'Ubah ') + J.kata, '<div class="fgrid">' +
-        F(J.nama, K.inp('asNama', a.nama || '', 'maxlength="300" placeholder="' + esc(J.ph) + '"'), { f: 'asNama', req: true, full: true }) +
+        F(J.nama, K.inp('asNama', a.nama || '', 'maxlength="300" placeholder="' + esc(cth(jenis, 'ph')) + '"'), { f: 'asNama', req: true, full: true }) +
         (J.merek ? F('Merek, tipe, atau spesifikasi', K.inp('asMerek', a.merek || '', 'maxlength="200" placeholder="' + esc(J.mph || '') + '"'), { f: 'asMerek', full: true }) : '') +
-        F('Fungsi atau penggunaan di AUM', K.inp('asFungsi', a.fungsi || '', 'maxlength="500" placeholder="' + esc(J.fph) + '"'), { f: 'asFungsi', full: true, hint: 'Dipakai untuk apa di AUM ini.' }) +
-        (letak ? F(lahan ? 'Lokasi' : 'Ditempatkan di', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(lahan ? J.lokasi : 'mis. Ruang kelas 3A, gudang lantai 1') + '"'), { f: 'asLok', full: true }) : '') +
+        F('Fungsi atau penggunaan di ' + LB, K.inp('asFungsi', a.fungsi || '', 'maxlength="500" placeholder="' + esc(cth(jenis, 'fph')) + '"'), { f: 'asFungsi', full: true, hint: 'Dipakai untuk apa di ' + LB + ' ini.' }) +
+        (letak ? F(lahan ? 'Lokasi' : 'Ditempatkan di', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(lahan ? cth(jenis, 'lokasi') : 'mis. Ruang kelas 3A, gudang lantai 1') + '"'), { f: 'asLok', full: true }) : '') +
         (J.peta ? F('Titik koordinat', K.inp('asKoor', C.koorTeks(a), 'maxlength="60" autocomplete="off" inputmode="text" placeholder="mis. -7.6050, 109.5100"'), { f: 'asKoor', full: true, hint: 'Boleh dikosongkan. Di Google Maps tekan lama atau klik kanan pada titik lokasi, lalu salin dua angka yang muncul (garis lintang, garis bujur) dan tempel di sini.' }) : '') +
         sec('Jumlah dan nilai') +
         F(J.jumlah, K.inp('asJml', a.jumlah == null ? 1 : a.jumlah, 'inputmode="numeric" autocomplete="off"'), { f: 'asJml' }) +

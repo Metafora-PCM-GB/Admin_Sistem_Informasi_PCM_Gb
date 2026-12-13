@@ -1,7 +1,7 @@
 /* Panel untuk empat peran yang mengelola banyak unit: Majelis, PRM, ORTOM, dan AUM.
    Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 25 AUM). Pilih satu unit di kotak "aktif",
    lalu menu di bawahnya bekerja untuk unit itu: buat surat, sejarah, profil, struktur, agenda, kegiatan terdekat, kegiatan terlaksana,
-   dokumentasi. AUM punya menu Aset tambahan (shared/aset.js). Siapa boleh baca dan tulis diputuskan RLS di database
+   dokumentasi. AUM, PRM, dan ORTOM punya menu Aset tambahan (shared/aset.js); tenaga dan akademik di menu itu hanya untuk AUM. Siapa boleh baca dan tulis diputuskan RLS di database
    (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini.
    Dua jenis akun: akun induk (profil.unit kosong, mis. username "prm") membawahi semua unit sejenis dan memakai kotak pilih unit;
    akun unit (profil.unit berisi id unit, mis. "prm-wero") hanya melihat unitnya sendiri. Akun unit langsung masuk ke unitnya, tanpa kotak
@@ -18,7 +18,7 @@
   var JABATAN = ['Ketua', 'Wakil Ketua', 'Sekretaris', 'Wakil Sekretaris', 'Bendahara', 'Wakil Bendahara', 'Anggota'];
 
   function buat(role) {
-    var KEY = 'pcm-unit-' + role, aum = role === 'aum';
+    var KEY = 'pcm-unit-' + role, aum = role === 'aum', punyaAset = aum || role === 'prm' || role === 'ortom';
     var S = { units: null, id: '', tahun: null, terdekat: 'semua' };
     var host = null, ctx = null, cur = 'dashboard', R = 0;
     try { S.id = sessionStorage.getItem(KEY) || ''; } catch (e) {}
@@ -161,7 +161,7 @@
         D().select('kegiatan', 'select=id,judul,tanggal,jam,tempat,status&unit_id=eq.' + u.id + '&order=tanggal.asc,jam.asc'),
         D().select('dokumentasi', 'select=id&unit_id=eq.' + u.id)
       ];
-      if (aum) reqs.push(D().select('aset', 'select=jenis,nilai,jumlah&unit_id=eq.' + u.id));
+      if (punyaAset) reqs.push(D().select('aset', 'select=jenis,nilai,jumlah&unit_id=eq.' + u.id));
       var iM = reqs.push(D().rpc('surat_masuk_unit_saya', { p_peran: role }).then(null, function () { return []; })) - 1;
       Promise.all(reqs).then(function (r) {
         if (mine !== R || !box.isConnected) return;
@@ -177,7 +177,7 @@
           [selesai.length, 'Kegiatan terlaksana', '#terlaksana', false, 'check'],
           [dok.length, 'Dokumentasi', '#dokumentasi', false, 'photo']
         ];
-        if (aum) {
+        if (punyaAset) {
           var tot = r[2].reduce(function (a, x) { return a + (PCM.asetJenis ? PCM.asetJenis.total(x) : (x.jenis === 'tanah' || x.jenis === 'bangunan' ? Number(x.nilai) : Number(x.nilai) * Number(x.jumlah))); }, 0);
           stat.push([K().rp(tot), 'Nilai aset tercatat', '#aset', false, 'box']);
         } else stat.push([selesai.filter(function (k) { return String(k.tanggal).slice(0, 4) === thn; }).length, 'Terlaksana tahun ini', '#terlaksana', false, 'cal']);
@@ -647,11 +647,11 @@
       });
     }
 
-    /* ---------- aset (khusus AUM) ---------- */
+    /* ---------- aset (AUM, PRM, dan ORTOM) ---------- */
     function vAset() {
       var body = frame(), u = perluUnit(body);
       if (!u) return;
-      PCM.aset.view(body, ctx, { unit: u, K: K(), D: D(), refreshUnit: function () { render(cur); } });
+      PCM.aset.view(body, ctx, { unit: u, peran: role, nama: asalOf(u), K: K(), D: D(), refreshUnit: function () { render(cur); } });
     }
 
     var VIEWS = {
@@ -674,12 +674,12 @@
       { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true },
       { id: 'masuk', t: 'Surat Masuk', s: 'Masuk', i: 'inbox', bar: true }
     ];
-    if (aum) nav.push({ id: 'aset', t: 'Aset', s: 'Aset', i: 'box', bar: true });
+    if (punyaAset) nav.push({ id: 'aset', t: 'Aset', s: 'Aset', i: 'box', bar: true });
     nav.push(
       { id: 'sejarah', t: 'Sejarah', s: 'Sejarah', i: 'book' },
       { id: 'profil', t: 'Profil', s: 'Profil', i: 'user' },
       { id: 'struktur', t: 'Struktur', s: 'Struktur', i: 'tree' },
-      { id: 'agenda', t: 'Agenda Kegiatan', s: 'Agenda', i: 'cal', bar: !aum },
+      { id: 'agenda', t: 'Agenda Kegiatan', s: 'Agenda', i: 'cal', bar: !punyaAset },
       { id: 'terdekat', t: 'Info Kegiatan Terdekat', s: 'Terdekat', i: 'clock' },
       { id: 'terlaksana', t: 'Kegiatan Terlaksana', s: 'Terlaksana', i: 'check' },
       { id: 'dokumentasi', t: 'Dokumentasi', s: 'Dokumen', i: 'photo', bar: true },

@@ -1,4 +1,4 @@
-/* Daftar jenis aset yang dicatat AUM, dipakai bersama oleh menu Aset di panel AUM (shared/aset.js), rekap sertifikat (shared/aset-sertifikat.js), dan dashboard Majelis Wakaf (shared/aset-aum.js).
+/* Daftar jenis aset yang dicatat AUM, PRM, dan ORTOM, dipakai bersama oleh menu Aset di panel ketiganya (shared/aset.js), rekap sertifikat (shared/aset-sertifikat.js), dan dashboard Majelis Wakaf (shared/aset-aum.js).
    Satu tempat supaya ketiga halaman selalu sama. Menambah jenis baru: tambahkan satu baris di LIST di bawah dan satu nilai di constraint
    public.aset.aset_jenis_check (serta aturan nilai di fungsi aset_aum_ringkasan dan aset_aum_rincian bila nilainya seluruhnya); halaman lain mengikuti sendiri.
 
@@ -217,6 +217,15 @@
     return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
   }
 
+  /* Semua teks penjelasan ditulis untuk AUM. Menu Aset di panel PRM dan ORTOM memakai teks yang sama dengan kata AUM diganti PRM atau ORTOM. */
+  function sebut(t, label) { return label && label !== 'AUM' ? String(t == null ? '' : t).replace(/\bAUM\b/g, label) : t; }
+  /* Contoh isian (placeholder) tanah dan bangunan untuk PRM dan ORTOM; jenis lain memakai contoh umum yang sama. Hanya teks bantu, tidak ikut disimpan. */
+  var UMUM = {
+    tanah: { ph: 'mis. Tanah masjid, tanah kantor, tanah wakaf pemakaman', lokasi: 'mis. Desa Semanding, Gombong', fph: 'mis. Lahan masjid, halaman kantor, dan lapangan kegiatan' },
+    bangunan: { ph: 'mis. Masjid, kantor, aula pertemuan, gudang', lokasi: 'mis. Dusun Semanding, lantai 1', fph: 'mis. Tempat ibadah, rapat, dan pengajian' }
+  };
+  function contoh(jenis, kunci, label) { var u = label && label !== 'AUM' && UMUM[jenis] && UMUM[jenis][kunci]; return u || (J[jenis] || {})[kunci] || ''; }
+
   /* Cara membaca dashboard Majelis (kartu "Cara membaca halaman ini"); satu tempat supaya teksnya tidak berbeda dari aturan di atas. */
   var CARA = [
     ['Empat kelompok', 'Tenaga dihitung dalam orang. Tiga kelompok barang dihitung dalam rupiah: barang tidak bergerak (tanah, bangunan, jalan dan jaringan), barang bergerak (kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya), dan aset lainnya (aset tak berwujud, pekerjaan yang belum selesai, persediaan).'],
@@ -227,5 +236,5 @@
     ['Sumber data', 'Diisi oleh AUM masing-masing lewat menu Aset di panelnya. Halaman ini hanya untuk dilihat. AUM yang belum mengisi tetap tampil dengan angka kosong.']
   ];
 
-  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA, koorAda: koorAda, koorTeks: koorTeks, petaUrl: petaUrl, bacaKoor: bacaKoor };
+  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA, sebut: sebut, contoh: contoh, koorAda: koorAda, koorTeks: koorTeks, petaUrl: petaUrl, bacaKoor: bacaKoor };
 })();
