@@ -455,7 +455,7 @@
       el.innerHTML = '<div class="unit-body as-page">' +
         K.hero({
           tag: 'Aset AUM', eyebrow: 'Nilai aset tercatat seluruh AUM', big: rp(T.nilai), kecil: true,
-          judul: '11 dari 42 AUM sudah mengisi data aset', /* SEMENTARA untuk foto (14 Des 2026), kembalikan: T.terdata + ' dari ' + T.aum + ' AUM sudah mengisi data aset' */
+          judul: T.terdata + ' dari ' + T.aum + ' AUM sudah mengisi data aset',
           teks: 'Dihitung dari menu Aset tiap AUM. Halaman ini hanya untuk dilihat; data diubah oleh AUM masing-masing.',
           sub: [[null, 'Diperbarui pukul ' + waktu]],
           aksi: '<button class="btn glass" type="button" data-as="muat">' + ic('forward', 'i-s') + 'Muat ulang</button>',
