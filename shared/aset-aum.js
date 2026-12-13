@@ -157,7 +157,7 @@
 
     /* cincin komposisi: tiga busur dengan ujung membulat, total di tengah */
     function donat(T) {
-      var R = 78, SW = 16, GAP = 5, MIN = SW + GAP + 2, C2 = 2 * Math.PI * R, off = 0;
+      var R = 80, SW = 11, GAP = 5, MIN = SW + GAP + 2, C2 = 2 * Math.PI * R, off = 0;
       var bag = G.map(function (g) { return { g: g, v: gn(T, g.k) }; }).filter(function (p) { return p.v > 0; });
       var banyak = bag.length > 1;
       // Irisan sangat kecil diberi lebar minimum supaya tetap terlihat; irisan lain menyusut tipis agar tidak saling menimpa.
@@ -215,7 +215,7 @@
         var sub = b.ket ? b.ket : '';
         return '<div class="as-jr' + (v > 0 ? '' : ' kosong') + '" role="group" aria-label="' + esc(b.judul + ': ' + (v > 0 ? num(v) + ' orang' : 'belum diisi')) + '">' +
           '<div class="jn"><b>' + esc(b.judul) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
-          '<div class="jb" aria-hidden="true">' + (lebar ? '<span class="as-track" style="width:' + lebar + '%"><i style="flex:1 1 0;background:' + TG.warna + '"></i></span>' : '') + '</div>' +
+          '<div class="jb" aria-hidden="true">' + (lebar ? '<span class="as-track" style="width:' + lebar + '%"><i style="flex:1 1 0"></i></span>' : '') + '</div>' +
           '<div class="jv"><b>' + (v > 0 ? esc(num(v)) + ' orang' : '–') + '</b><small>' + (v > 0 ? esc(pct(v, x.total)) + ' dari tenaga' : 'belum diisi') + '</small></div></div>';
       }).join('');
       var akad = x.mahasiswa > 0 || x.alumni > 0 || x.prodi > 0 || x.fakultas > 0;
@@ -238,7 +238,7 @@
           var lebar = mx > 0 && d.nilai > 0 ? Math.max(1.5, d.nilai / mx * 100) : 0;
           return '<div class="as-jr' + (ada ? '' : ' kosong') + '" role="group" aria-label="' + esc(j.judul + ': ' + (ada ? rp(d.nilai) + ', ' + sub : 'belum dicatat')) + '">' +
             '<div class="jn"><b>' + esc(j.judul) + '</b><small>' + esc(sub) + '</small><small class="fk">' + esc(j.fungsi) + '</small></div>' +
-            '<div class="jb" aria-hidden="true">' + (lebar ? '<span class="as-track" style="width:' + lebar + '%"><i style="flex:1 1 0;background:' + g.warna + '"></i></span>' : '') + '</div>' +
+            '<div class="jb" aria-hidden="true">' + (lebar ? '<span class="as-track" style="width:' + lebar + '%"><i style="flex:1 1 0"></i></span>' : '') + '</div>' +
             '<div class="jv"><b>' + (d.nilai > 0 ? esc(rp(d.nilai)) : '–') + '</b><small>' + (d.nilai > 0 ? esc(pct(d.nilai, T.nilai)) + ' dari total' : 'belum ada nilai') + '</small></div></div>';
         }).join('');
         return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b>' +

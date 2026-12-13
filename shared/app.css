@@ -8,39 +8,39 @@
   --hero-ink:#F0F7FF; --hero-muted:#C3D8E8; --hero-line:rgba(127,224,230,.15);
   --side:#0A2260; --side-ink:#EDF4FC; --side-muted:#C0D6E8; --side-hi:rgba(255,255,255,.13);
   --g-hero:linear-gradient(105deg,#0E2E75 0%,#0A4670 38%,#07655E 78%,#00703C 100%); --g-side:linear-gradient(180deg,#0E2E75 0%,#0A4A6A 48%,#07655E 90%,#00693A 100%);
-  --glow:rgba(127,224,230,.2); --hs-bg:rgba(4,18,50,.5); --tip-bg:rgba(5,22,58,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#0E2E75; --bar-b:#0A7F8E;
+  --glow:rgba(127,224,230,.2); --hs-bg:rgba(255,255,255,.08); --tip-bg:rgba(5,22,58,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#0E2E75; --bar-b:#0A7F8E;
   --wa-bg:#E9E2D8; --wa-out:#D9FDD3; --wa-ink:#111B21; --wa-head:#075E54;
   --paper:#FFFFFF; --paper-ink:#1B1B1B; --paper-line:#0B5A3A;
   --c1:#2F5FC4; --c2:#B87F05; --c3:#009A82; --c4:#8A4FB5; --c5:#BE3127; --c6:#0092A8; --c7:#6B7A72;
   --scrim:rgba(3,14,24,.5);
   --shadow:0 1px 2px rgba(8,30,45,.05),0 6px 20px rgba(8,30,45,.06);
-  --f-ui:"Geist","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  --f-ui:"Cabin","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   --f-letter:"Times New Roman",Times,serif;
   --r-card:18px; --r-in:12px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#050E17; --surface:#0C1824; --surface-2:#122131; --ink:#E6EFF5; --muted:#93A9B8; --line:#1B2E3E; --line-2:#2A4357;
+  --bg:#0B141C; --surface:#111C25; --surface-2:#17232E; --ink:#DCE6EE; --muted:#8DA2B3; --line:#1F2D39; --line-2:#2D3E4C;
   --green:#3CC8B8; --green-ink:#03141A; --green-soft:#0E3033;
   --gold:#E8B54A; --gold-soft:#33270C; --blue:#7FA3F5; --blue-soft:#14224D; --red:#F2705F; --red-soft:#3A1814;
-  --side:#050F2E; --side-hi:rgba(255,255,255,.11);
-  --g-hero:linear-gradient(105deg,#0A2260 0%,#083A58 38%,#064B49 78%,#00552A 100%); --g-side:linear-gradient(180deg,#0A2260 0%,#083A55 48%,#064B49 90%,#00562A 100%);
-  --glow:rgba(127,224,230,.18); --hs-bg:rgba(2,10,30,.55); --tip-bg:rgba(3,12,36,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#5B8DEF; --bar-b:#2FC4B6;
+  --side:#0A1631; --side-hi:rgba(255,255,255,.1);
+  --g-hero:linear-gradient(105deg,#0F2557 0%,#0C3A57 38%,#0A4947 78%,#0B5035 100%); --g-side:linear-gradient(180deg,#0F2557 0%,#0C3955 48%,#0A4947 90%,#0B5135 100%);
+  --glow:rgba(127,224,230,.18); --hs-bg:rgba(255,255,255,.06); --tip-bg:rgba(3,12,36,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#5B8DEF; --bar-b:#2FC4B6;
   --wa-bg:#0B141A; --wa-out:#005C4B; --wa-ink:#E9EDEF; --wa-head:#1F2C34;
   --c1:#6E9BF0; --c2:#C28A1E; --c3:#1FB59A; --c4:#A883DB; --c5:#EE6A58; --c6:#2FB0C8; --c7:#8FA3B0;
   --scrim:rgba(0,0,0,.6);
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark}}
+  --shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 28px rgba(0,0,0,.2); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#050E17; --surface:#0C1824; --surface-2:#122131; --ink:#E6EFF5; --muted:#93A9B8; --line:#1B2E3E; --line-2:#2A4357;
+  --bg:#0B141C; --surface:#111C25; --surface-2:#17232E; --ink:#DCE6EE; --muted:#8DA2B3; --line:#1F2D39; --line-2:#2D3E4C;
   --green:#3CC8B8; --green-ink:#03141A; --green-soft:#0E3033;
   --gold:#E8B54A; --gold-soft:#33270C; --blue:#7FA3F5; --blue-soft:#14224D; --red:#F2705F; --red-soft:#3A1814;
-  --side:#050F2E; --side-hi:rgba(255,255,255,.11);
-  --g-hero:linear-gradient(105deg,#0A2260 0%,#083A58 38%,#064B49 78%,#00552A 100%); --g-side:linear-gradient(180deg,#0A2260 0%,#083A55 48%,#064B49 90%,#00562A 100%);
-  --glow:rgba(127,224,230,.18); --hs-bg:rgba(2,10,30,.55); --tip-bg:rgba(3,12,36,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#5B8DEF; --bar-b:#2FC4B6;
+  --side:#0A1631; --side-hi:rgba(255,255,255,.1);
+  --g-hero:linear-gradient(105deg,#0F2557 0%,#0C3A57 38%,#0A4947 78%,#0B5035 100%); --g-side:linear-gradient(180deg,#0F2557 0%,#0C3955 48%,#0A4947 90%,#0B5135 100%);
+  --glow:rgba(127,224,230,.18); --hs-bg:rgba(255,255,255,.06); --tip-bg:rgba(3,12,36,.97); --tip-line:rgba(127,224,230,.35); --bar-a:#5B8DEF; --bar-b:#2FC4B6;
   --wa-bg:#0B141A; --wa-out:#005C4B; --wa-ink:#E9EDEF; --wa-head:#1F2C34;
   --c1:#6E9BF0; --c2:#C28A1E; --c3:#1FB59A; --c4:#A883DB; --c5:#EE6A58; --c6:#2FB0C8; --c7:#8FA3B0;
   --scrim:rgba(0,0,0,.6);
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark}
+  --shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 28px rgba(0,0,0,.2); color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -90,7 +90,7 @@ svg.i-l{width:22px;height:22px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .chip:hover{border-color:var(--green)}
-.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.on{background:var(--green-soft);border-color:color-mix(in srgb,var(--green) 45%,transparent);color:var(--green)}
 .chip i{width:8px;height:8px;border-radius:50%}
 .chip .mono{opacity:.65;font-size:11px}
 
@@ -259,9 +259,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hero.anim .hero-num{animation:rise .7s ease-out}
 @keyframes tilt{from{transform:perspective(900px) rotateX(16deg) translateY(14px);opacity:.55}to{transform:none;opacity:1}}
 @keyframes rise{from{transform:translateY(10px);opacity:.6}to{transform:none;opacity:1}}
-.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.1);border-radius:14px;overflow:hidden;margin-top:16px}
-.hstats a{background:var(--hs-bg);padding:13px 16px;text-decoration:none;color:var(--hero-ink);display:flex;align-items:center;gap:12px;min-width:0}
-.hstats a:hover{background:var(--deep-2)}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--hs-bg);border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;margin-top:16px}
+.hstats a{background:transparent;box-shadow:1px 1px 0 rgba(255,255,255,.12);padding:13px 16px;text-decoration:none;color:var(--hero-ink);display:flex;align-items:center;gap:12px;min-width:0}
+.hstats a:hover{background:rgba(255,255,255,.07)}
 .hstats a svg{color:var(--hero-muted)}
 .hstats b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
 .hstats span{font-size:12px;color:var(--hero-muted);line-height:1.3}
@@ -703,7 +703,7 @@ details.isi .lisi{margin-top:10px;font-size:13px;white-space:pre-wrap}
 
 /* ---------- Bendahara, Kas bon, Inventaris ---------- */
 .keu-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.keu-kpi>div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--surface-2)}
+.keu-kpi>div{border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--surface-2)}
 .keu-kpi span{font-size:12px;color:var(--muted);font-weight:600}
 .keu-kpi b{font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere}
 .keu-kpi .km b{color:var(--green)}
