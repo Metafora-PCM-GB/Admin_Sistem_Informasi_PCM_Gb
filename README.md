@@ -109,14 +109,14 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 - Unduhan Excel keuangan (ringkasan, buku kas, pemasukan, pengeluaran, kas bon) dan PDF gabungan nota.
 
 **Unit (Majelis, PRM, ORTOM, AUM)**
-- Dashboard kartu unit, profil, sejarah, struktur, agenda, kegiatan terdekat dan terlaksana, dokumentasi foto atau PDF.
+- Dashboard awal berisi kartu unit; setelah satu unit dipilih kartu disembunyikan dan dashboard fokus ke unit itu (judul "Dashboard <nama unit>", tombol Ganti untuk memilih lagi). Lalu profil, sejarah, struktur, agenda, kegiatan terdekat dan terlaksana, dokumentasi foto atau PDF.
 - Surat dari unit otomatis memakai nama unit sebagai pengirim.
 
 **Aset**
 - Menu Aset ada di AUM, PRM, dan ORTOM. Mencatat 13 jenis aset dalam tiga kelompok: tidak bergerak (tanah, bangunan, jalan dan jaringan), bergerak (kendaraan, mesin dan peralatan, elektronik dan komputer, mebel, alat kesehatan dan laboratorium, buku dan koleksi, barang lainnya), dan aset lainnya (tak berwujud, konstruksi dalam pengerjaan, persediaan).
 - Tiap catatan memuat fungsi, merek, asal dan tanggal perolehan, harga perolehan, lokasi, dan untuk tanah dan bangunan dokumen kepemilikan (jenis, nomor, NIB, atas nama, masa berlaku, tempat penyimpanan) serta titik koordinat yang tertaut ke Google Maps.
 - Tab Ringkasan, daftar per jenis, dan Sertifikat. AUM juga punya tab Tenaga (karyawan, tenaga pengajar, teknisi IT, tenaga tambahan) dan, untuk kampus, fakultas, program studi, mahasiswa, dan alumni.
-- Dashboard Aset AUM (khusus akun Majelis induk, Majelis Pendayagunaan Wakaf, dan Superadmin) menampilkan nilai aset seluruh 25 AUM: kartu total, komposisi per jenis, kondisi, peringkat, tabel 25 AUM, jendela Rincian, dan Rekap sertifikat dengan unduhan CSV. Aset PRM dan ORTOM tidak ikut dashboard ini.
+- Dashboard Aset AUM (khusus akun Majelis induk, Majelis Pendayagunaan Wakaf, dan Superadmin) menampilkan nilai aset seluruh 25 AUM: kartu total, komposisi per jenis, kondisi, peringkat, tabel 25 AUM, jendela Rincian, dan Rekap sertifikat dengan unduhan CSV. Superadmin membukanya langsung dari grup AUM di aplikasi Admin (menu Aset AUM), tanpa lewat panel Majelis. Aset PRM dan ORTOM tidak ikut dashboard ini.
 - Acuan pembagian: KUHPerdata pasal 504 sampai 518, Permendagri 108/2016, dan PMK 109/PMK.06/2009.
 
 **Akun**

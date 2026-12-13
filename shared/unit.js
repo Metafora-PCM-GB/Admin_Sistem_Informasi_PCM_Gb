@@ -7,7 +7,10 @@
    akun unit (profil.unit berisi id unit, mis. "prm-wero") hanya melihat unitnya sendiri. Akun unit langsung masuk ke unitnya, tanpa kotak
    pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini.
    Khusus akun Majelis induk, akun Majelis Pendayagunaan Wakaf, dan Superadmin (majelis lain tidak): menu Aset AUM, ringkasan aset seluruh AUM (shared/aset-aum.js).
-   Menu itu hanya dipasang bila database menjawab boleh (fungsi aset_aum_boleh); akun lain tidak melihatnya. */
+   Menu itu hanya dipasang bila database menjawab boleh (fungsi aset_aum_boleh); akun lain tidak melihatnya.
+   Superadmin juga membukanya dari grup AUM di aplikasi Admin (panel AUM, id asetaum), tanpa membuka panel Majelis.
+   Dashboard akun induk dan Superadmin: sebelum ada yang dipilih hanya kartu unit; sesudah dipilih kartu disembunyikan, dashboard fokus ke unit itu
+   dan judul halaman menjadi "Dashboard <nama unit>"; tombol "Ganti ..." di hero kembali ke kartu. Pilihan hanya diingat saat halaman dimuat ulang. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -21,7 +24,11 @@
     var KEY = 'pcm-unit-' + role, aum = role === 'aum', punyaAset = aum || role === 'prm' || role === 'ortom';
     var S = { units: null, id: '', tahun: null, terdekat: 'semua' };
     var host = null, ctx = null, cur = 'dashboard', R = 0;
-    try { S.id = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+    /* pilihan unit diingat hanya saat halaman dimuat ulang atau tombol kembali; membuka peran dari menu selalu mulai dari kartu */
+    function segar() {
+      try { var n = performance.getEntriesByType('navigation')[0]; return !(n && (n.type === 'reload' || n.type === 'back_forward')); } catch (e) { return true; }
+    }
+    try { if (segar()) sessionStorage.removeItem(KEY); else S.id = sessionStorage.getItem(KEY) || ''; } catch (e) {}
 
     function K() { return PCM.kit; }
     function D() { return PCM.data; }
@@ -128,19 +135,36 @@
       }).join('');
     }
 
+    /* judul bilah atas dan tab: "Dashboard <nama unit>" bila ada unit terpilih */
+    function judulHalaman(u) {
+      var t = u ? 'Dashboard ' + asalOf(u) : 'Dashboard';
+      var h = document.getElementById('pageTitle');
+      if (h) h.textContent = t;
+      document.title = t + ' · ' + ((ctx && ctx.R && ctx.R.label) || LABEL[role]) + ' · PCM Gombong';
+    }
+
     function vDash() {
       var mine = R, body = frame(true), u = aktif();
       var jml = (S.units || []).length;
+      var pilih = !u && !terikat();   /* kartu unit hanya tampil sebelum ada yang dipilih */
+      judulHalaman(u);
       body.innerHTML =
         '<div class="unit-body" id="unHero">' + (u ? '<div class="card"><div class="card-b"><div class="empty">Memuat…</div></div></div>' : heroKosong(jml)) + '</div>' +
-        (terikat() ? '' : '<div class="card"><div class="card-h"><h2>' + esc(role === 'majelis' ? 'Majelis dan lembaga' : LABEL[role]) + ' · ' + jml + '</h2>' +
-          '<span class="hint">' + (u ? 'Pilih kartu lain untuk berpindah' : 'Pilih satu kartu untuk mulai') + '</span></div>' +
-          '<div class="card-b stack" id="unGrid">' + (jml ? gridHtml() : '<div class="empty">Belum ada data ' + esc(LABEL[role]) + ' di database.</div>') + '</div></div>');
+        (pilih ? '<div class="card"><div class="card-h"><h2>' + esc(role === 'majelis' ? 'Majelis dan lembaga' : LABEL[role]) + ' · ' + jml + '</h2>' +
+          '<span class="hint">Pilih satu kartu untuk mulai</span></div>' +
+          '<div class="card-b stack" id="unGrid">' + (jml ? gridHtml() : '<div class="empty">Belum ada data ' + esc(LABEL[role]) + ' di database.</div>') + '</div></div>' : '');
       var gr = document.getElementById('unGrid');
       if (gr) gr.addEventListener('click', function (e) {
         var b = e.target.closest('[data-u]');
         if (!b) return;
         setAktif(b.getAttribute('data-u'));
+        render('dashboard');
+        window.scrollTo(0, 0);
+      });
+      var hb = document.getElementById('unHero');
+      if (hb) hb.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-un="ganti"]')) return;
+        setAktif('');
         render('dashboard');
         window.scrollTo(0, 0);
       });
@@ -188,7 +212,8 @@
         box.innerHTML = K().hero({
           tag: LABEL[role], eyebrow: 'Agenda mendatang', big: next.length, judul: asalOf(u),
           sub: [u.ketua ? [null, 'Ketua: ' + u.ketua] : null, role === 'majelis' && u.kelompok ? [null, u.kelompok] : null],
-          aksi: '<a class="btn lime" href="#surat">' + ic('doc', 'i-s') + 'Buat surat</a><a class="btn glass" href="#agenda">' + ic('cal', 'i-s') + 'Agenda</a>',
+          aksi: '<a class="btn lime" href="#surat">' + ic('doc', 'i-s') + 'Buat surat</a><a class="btn glass" href="#agenda">' + ic('cal', 'i-s') + 'Agenda</a>' +
+            (terikat() ? '' : '<button class="btn glass" type="button" data-un="ganti">' + ic('users', 'i-s') + 'Ganti ' + esc(LABEL[role]) + '</button>'),
           grafik: { judul: 'Kegiatan', sub: 'per bulan', legend: [['var(--lime)', 'Terlaksana'], ['rgba(232,245,238,.6)', 'Agenda']], labels: gl.labels, a: gl.v, b: ga.v, min: 5, fokus: 3 },
           stat: stat
         }) + kartuM + (next.length ? '<div class="card"><div class="card-h"><h2>Agenda terdekat</h2><a class="btn ghost sm" href="#terdekat">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' + next.slice(0, 3).map(function (k) {
@@ -689,14 +714,16 @@
     return {
       nav: nav,
       /* dipanggil dashboard.js sebelum menu digambar: pasang menu Aset AUM bila akun ini berhak (Majelis induk, Majelis Wakaf, dan Superadmin) */
-      siap: function () {
-        if (role !== 'majelis' || !PCM.asetAum) return null;
+      siap: function (p) {
+        /* panel Majelis: semua akun Majelis bertanya (hanya induk dan Wakaf yang lolos). Panel AUM: hanya Superadmin, akun AUM biasa tidak bertanya ke database */
+        if (!PCM.asetAum || (role !== 'majelis' && !(role === 'aum' && p && p.role === 'admin'))) return null;
         return PCM.asetAum.boleh(D()).then(function (ya) {
           if (!ya) return;
           for (var i = 0; i < nav.length; i++) if (nav[i].id === 'asetaum') return;
           var at = 0;
-          nav.forEach(function (m, i) { if (m.id === 'masuk') at = i + 1; if (m.id === 'agenda') m.bar = false; });
-          nav.splice(at, 0, { id: 'asetaum', t: 'Aset AUM', s: 'Aset AUM', i: 'building', bar: true });
+          nav.forEach(function (m, i) { if (m.id === 'masuk') at = i + 1; if (m.id === 'agenda' && role === 'majelis') m.bar = false; });
+          /* di panel AUM menu bawah HP sudah penuh (lima): Aset AUM hanya di menu garis tiga */
+          nav.splice(at, 0, { id: 'asetaum', t: 'Aset AUM', s: 'Aset AUM', i: 'building', bar: role === 'majelis' });
         });
       },
       view: function (id, el, c) {

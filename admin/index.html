@@ -1597,13 +1597,15 @@ const navP=(id,t,i)=>({p:id,t,i});
 const NAV_UNIT=[navP('dashboard','Dashboard','home'),navP('surat','Buat Surat','doc'),navP('masuk','Surat Masuk','inbox'),navP('sejarah','Sejarah','book'),navP('profil','Profil','user'),navP('struktur','Struktur','tree'),navP('agenda','Agenda Kegiatan','cal'),navP('terdekat','Info Kegiatan Terdekat','clock'),navP('terlaksana','Kegiatan Terlaksana','check'),navP('dokumentasi','Dokumentasi','photo'),navP('kasbon','Kas Bon','receipt')];
 /* Peran dengan menu Aset (AUM, PRM, ORTOM): Aset tepat setelah Surat Masuk, sama dengan urutan di panelnya. */
 const NAV_ASET=NAV_UNIT.slice(0,3).concat([navP('aset','Aset','box')],NAV_UNIT.slice(3));
+/* Grup AUM punya satu menu lagi: Aset AUM (ringkasan seluruh AUM), langsung dari sini tanpa membuka panel Majelis. Di panel AUM menu ini dipasang shared/unit.js untuk Superadmin. */
+const NAV_AUM=NAV_ASET.slice(0,3).concat([navP('asetaum','Aset AUM','building')],NAV_ASET.slice(3));
 const NAV_G=[
  {g:'sekretaris',t:'Sekretaris',i:'mail',items:[navP('dashboard','Dashboard','home'),{v:'masuk'},{v:'disposisi'},{v:'keluar'},navP('arsipsurat','Arsip Surat Keluar','archive'),navP('surat','Buat Surat','doc'),{v:'templat'},{v:'tracking'},navP('rapat','Jadwal Rapat','cal'),navP('notulensi','Notulensi Rapat','pen'),navP('arsip','Arsip Dokumen','archive'),navP('kasbon','Kas Bon','receipt'),{v:'laporan'}]},
  {g:'bendahara',t:'Bendahara',i:'wallet',items:[navP('dashboard','Dashboard','home'),{v:'bendahara',t:'Keuangan'},{v:'kasbon'},navP('masuk','Pemasukan','down'),navP('keluar','Pengeluaran','up'),navP('riwayat','Nota dan Riwayat','receipt'),navP('surat','Buat Surat','doc')]},
  {g:'majelis',t:'Majelis',i:'users',items:NAV_UNIT},
  {g:'prm',t:'PRM',i:'house',items:NAV_ASET},
  {g:'ortom',t:'ORTOM',i:'flag',items:NAV_ASET},
- {g:'aum',t:'AUM',i:'building',items:NAV_ASET},
+ {g:'aum',t:'AUM',i:'building',items:NAV_AUM},
  {g:'pcm',t:'PCM Gombong',i:'tree',items:[{v:'inventaris'}]}
 ];
 UI.navG=(()=>{try{return JSON.parse(lsGet('simrat-nav')||'{}')||{};}catch(e){return {};}})();
