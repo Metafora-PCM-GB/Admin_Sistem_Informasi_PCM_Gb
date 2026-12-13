@@ -10,23 +10,74 @@ Sistem informasi terpadu Pimpinan Cabang Muhammadiyah (PCM) Gombong: persuratan,
 ## Isi
 
 1. [Gambaran umum](#gambaran-umum)
-2. [Peran dan panel](#peran-dan-panel)
-3. [Fitur utama](#fitur-utama)
-4. [Teknologi](#teknologi)
-5. [Struktur folder](#struktur-folder)
-6. [Database dan keamanan](#database-dan-keamanan)
-7. [Akun dan login](#akun-dan-login)
-8. [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
-9. [Deploy](#deploy)
-10. [Pengujian](#pengujian)
-11. [Aturan saat mengubah kode](#aturan-saat-mengubah-kode)
-12. [Batasan dan yang belum dikerjakan](#batasan-dan-yang-belum-dikerjakan)
+2. [Tampilan](#tampilan)
+3. [Peran dan panel](#peran-dan-panel)
+4. [Fitur utama](#fitur-utama)
+5. [Teknologi](#teknologi)
+6. [Struktur folder](#struktur-folder)
+7. [Database dan keamanan](#database-dan-keamanan)
+8. [Akun dan login](#akun-dan-login)
+9. [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
+10. [Deploy](#deploy)
+11. [Pengujian](#pengujian)
+12. [Aturan saat mengubah kode](#aturan-saat-mengubah-kode)
+13. [Batasan dan yang belum dikerjakan](#batasan-dan-yang-belum-dikerjakan)
 
 ## Gambaran umum
 
 Sistem ini satu kesatuan: satu database, satu data surat, satu tampilan. Halaman awal meminta pengguna memilih peran, lalu form login muncul di halaman yang sama. Setelah masuk, pengguna diarahkan ke dashboard perannya. Superadmin (akun dengan `role = 'admin'`) memakai aplikasi Admin dan boleh membuka semua panel peran.
 
 Aplikasi berupa situs statis (HTML, CSS, JavaScript tanpa proses build) yang berbicara langsung ke Supabase. Keamanan data dijaga oleh aturan Row Level Security (RLS) dan fungsi database, bukan oleh kode di browser.
+
+## Tampilan
+
+Tangkapan layar di bawah diambil pada 14 Desember 2026 dari versi terbaru (sampai Tahap 32). Aplikasi dijalankan dengan server tiruan dan data contoh, bukan data produksi, jadi nama, angka, dan surat yang tampil hanya contoh. Huruf pada gambar adalah huruf cadangan karena Google Fonts tidak dimuat di tempat gambar diambil; di situs hidup huruf memakai Cabin. Berkas gambar ada di [`docs/img/`](docs/img).
+
+Warna aplikasi berjalan dari biru tua ke biru laut, tosca, lalu hijau di mode terang dan gelap. Mode gelap memakai permukaan netral dengan garis tipis. Tampilan HP memakai menu bawah lima ikon dan menu garis tiga.
+
+### Masuk dan dashboard
+
+![Halaman awal](docs/img/01-halaman-awal.webp)
+
+*Halaman awal: pilih peran, lalu isi username atau email dan kata sandi.*
+
+| Dashboard Sekretaris: arus surat, surat macet, surat masuk dan keluar terbaru | Aplikasi Admin (Superadmin): dropdown ke semua panel peran di menu samping |
+| --- | --- |
+| ![Dashboard Sekretaris](docs/img/02-sekretaris.webp) | ![Aplikasi Admin](docs/img/06-admin.webp) |
+
+| Buat Surat: nomor otomatis dan pratinjau kertas surat resmi dengan QR | Panel PRM: kartu 15 unit, pilih satu untuk mulai bekerja |
+| --- | --- |
+| ![Buat Surat](docs/img/07-buat-surat.webp) | ![Panel PRM](docs/img/08-unit-prm.webp) |
+
+### Keuangan
+
+![Dashboard Bendahara](docs/img/03-bendahara.webp)
+
+*Dashboard Bendahara: saldo kas, arus kas per bulan, ringkasan periode, dan Perjalanan saldo (garis saldo kas di akhir tiap hari).*
+
+| Alur kas, mode terang: pemasukan dan pengeluaran sebagai dua daftar batang pada satu skala | Alur kas, mode gelap |
+| --- | --- |
+| ![Alur kas terang](docs/img/04-bendahara-alur-terang.webp) | ![Alur kas gelap](docs/img/05-bendahara-alur-gelap.webp) |
+
+### Aset
+
+| Menu Aset di PRM: nilai aset tercatat, kondisi barang, dan daftar per jenis | Formulir Tambah tanah: fungsi, lokasi, titik koordinat dari Google Maps |
+| --- | --- |
+| ![Aset PRM](docs/img/09-aset-prm.webp) | ![Formulir tanah](docs/img/10-form-tanah.webp) |
+
+| Dashboard Aset AUM (akun Majelis induk, Majelis Pendayagunaan Wakaf, dan Superadmin) | Tab Rekap sertifikat: nomor, atas nama, luas, lokasi, koordinat, kelengkapan |
+| --- | --- |
+| ![Aset AUM](docs/img/11-aset-aum.webp) | ![Rekap sertifikat](docs/img/12-rekap-sertifikat.webp) |
+
+### Mode gelap dan HP
+
+![Mode gelap](docs/img/13-gelap-sekretaris.webp)
+
+*Mode gelap (dashboard Sekretaris). Terang dan gelap berlaku di semua panel.*
+
+| Sekretaris | Bendahara: Perjalanan saldo | Bendahara: Alur kas, gelap | Aset PRM | Aset AUM |
+| --- | --- | --- | --- | --- |
+| ![Sekretaris di HP](docs/img/14-hp-sekretaris.webp) | ![Bendahara saldo di HP](docs/img/15-hp-bendahara-saldo.webp) | ![Bendahara alur kas gelap di HP](docs/img/16-hp-bendahara-alur-gelap.webp) | ![Aset PRM di HP](docs/img/17-hp-aset-prm.webp) | ![Aset AUM di HP](docs/img/18-hp-aset-wakaf.webp) |
 
 ## Peran dan panel
 
@@ -53,7 +104,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 
 **Keuangan**
 - Pemasukan dan pengeluaran dicatat lewat fungsi database. Transaksi tidak bisa diubah, hanya dibatalkan dengan alasan lalu dicatat ulang.
-- Dashboard periode, alur kas dan perjalanan saldo, tunai dan transfer per bank atau e-wallet, Setoran AUM (Infak dan SWO), nota foto atau PDF.
+- Dashboard periode dengan diagram Alur kas (pemasukan dan pengeluaran sebagai dua daftar batang pada satu skala) dan Perjalanan saldo (garis saldo kas harian), tunai dan transfer per bank atau e-wallet, Setoran AUM (Infak dan SWO), nota foto atau PDF.
 - Kas bon dan permohonan dana dari semua peran, disetujui dan dicairkan Bendahara.
 - Unduhan Excel keuangan (ringkasan, buku kas, pemasukan, pengeluaran, kas bon) dan PDF gabungan nota.
 
@@ -74,7 +125,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 
 ## Teknologi
 
-- Front end: HTML, CSS, dan JavaScript biasa, tanpa framework dan tanpa build. Mode terang dan gelap, tampilan HP dengan menu bawah dan menu garis tiga.
+- Front end: HTML, CSS, dan JavaScript biasa, tanpa framework dan tanpa build. Tema gradasi biru ke hijau dengan mode terang dan gelap (gelap netral), tampilan HP dengan menu bawah dan menu garis tiga.
 - Back end: [Supabase](https://supabase.com) (PostgreSQL dengan RLS, Auth, Storage, Edge Functions).
 - Pustaka luar: `supabase-js` 2.45.4 (jsDelivr). `xlsx` 0.18.5 dan `jsPDF` 2.5.1 (cdnjs) dimuat hanya saat tombol unduh ditekan. Font Cabin dan IBM Plex Mono (angka) dari Google Fonts.
 - Hosting: GitHub Pages, dideploy lewat GitHub Actions.
@@ -100,6 +151,7 @@ shared/                 Kode bersama semua panel
   aset-jenis.js, aset.js, aset-sertifikat.js, aset-aum.js
                         Menu Aset unit dan dashboard Aset AUM
 kop-*.webp, logo-*      Gambar kop surat dan logo
+docs/img/               Tangkapan layar untuk README
 .github/workflows/deploy.yml   Deploy manual ke GitHub Pages
 RENCANA.md              Catatan rancangan, riwayat tahap, dan keputusan
 ```
