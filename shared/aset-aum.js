@@ -4,8 +4,10 @@
    (kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya), dan Aset lainnya (aset tak berwujud, konstruksi dalam pengerjaan, persediaan).
    Daftar jenis ada di shared/aset-jenis.js.
    KHUSUS akun Majelis Pendayagunaan Wakaf (dan Superadmin). Batas sebenarnya dijaga database: data hanya keluar lewat tiga fungsi
-   (aset_aum_boleh, aset_aum_ringkasan, aset_aum_rincian) yang memeriksa akun pemanggil; tabel aset, aum_data, dan aum_prodi tetap terkunci per AUM.
+   (aset_aum_boleh, aset_aum_ringkasan, aset_aum_rincian, aset_aum_sertifikat) yang memeriksa akun pemanggil; tabel aset, aum_data, dan aum_prodi tetap terkunci per AUM.
    Halaman ini hanya-baca: aset dan tenaga diisi dan diubah oleh AUM masing-masing lewat menu Aset di panel AUM.
+   Dua tab: Ringkasan aset (kartu "Cara membaca halaman ini", grafik, tabel per AUM, Rincian) dan Rekap sertifikat (semua tanah dan bangunan seluruh AUM: nomor dokumen, luas,
+   lokasi, atas nama, tanggal dan harga perolehan, tempat simpan; komponen di shared/aset-sertifikat.js, data dari fungsi aset_aum_sertifikat, bisa diunduh sebagai CSV).
    Urutan AUM mengikuti kolom unit.urut (urutan resmi daftar AUM); AUM yang belum mengisi data tetap tampil dengan angka kosong. */
 (function () {
   'use strict';
@@ -13,7 +15,7 @@
 
   var TOP = 8;
   var TOKEN = 0;
-  var S = { q: '', kel: '', tampil: 'kelompok' };
+  var S = { q: '', kel: '', tampil: 'kelompok', hal: 'ringkasan' };
 
   function n(x) { return Number(x) || 0; }
   /* satu jenis dari ringkasan satu AUM: { catatan, unit, nilai, luas } atau null */
@@ -68,7 +70,7 @@
 
   function view(el, ctx) {
     var K = PCM.kit, D = PCM.data, esc = ctx.esc, ic = ctx.ic, rp = K.rp, num = K.num;
-    var tkn = ++TOKEN, list = [], waktu = '';
+    var tkn = ++TOKEN, list = [], waktu = '', sert = null, sertGalat = '';
 
     function hidup() { return tkn === TOKEN && el.isConnected; }
     function ang(x) { return n(x) > 0 ? num(x) : '–'; }
@@ -78,7 +80,7 @@
     }
 
     function muat() {
-      tip = null;
+      tip = null; sert = null; sertGalat = '';
       el.innerHTML = '<div class="card"><div class="empty">Memuat aset seluruh AUM…</div></div>';
       D.rpc('aset_aum_ringkasan').then(function (r) {
         if (!hidup()) return;
@@ -235,14 +237,14 @@
           var sub = ada ? num(d.catatan) + ' catatan · ' + (j.lahan && d.luas > 0 ? num(d.luas) + ' m² · ' : '') + num(d.unit) + ' ' + j.satuan : 'Belum dicatat oleh AUM mana pun';
           var lebar = mx > 0 && d.nilai > 0 ? Math.max(1.5, d.nilai / mx * 100) : 0;
           return '<div class="as-jr' + (ada ? '' : ' kosong') + '" role="group" aria-label="' + esc(j.judul + ': ' + (ada ? rp(d.nilai) + ', ' + sub : 'belum dicatat')) + '">' +
-            '<div class="jn"><b>' + esc(j.judul) + '</b><small>' + esc(sub) + '</small></div>' +
+            '<div class="jn"><b>' + esc(j.judul) + '</b><small>' + esc(sub) + '</small><small class="fk">' + esc(j.fungsi) + '</small></div>' +
             '<div class="jb" aria-hidden="true">' + (lebar ? '<span class="as-track" style="width:' + lebar + '%"><i style="flex:1 1 0;background:' + g.warna + '"></i></span>' : '') + '</div>' +
             '<div class="jv"><b>' + (d.nilai > 0 ? esc(rp(d.nilai)) : '–') + '</b><small>' + (d.nilai > 0 ? esc(pct(d.nilai, T.nilai)) + ' dari total' : 'belum ada nilai') + '</small></div></div>';
         }).join('');
         return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b>' +
           '<span>' + (gt.nilai > 0 ? esc(rp(gt.nilai)) : '–') + '</span><small>' + esc(pct(gt.nilai, T.nilai)) + '</small></div><p class="as-jk">' + esc(g.ket) + '</p>' + baris + '</div>';
       }).join('');
-      return '<div class="card"><div class="card-h"><h2>Nilai menurut jenis aset</h2><span class="hint">' + LIST.length + ' jenis aset yang dapat dicatat AUM</span></div><div class="card-b as-jenis as-brg">' + grup + '</div></div>';
+      return '<div class="card"><div class="card-h"><h2>Nilai menurut jenis aset</h2><span class="hint">' + LIST.length + ' jenis aset yang dapat dicatat AUM, beserta fungsinya</span></div><div class="card-b as-jenis as-brg">' + grup + '</div></div>';
     }
 
     /* tiap kelompok satu baris: nama, titik kelengkapan (satu titik tiap AUM), batang nilai bertumpuk, nilai */
@@ -398,6 +400,48 @@
         '<div id="asTabel">' + tabelIsi() + '</div></div>';
     }
 
+    /* kartu penjelasan: bagaimana angka di halaman ini dihitung dan apa isinya; boleh dilipat, pilihan diingat per peramban */
+    function cara() {
+      var buka = true;
+      try { buka = localStorage.getItem('pcm.asetCara') !== '0'; } catch (x) {}
+      return '<details class="card as-cara"' + (buka ? ' open' : '') + '><summary><h2>Cara membaca halaman ini</h2><span class="hint">Apa isi tiap angka dan bagaimana dihitung</span>' + ic('chev') + '</summary>' +
+        '<div class="card-b as-cr">' + C.CARA.map(function (c) { return '<div><b>' + esc(c[0]) + '</b><p>' + esc(c[1]) + '</p></div>'; }).join('') + '</div></details>';
+    }
+    function tabHal() {
+      return '<div class="keu-tabs as-hal" role="tablist" aria-label="Isi halaman">' + [['ringkasan', 'Ringkasan aset'], ['sertifikat', 'Rekap sertifikat']].map(function (v) {
+        var on = S.hal === v[0];
+        return '<button class="chip' + (on ? ' on' : '') + '" type="button" role="tab" aria-selected="' + on + '" data-as="hal" data-h="' + v[0] + '">' + esc(v[1]) + '</button>';
+      }).join('') + '</div>';
+    }
+    /* tab Rekap sertifikat: datanya dimuat sekali dari aset_aum_sertifikat, lalu disaring di peramban */
+    function sertTampil() {
+      var host = document.getElementById('asSert');
+      if (!host) return;
+      if (sertGalat) {
+        host.innerHTML = '<div class="card restricted">' + ic('shield') + '<h2>Rekap sertifikat belum bisa dimuat</h2><p class="hint">' + esc(sertGalat) + '</p><button class="btn" type="button" data-as="sertulang">Coba lagi</button></div>';
+        return;
+      }
+      if (sert === null) { host.innerHTML = '<div class="card"><div class="empty">Memuat rekap sertifikat…</div></div>'; muatSert(); return; }
+      PCM.asetSertifikat.panel(host, sert, { esc: esc, ic: ic, unit: true, berkas: 'seluruh-aum',
+        kosong: '<div class="empty">Belum ada AUM yang mencatat tanah atau bangunan. Data diisi oleh AUM lewat menu Aset di panelnya.</div>' });
+    }
+    var muatanSert = false;
+    function muatSert() {
+      if (muatanSert) return;
+      muatanSert = true;
+      D.rpc('aset_aum_sertifikat').then(function (r) {
+        muatanSert = false;
+        if (!hidup()) return;
+        sert = Array.isArray(r) ? r : [];
+        if (S.hal === 'sertifikat') sertTampil();
+      }, function (e) {
+        muatanSert = false;
+        if (!hidup()) return;
+        sertGalat = (e && e.message) || 'Periksa koneksi internet, lalu coba lagi.';
+        if (S.hal === 'sertifikat') sertTampil();
+      });
+    }
+
     function draw() {
       var T = jumlah(list);
       if (!list.length) {
@@ -419,7 +463,10 @@
             [num(T.g.gerak.unit) + ' unit', 'Barang bergerak · ' + rp(T.g.gerak.nilai), '#asetaum', false, 'grid'],
             [num(T.g.lain.catatan) + ' catatan', 'Aset lainnya · ' + rp(T.g.lain.nilai), '#asetaum', false, 'box']
           ]
-        }) + komposisi(T) + tenagaKartu(T) + jenisKartu(T) + perKelompok() + peringkat() + tabelKartu(T) + '</div>';
+        }) + tabHal() + (S.hal === 'sertifikat' ? '<div id="asSert"></div>' : cara() + komposisi(T) + tenagaKartu(T) + jenisKartu(T) + perKelompok() + peringkat() + tabelKartu(T)) + '</div>';
+      var cr = el.querySelector('.as-cara');
+      if (cr) cr.addEventListener('toggle', function () { try { localStorage.setItem('pcm.asetCara', cr.open ? '1' : '0'); } catch (x) {} });
+      if (S.hal === 'sertifikat') sertTampil();
     }
 
     /* ---------- rincian satu AUM ----------
@@ -475,15 +522,29 @@
           var g = C.GM[j.g], l = items.filter(function (x) { return x.jenis === j.k; }), q = d[j.k];
           var meta = num(q.catatan) + ' catatan · ' + num(q.unit) + ' ' + j.satuan + (j.lahan && q.luas > 0 ? ' · ' + num(q.luas) + ' m²' : '');
           var isi = l.map(function (x) {
-            var ch = [];
-            if (x.tahun_beli) ch.push('Tahun <b>' + esc(x.tahun_beli) + '</b>');
-            if (j.kond && x.kondisi) ch.push('<span class="pill ' + (x.kondisi === 'baik' ? 'p-done' : x.kondisi === 'rusak berat' ? 'p-late' : 'p-wait') + '">' + esc(besar(x.kondisi)) + '</span>');
-            if (j.lahan && x.lokasi) ch.push('Lokasi <b>' + esc(x.lokasi) + '</b>');
+            var ch = [], pil = [];
+            var asal = C.AM[x.asal_perolehan], dk = C.DM[x.jenis_dokumen];
+            if (j.merek && x.merek) ch.push('Merek <b>' + esc(x.merek) + '</b>');
+            if (x.tgl_perolehan) ch.push('Perolehan <b>' + esc(K.tgl(x.tgl_perolehan)) + '</b>');
+            else if (x.tahun_beli) ch.push('Tahun <b>' + esc(x.tahun_beli) + '</b>');
+            if (asal) ch.push('Asal <b>' + esc(asal.n) + '</b>');
+            if (j.dok && x.harga_perolehan != null) ch.push('Harga perolehan <b>' + esc(rp(x.harga_perolehan)) + '</b>');
+            if (j.kond && x.kondisi) pil.push('<span class="pill ' + (x.kondisi === 'baik' ? 'p-done' : x.kondisi === 'rusak berat' ? 'p-late' : 'p-wait') + '">' + esc(besar(x.kondisi)) + '</span>');
+            if (x.lokasi) ch.push((j.lahan ? 'Lokasi ' : 'Di ') + '<b>' + esc(x.lokasi) + '</b>');
             if (j.lahan && n(x.luas_m2) > 0) ch.push('Luas <b>' + num(x.luas_m2) + ' m²</b>');
             ch.push((j.k === 'tanah' ? 'Bidang ' : 'Jumlah ') + '<b>' + num(x.jumlah) + (j.k === 'tanah' ? '' : ' ' + esc(j.satuan)) + '</b>');
-            return '<li class="as-it"><div class="at"><b>' + esc(x.nama) + '</b>' + (x.keterangan ? '<span class="hint">' + esc(x.keterangan) + '</span>' : '') + '</div>' +
+            if (j.dok) {
+              if (dk) pil.push('<span class="pill ' + (/^(shm|wakaf|hgb|hp|hpl)$/.test(x.jenis_dokumen) ? 'p-done' : 'p-wait') + '" title="' + esc(dk.n) + '">' + esc(dk.s) + '</span>');
+              else pil.push('<span class="pill p-wait">Dokumen belum diisi</span>');
+              if (x.no_dokumen) ch.push('No. <b>' + esc(x.no_dokumen) + '</b>');
+              if (x.nib) ch.push('NIB <b>' + esc(x.nib) + '</b>');
+              if (x.atas_nama) ch.push('Atas nama <b>' + esc(x.atas_nama) + '</b>');
+              if (x.berlaku_sampai) ch.push('Berlaku sampai <b>' + esc(K.tgl(x.berlaku_sampai)) + '</b>');
+              if (x.penyimpanan) ch.push('Disimpan di <b>' + esc(x.penyimpanan) + '</b>');
+            }
+            return '<li class="as-it"><div class="at"><b>' + esc(x.nama) + '</b>' + (x.fungsi ? '<span class="hint">Fungsi: ' + esc(x.fungsi) + '</span>' : '') + (x.keterangan ? '<span class="hint">' + esc(x.keterangan) + '</span>' : '') + '</div>' +
               '<div class="as-v"><b>' + esc(rp(x.total)) + '</b><small>' + (j.seluruh ? 'nilai seluruhnya' : num(x.jumlah) + ' × ' + esc(rp(x.nilai))) + '</small></div>' +
-              '<div class="am">' + ch.map(function (c) { return c.indexOf('<span class="pill') === 0 ? c : '<span class="as-ch">' + c + '</span>'; }).join('') + '</div></li>';
+              '<div class="am">' + pil.join('') + ch.map(function (c) { return '<span class="as-ch">' + c + '</span>'; }).join('') + '</div></li>';
           }).join('');
           return '<section class="as-sec" aria-label="' + esc(j.judul) + '"><header class="as-sh"><h4>' + esc(j.judul) + '</h4>' +
             '<span class="m">' + esc(meta) + '</span><b>' + esc(rp(q.nilai)) + '</b></header><ul class="as-its">' + isi + '</ul></section>';
@@ -531,6 +592,12 @@
       if (!b || !el.contains(b)) return;
       var a = b.getAttribute('data-as');
       if (a === 'muat') { muat(); return; }
+      if (a === 'sertulang') { sert = null; sertGalat = ''; sertTampil(); return; }
+      if (a === 'hal') {
+        var h = b.getAttribute('data-h') === 'sertifikat' ? 'sertifikat' : 'ringkasan';
+        if (h !== S.hal) { S.hal = h; tipSembunyi(); draw(); }
+        return;
+      }
       if (a === 'rinci') { rincian(b.getAttribute('data-id')); return; }
       if (a === 'kel' || a === 'tampil') {
         if (a === 'kel') S.kel = b.getAttribute('data-k') || '';

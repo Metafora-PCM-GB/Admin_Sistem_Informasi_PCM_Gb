@@ -374,3 +374,115 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
   .as-tbl tr.as-total{border-top:2px solid var(--line-2)}
   .as-sm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;font-size:11.5px;color:var(--muted);line-height:1.4}
 }
+
+/* ---------- Tahap 27: penjelasan jenis aset, isian rinci, rekap sertifikat, dan jarak pada angka Total ---------- */
+/* bagian di dalam form aset (identitas, jumlah dan nilai, perolehan, dokumen kepemilikan) */
+.fgrid .fsec{grid-column:1/-1;margin:8px 0 -2px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+/* tiga penjelasan di atas daftar satu jenis: untuk apa, apa yang dicatat, cara menghitung */
+.as-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:16px 18px 14px;padding:15px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gc) 28%,var(--line));background:color-mix(in srgb,var(--gc) 6%,var(--surface));box-shadow:inset 3px 0 0 var(--gc)}
+.as-info span{display:block;margin-bottom:5px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.as-info p{margin:0;font-size:13px;line-height:1.55}
+/* panduan jenis aset di tab Ringkasan menu AUM */
+.as-pandu .as-pd{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.as-pandu .as-pd:last-child{border-bottom:0}
+.as-pandu .as-pd b{font-size:13.5px}
+.as-pandu .as-pd span{font-size:13px;line-height:1.5}
+.as-pandu .as-pd small{font-size:12px;line-height:1.5;color:var(--muted)}
+/* kartu "Cara membaca halaman ini" di dashboard Majelis */
+.as-cara{padding:0}
+.as-cara>summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:16px 18px;cursor:pointer;list-style:none}
+.as-cara>summary::-webkit-details-marker{display:none}
+.as-cara>summary h2{font-size:15.5px;font-weight:700;margin-right:auto}
+.as-cara>summary svg{width:18px;height:18px;flex:none;transition:transform .18s ease}
+.as-cara[open]>summary{border-bottom:1px solid var(--line)}
+.as-cara[open]>summary svg{transform:rotate(180deg)}
+.as-cara>summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:18px}
+.as-cr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
+.as-cr>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.as-cr b{font-size:13.5px}
+.as-cr p{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
+.as-jr .jn small.fk{margin-top:4px;line-height:1.5}
+.as-hal{margin:2px 0}
+.as-hal .chip{font-weight:600}
+/* rekap sertifikat: tabel lebar dengan dua kolom pertama menempel saat digeser; di HP berubah jadi daftar kartu */
+.as-sk{margin:0}
+.as-dokrk{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:2px}
+.as-dokrk .as-ch{--gc:var(--as2)}
+table.tbl.lst.as-sert{min-width:1860px}
+.as-sert th,.as-sert td{vertical-align:top;padding-inline:12px}
+.as-sert td{min-width:100px}
+.as-sert td .hint,.as-sert td small{display:block;margin-top:3px}
+.as-sert td.nm{min-width:210px}
+.as-sert td.nm b{display:block;overflow-wrap:anywhere}
+.as-sert td.num,.as-sert th.num{text-align:right}
+.as-sert td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.as-sert th.n,.as-sert td.n{width:44px;min-width:44px;text-align:right;color:var(--muted);font-family:var(--f-mono)}
+.as-sert td.sr-dok{min-width:160px}
+.as-sert td.sr-fn{min-width:230px}
+.as-sert .sr-no{display:block;margin-top:5px;font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+.as-sert .sr-k{color:var(--muted)}
+.as-sert .sr-lewat{color:var(--red);font-weight:600}
+.as-sert tr>.n,.as-sert tr>.nm,.as-sert thead th:nth-child(2){position:sticky;background:var(--surface);z-index:1}
+.as-sert tr>.n{left:0}
+.as-sert tr>.nm,.as-sert thead th:nth-child(2){left:44px;box-shadow:1px 0 0 var(--line)}
+.as-sert thead th.n,.as-sert thead th:nth-child(2){background:var(--surface-2)}
+.as-sert tr.as-grp td{background:var(--surface-2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-block:9px}
+.as-sert tr.as-grp td .hint{display:inline;text-transform:none;letter-spacing:0;font-weight:500}
+.as-sert tr.as-total td{border-top:2px solid var(--line-2);background:var(--surface-2);padding-block:15px}
+.as-sert tr.as-total>.n,.as-sert tr.as-total>.nm{background:var(--surface-2)}
+.as-sert td.act-c{white-space:nowrap}
+/* jarak pada angka Total: label, angka, dan keterangan diberi ruang, kolom Total nilai tidak menempel pada kolom di sebelahnya */
+.as-dc{gap:7px}
+.as-dc small{font-size:12px;letter-spacing:.02em}
+.as-dc b{margin-top:2px}
+.as-ban{padding:24px 28px;gap:16px 36px}
+.as-ban .bt{gap:9px}
+.as-ban .bt b{margin:2px 0 4px;letter-spacing:.015em}
+.as-ban .bb{gap:12px}
+.as-sc{gap:8px}
+.as-page .hero-num{gap:18px}
+.as-page .hero-num .big{margin-block:2px 4px}
+.keu-kpi>div.as-tot{padding:17px 18px;gap:9px}
+.keu-kpi>div.as-tot b{font-size:19px;letter-spacing:.015em}
+.as-tbl th.num:not(.hs),.as-tbl td.num:not(.hs){padding-left:20px;padding-right:28px}
+.as-tbl td.hs:not(.num),.as-tbl th.hs:not(.num){padding-left:22px}
+.as-tbl tr.as-total td{padding-block:15px}
+.as-tbl tr.as-total td.num:not(.hs) b{font-size:14.5px}
+.as-jenis-tbl td.num:last-child,.as-jenis td.num:last-child,table.as-jenis td.num:last-child,table.as-jenis th.num:last-child{padding-left:28px}
+table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:2px solid var(--line-2);background:var(--surface-2)}
+.as-daftar td.nilai,.as-daftar th.nilai{padding-left:30px}
+.as-daftar td .hint{display:block;margin-top:3px;line-height:1.45}
+.as-daftar td:first-child{min-width:240px}
+.as-jh span{padding-left:18px}
+.as-gh span{padding-left:18px}
+@media (max-width:1099px){.as-info{grid-template-columns:minmax(0,1fr)}.as-cr{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:699px){
+  .as-info{margin:14px 14px 12px;padding:13px 14px}
+  .as-ban{padding:18px 18px}
+  .as-page .hero-num{gap:16px}
+  .keu-kpi>div.as-tot{padding:15px 16px}
+  .as-cara>summary{padding:14px}
+  .as-cr{gap:16px}
+  .as-tbl th.num:not(.hs),.as-tbl td.num:not(.hs){padding:0}
+  .as-tbl td.hs:not(.num){padding:0}
+  .as-daftar td.nilai,.as-daftar th.nilai{padding-left:0}
+  table.tbl.lst.as-sert{min-width:0;display:block}
+  .as-sert thead{display:none}
+  .as-sert tbody{display:block}
+  .as-sert tr{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:14px;border-bottom:1px solid var(--line)}
+  .as-sert td{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start;border:0;padding:0;min-width:0;width:auto;text-align:left;position:static;box-shadow:none;background:none}
+  .as-sert td::before{content:attr(data-l);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  .as-sert td.n,.as-sert td.kosong,.as-sert td:empty{display:none}
+  .as-sert td.nm{display:block;padding-bottom:4px}
+  .as-sert td.nm::before{content:none}
+  table.tbl.lst.as-sert td.num{text-align:left;white-space:normal;width:auto}
+  .as-sert td.act-c{display:block}
+  .as-sert td.act-c::before{content:none}
+  .as-sert tr>.nm,.as-sert tr>.n{position:static;box-shadow:none;background:none}
+  .as-sert tr.as-grp{display:block;padding:9px 14px;background:var(--surface-2)}
+  .as-sert tr.as-grp td{display:block;padding:0}
+  .as-sert tr.as-grp td::before{content:none}
+  .as-sert tr.as-total{background:var(--surface-2);border-top:2px solid var(--line-2)}
+  .as-sert tr.as-total td{border:0;padding:0;background:none}
+  .as-sert tr.as-total>.nm{background:none}
+}
