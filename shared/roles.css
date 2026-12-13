@@ -506,3 +506,8 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
   .card-b.as-srb{gap:18px;padding-bottom:20px}
   .as-srb #srBar{gap:14px}
 }
+/* titik koordinat aset tidak bergerak: tautan ke Google Maps */
+.as-peta{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--green);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.as-peta:hover{text-decoration-thickness:2px}
+.as-peta:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
+table.tbl.lst td.sr-koor{white-space:nowrap}

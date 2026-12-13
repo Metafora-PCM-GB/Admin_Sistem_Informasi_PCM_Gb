@@ -534,6 +534,7 @@
             if (j.kond && x.kondisi) pil.push('<span class="pill ' + (x.kondisi === 'baik' ? 'p-done' : x.kondisi === 'rusak berat' ? 'p-late' : 'p-wait') + '">' + esc(besar(x.kondisi)) + '</span>');
             if (x.lokasi) ch.push((j.lahan ? 'Lokasi ' : 'Di ') + '<b>' + esc(x.lokasi) + '</b>');
             if (j.lahan && n(x.luas_m2) > 0) ch.push('Luas <b>' + num(x.luas_m2) + ' m²</b>');
+            if (j.peta && C.koorAda(x)) ch.push('Koordinat <b><a class="as-peta" href="' + esc(C.petaUrl(x)) + '" target="_blank" rel="noopener noreferrer" title="Buka di Google Maps">' + esc(C.koorTeks(x)) + '</a></b>');
             ch.push((j.k === 'tanah' ? 'Bidang ' : 'Jumlah ') + '<b>' + num(x.jumlah) + (j.k === 'tanah' ? '' : ' ' + esc(j.satuan)) + '</b>');
             if (j.dok) {
               if (dk) pil.push('<span class="pill ' + (/^(shm|wakaf|hgb|hp|hpl)$/.test(x.jenis_dokumen) ? 'p-done' : 'p-wait') + '" title="' + esc(dk.n) + '">' + esc(dk.s) + '</span>');

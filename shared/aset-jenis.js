@@ -74,25 +74,26 @@
      lahan: punya luas dan lokasi. kond: dicatat kondisinya (baik, rusak ringan, rusak berat).
      hitung: jumlahnya ikut "unit" kelompok (buku, persediaan, dan hak dihitung sendiri, jadi tidak dicampur dengan unit peralatan).
      dok: punya dokumen kepemilikan, tanggal dan harga perolehan (masuk rekap sertifikat). merek: punya isian merek atau tipe. tempat: punya isian letak barang (kolom lokasi).
+     peta: punya titik koordinat (kolom latitude dan longitude) untuk barang tidak bergerak.
      fungsi, isi, cara: tiga teks penjelasan; fph: contoh isian fungsi; mph: contoh isian merek. */
   var LIST = [
-    { k: 'tanah', g: 'tetap', judul: 'Tanah', tab: 'Tanah', kata: 'tanah', satuan: 'bidang', seluruh: true, lahan: true, kond: false, hitung: true, dok: true, merek: false, tempat: false,
+    { k: 'tanah', g: 'tetap', judul: 'Tanah', tab: 'Tanah', kata: 'tanah', satuan: 'bidang', seluruh: true, lahan: true, kond: false, hitung: true, dok: true, merek: false, tempat: false, peta: true,
       nama: 'Nama atau letak tanah', ph: 'mis. Tanah kampus 1 Gombong', nilai: 'Nilai tercatat seluruhnya (Rp)', jumlah: 'Jumlah bidang tanah (tersebar)', luas: 'Luas seluruhnya (m²)', lokasi: 'mis. Desa Semanding, Gombong',
       fungsi: 'Lahan tempat gedung, halaman, dan kegiatan AUM berdiri. Dasar kepemilikan AUM, jadi tiap bidang dicatat bersama sertifikatnya.',
       isi: 'Tanah milik, tanah wakaf, tanah hak guna bangunan atau hak pakai, baik yang sudah dibangun maupun lahan kosong, parkir, kebun, dan lapangan.',
-      cara: 'Satu catatan untuk satu bidang atau satu sertifikat. Nilai diisi seluruhnya, bukan per m². Luas dalam m².',
+      cara: 'Satu catatan untuk satu bidang atau satu sertifikat. Nilai diisi seluruhnya, bukan per m². Luas dalam m². Titik koordinat boleh diisi dari Google Maps.',
       fph: 'mis. Lokasi gedung kuliah, lapangan upacara, dan parkir' },
-    { k: 'bangunan', g: 'tetap', judul: 'Bangunan', tab: 'Bangunan', kata: 'bangunan', satuan: 'bangunan', seluruh: true, lahan: true, kond: true, hitung: true, dok: true, merek: false, tempat: false,
+    { k: 'bangunan', g: 'tetap', judul: 'Bangunan', tab: 'Bangunan', kata: 'bangunan', satuan: 'bangunan', seluruh: true, lahan: true, kond: true, hitung: true, dok: true, merek: false, tempat: false, peta: true,
       nama: 'Nama bangunan', ph: 'mis. Gedung kuliah A, ruang kelas, asrama, masjid', nilai: 'Nilai tercatat seluruhnya (Rp)', jumlah: 'Jumlah bangunan', luas: 'Luas bangunan (m²)', lokasi: 'mis. Kampus 1 Gombong, lantai 2',
       fungsi: 'Gedung dan ruang tempat layanan AUM dijalankan: ruang kelas, kantor, ruang rawat, masjid, asrama, gudang.',
       isi: 'Gedung, ruang kelas, kantor, rumah sakit atau klinik, masjid dan musala, asrama, gudang, rumah dinas, toko.',
-      cara: 'Satu catatan untuk satu gedung. Nilai diisi seluruhnya (harga bangun atau nilai taksiran). Luas = luas lantai (m²). Kondisi dicatat.',
+      cara: 'Satu catatan untuk satu gedung. Nilai diisi seluruhnya (harga bangun atau nilai taksiran). Luas = luas lantai (m²). Kondisi dicatat. Titik koordinat gedung boleh diisi.',
       fph: 'mis. Ruang kuliah dan laboratorium, lantai 1 sampai 3' },
-    { k: 'jaringan', g: 'tetap', judul: 'Jalan, jembatan, dan jaringan', tab: 'Jalan dan jaringan', kata: 'jalan atau jaringan', satuan: 'paket', seluruh: true, lahan: true, kond: true, hitung: true, dok: false, merek: false, tempat: false,
+    { k: 'jaringan', g: 'tetap', judul: 'Jalan, jembatan, dan jaringan', tab: 'Jalan dan jaringan', kata: 'jalan atau jaringan', satuan: 'paket', seluruh: true, lahan: true, kond: true, hitung: true, dok: false, merek: false, tempat: false, peta: true,
       nama: 'Nama jalan, jembatan, atau jaringan', ph: 'mis. jalan lingkungan, pagar keliling, instalasi listrik, jaringan air bersih, jaringan internet', nilai: 'Nilai tercatat seluruhnya (Rp)', jumlah: 'Jumlah (paket atau ruas)', luas: 'Luas (m²), bila ada', lokasi: 'mis. Kampus 1 Gombong, sisi barat',
       fungsi: 'Prasarana yang menunjang bangunan dan lahan: akses jalan, pagar, listrik, air, dan jaringan internet.',
       isi: 'Jalan lingkungan, jembatan, pagar keliling, saluran air dan drainase, instalasi listrik, jaringan air bersih, jaringan internet dan telepon.',
-      cara: 'Satu catatan untuk satu paket atau ruas. Nilai diisi seluruhnya. Kondisi dicatat.',
+      cara: 'Satu catatan untuk satu paket atau ruas. Nilai diisi seluruhnya. Kondisi dicatat. Titik koordinat boleh diisi satu titik, mis. awal ruas.',
       fph: 'mis. Akses jalan ke gedung utama dan pagar sisi barat' },
     { k: 'kendaraan', g: 'gerak', judul: 'Kendaraan', tab: 'Kendaraan', kata: 'kendaraan', satuan: 'unit', seluruh: false, lahan: false, kond: true, hitung: true, dok: false, merek: true, tempat: true,
       nama: 'Jenis kendaraan', ph: 'mis. Bus, minibus, ambulans, sepeda motor', nilai: 'Nilai per unit (Rp)', jumlah: 'Jumlah (unit)', mph: 'mis. Toyota Hiace 2019, nopol AA 1234 XY',
@@ -188,15 +189,43 @@
     return m;
   }
 
+  /* Titik koordinat barang tidak bergerak: kolom latitude (garis lintang) dan longitude (garis bujur), derajat desimal.
+     Boleh kosong; bila diisi harus lengkap berpasangan. Isian di formulir satu kolom, mis. "-7.6050, 109.5100" (salinan dari Google Maps). */
+  function d6(x) { return String(Math.round(Number(x) * 1e6) / 1e6); }
+  function koorAda(a) {
+    return !!a && a.latitude != null && a.longitude != null && String(a.latitude).trim() !== '' && String(a.longitude).trim() !== '' &&
+      isFinite(Number(a.latitude)) && isFinite(Number(a.longitude));
+  }
+  function koorTeks(a) { return koorAda(a) ? d6(a.latitude) + ', ' + d6(a.longitude) : ''; }
+  /* Tautan Google Maps. Isinya hanya angka, jadi aman dipasang di href. */
+  function petaUrl(a) { return koorAda(a) ? 'https://www.google.com/maps?q=' + d6(a.latitude) + ',' + d6(a.longitude) : ''; }
+  var KOOR_CONTOH = 'Tulis dua angka dipisah koma, garis lintang lebih dulu lalu garis bujur, mis. -7.6050, 109.5100.';
+  /* Membaca isian koordinat. Menerima "-7.6050, 109.5100", "-7,6050 109,5100", atau "-7.6050; 109.5100" (titik atau koma desimal, tanda ° dibuang).
+     Hasil: {kosong:true} bila kosong, {err:'pesan'} bila salah, {lat, lng} dibulatkan enam desimal. */
+  function bacaKoor(teks) {
+    var t = String(teks == null ? '' : teks).replace(/−/g, '-').replace(/°/g, '').trim();
+    if (!t) return { kosong: true };
+    var a, angka = /^-?\d+(?:[.,]\d+)?$/, koma = (t.match(/,/g) || []).length;
+    /* titik koma memisahkan dua angka; tanpa titik koma, satu koma memisahkan keduanya; selain itu spasi yang memisahkan dan koma berarti desimal */
+    if (t.indexOf(';') >= 0) a = t.split(';').map(function (x) { return x.trim(); });
+    else if (koma === 1) a = t.split(',').map(function (x) { return x.trim(); });
+    else { a = t.split(/\s+/); if (a.length === 2) a[0] = a[0].replace(/,$/, ''); }
+    if (!a || a.length !== 2 || !angka.test(a[0]) || !angka.test(a[1])) return { err: 'Titik koordinat tidak terbaca. ' + KOOR_CONTOH };
+    var lat = Number(a[0].replace(',', '.')), lng = Number(a[1].replace(',', '.'));
+    if (!(Math.abs(lat) <= 90)) return { err: 'Garis lintang harus antara -90 dan 90. ' + KOOR_CONTOH };
+    if (!(Math.abs(lng) <= 180)) return { err: 'Garis bujur harus antara -180 dan 180. ' + KOOR_CONTOH };
+    return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  }
+
   /* Cara membaca dashboard Majelis (kartu "Cara membaca halaman ini"); satu tempat supaya teksnya tidak berbeda dari aturan di atas. */
   var CARA = [
     ['Empat kelompok', 'Tenaga dihitung dalam orang. Tiga kelompok barang dihitung dalam rupiah: barang tidak bergerak (tanah, bangunan, jalan dan jaringan), barang bergerak (kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya), dan aset lainnya (aset tak berwujud, pekerjaan yang belum selesai, persediaan).'],
     ['Nilai aset', 'Jumlah nilai semua catatan barang, tidak termasuk tenaga. Tanah, bangunan, jalan dan jaringan, aset tak berwujud, dan konstruksi dalam pengerjaan diisi nilai seluruhnya; jenis lain dihitung nilai per unit x jumlah.'],
     ['Unit dan ukuran', 'Barang tidak bergerak diukur dengan luas (m²), bidang, dan jumlah bangunan. Barang bergerak dihitung dalam unit; buku dihitung eksemplar dan tidak dicampur ke unit peralatan.'],
     ['Fungsi tiap aset', 'Setiap catatan memuat fungsinya di AUM (dipakai untuk apa), merek atau tipe untuk barang bergerak, dan asal perolehan. Tekan Rincian pada tabel untuk melihatnya per AUM.'],
-    ['Rekap sertifikat', 'Tab Rekap sertifikat menampilkan nomor sertifikat, luas, lokasi, atas nama, tanggal dan harga perolehan, serta tempat penyimpanan semua tanah dan bangunan. Bisa diunduh sebagai CSV untuk Excel.'],
+    ['Rekap sertifikat', 'Tab Rekap sertifikat menampilkan nomor sertifikat, luas, lokasi, titik koordinat (tautan ke peta), atas nama, tanggal dan harga perolehan, serta tempat penyimpanan semua tanah dan bangunan. Bisa diunduh sebagai CSV untuk Excel.'],
     ['Sumber data', 'Diisi oleh AUM masing-masing lewat menu Aset di panelnya. Halaman ini hanya untuk dilihat. AUM yang belum mengisi tetap tampil dengan angka kosong.']
   ];
 
-  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA };
+  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA, koorAda: koorAda, koorTeks: koorTeks, petaUrl: petaUrl, bacaKoor: bacaKoor };
 })();

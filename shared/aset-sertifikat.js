@@ -1,4 +1,4 @@
-/* Rekap sertifikat tanah dan bangunan: satu baris untuk satu tanah atau bangunan, memuat nomor dokumen, luas, lokasi, atas nama, tanggal dan harga perolehan,
+/* Rekap sertifikat tanah dan bangunan: satu baris untuk satu tanah atau bangunan, memuat nomor dokumen, luas, lokasi, titik koordinat, atas nama, tanggal dan harga perolehan,
    tempat penyimpanan, masa berlaku, fungsi, dan kelengkapan isian. Dipakai di dua tempat dengan komponen yang sama:
    - menu Aset di panel AUM (tab Sertifikat): hanya milik AUM itu, dengan tombol Ubah per baris;
    - dashboard Majelis Wakaf (tab Rekap sertifikat): seluruh AUM, dikelompokkan per AUM, hanya-baca. Datanya dari fungsi database aset_aum_sertifikat.
@@ -42,16 +42,18 @@
   /* ---------- CSV ---------- */
   function sel(v) {
     v = v == null ? '' : String(v);
-    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; // sel yang diawali = + - @ dibaca Excel sebagai rumus
+    if (/^[=+\-@\t\r]/.test(v) && !/^-\d+(?:[.,]\d+)?$/.test(v)) v = "'" + v; // sel yang diawali = + - @ dibaca Excel sebagai rumus (angka negatif murni, mis. garis lintang, dibiarkan)
     return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
-  var HEAD = ['AUM', 'Kelompok AUM', 'Jenis aset', 'Nama aset', 'Jenis dokumen', 'Nomor dokumen', 'NIB', 'Luas (m²)', 'Lokasi', 'Atas nama', 'Asal perolehan',
+  /* garis lintang (0) atau bujur (1) untuk CSV: koma desimal supaya terbaca sebagai angka di Excel yang berpemisah titik koma */
+  function koorSel(a, i) { return C.koorAda(a) ? C.koorTeks(a).split(', ')[i].replace('.', ',') : ''; }
+  var HEAD = ['AUM', 'Kelompok AUM', 'Jenis aset', 'Nama aset', 'Jenis dokumen', 'Nomor dokumen', 'NIB', 'Luas (m²)', 'Lokasi', 'Latitude', 'Longitude', 'Atas nama', 'Asal perolehan',
     'Tanggal perolehan', 'Tahun beli', 'Harga perolehan (Rp)', 'Nilai tercatat (Rp)', 'Berlaku sampai', 'Disimpan di', 'Fungsi', 'Keterangan', 'Kelengkapan'];
   function csv(list) {
     var rows = [HEAD.map(sel).join(';')];
     list.forEach(function (a) {
       var k = C.kurang(a);
-      rows.push([s(a.unit), s(a.kelompok), jenisNama(a), s(a.nama), dokNama(a), s(a.no_dokumen), s(a.nib), a.luas_m2 == null ? '' : n(a.luas_m2), s(a.lokasi), s(a.atas_nama), asalNama(a),
+      rows.push([s(a.unit), s(a.kelompok), jenisNama(a), s(a.nama), dokNama(a), s(a.no_dokumen), s(a.nib), a.luas_m2 == null ? '' : n(a.luas_m2), s(a.lokasi), koorSel(a, 0), koorSel(a, 1), s(a.atas_nama), asalNama(a),
         s(a.tgl_perolehan).slice(0, 10), a.tahun_beli || '', a.harga_perolehan == null ? '' : n(a.harga_perolehan), a.nilai == null ? '' : n(a.nilai), s(a.berlaku_sampai).slice(0, 10),
         s(a.penyimpanan), s(a.fungsi), s(a.keterangan), k.length ? 'Belum diisi: ' + k.join(', ') : 'Lengkap'].map(sel).join(';'));
     });
@@ -76,7 +78,7 @@
       if (S.j && a.jenis !== S.j) return false;
       if (S.kurang && !C.kurang(a).length) return false;
       if (!q) return true;
-      return [a.unit, a.kelompok, a.nama, a.no_dokumen, a.nib, a.atas_nama, a.lokasi, a.penyimpanan, a.fungsi, dokNama(a)].map(s).join(' ').toLowerCase().indexOf(q) >= 0;
+      return [a.unit, a.kelompok, a.nama, a.no_dokumen, a.nib, a.atas_nama, a.lokasi, a.penyimpanan, a.fungsi, dokNama(a), C.koorTeks(a)].map(s).join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
 
@@ -131,6 +133,7 @@
         td('Atas nama', esc(s(a.atas_nama))) +
         td('Luas', n(a.luas_m2) > 0 ? num(a.luas_m2) + ' m²' : '', 'num') +
         td('Lokasi', esc(s(a.lokasi))) +
+        td('Koordinat', C.koorAda(a) ? '<a class="as-peta" href="' + esc(C.petaUrl(a)) + '" target="_blank" rel="noopener noreferrer" title="Buka di Google Maps">' + esc(C.koorTeks(a)) + '</a><small class="hint">buka di peta</small>' : '', 'sr-koor') +
         td('Perolehan', (asal ? esc(asal) : '') + (tglp ? '<small class="hint">' + esc(tglp) + '</small>' : '')) +
         td('Harga perolehan', a.harga_perolehan == null ? '' : esc(rp(a.harga_perolehan)), 'num') +
         td('Nilai tercatat', n(a.nilai) > 0 ? esc(rp(a.nilai)) : '', 'num') +
@@ -144,7 +147,7 @@
       var rows = saring(list, S);
       if (!list.length) return o.kosong || '<div class="empty">Belum ada tanah atau bangunan yang dicatat.</div>';
       if (!rows.length) return '<div class="empty">Tidak ada data yang cocok dengan pencarian atau saringan.</div>';
-      var kolom = 12 + (o.aksi ? 1 : 0), out = [], no = 0, urut = [], idx = {};
+      var kolom = 14 + (o.aksi ? 1 : 0), out = [], no = 0, urut = [], idx = {};
       rows.forEach(function (a) {
         var u = s(a.unit_id) || s(a.unit);
         if (!idx.hasOwnProperty(u)) { idx[u] = []; urut.push(u); }
@@ -158,9 +161,9 @@
       });
       var Tt = ringkas(rows);
       out.push('<tr class="as-total"><td class="n"></td><td class="nm" data-l="Total"><b>Total ' + num(rows.length) + ' catatan</b><span class="hint">luas hanya tanah</span></td><td></td><td></td>' +
-        '<td class="num" data-l="Luas tanah"><b>' + num(Tt.luasTanah) + ' m²</b></td><td></td><td></td>' +
+        '<td class="num" data-l="Luas tanah"><b>' + num(Tt.luasTanah) + ' m²</b></td><td></td><td></td><td></td>' +
         '<td class="num" data-l="Harga perolehan"><b>' + (Tt.harga > 0 ? esc(rp(Tt.harga)) : '–') + '</b></td><td class="num" data-l="Nilai tercatat"><b>' + (Tt.nilai > 0 ? esc(rp(Tt.nilai)) : '–') + '</b></td><td></td><td></td><td></td><td></td>' + (o.aksi ? '<td></td>' : '') + '</tr>');
-      return '<div class="tbl-wrap"><table class="tbl lst as-sert" aria-label="Rekap sertifikat"><thead><tr><th class="n">No</th><th>Aset</th><th>Dokumen</th><th>Atas nama</th><th class="num">Luas</th><th>Lokasi</th>' +
+      return '<div class="tbl-wrap"><table class="tbl lst as-sert" aria-label="Rekap sertifikat"><thead><tr><th class="n">No</th><th>Aset</th><th>Dokumen</th><th>Atas nama</th><th class="num">Luas</th><th>Lokasi</th><th>Koordinat</th>' +
         '<th>Perolehan</th><th class="num">Harga perolehan</th><th class="num">Nilai tercatat</th><th>Berlaku sampai</th><th>Disimpan di</th><th>Fungsi</th><th>Kelengkapan</th>' + (o.aksi ? '<th></th>' : '') + '</tr></thead><tbody>' + out.join('') + '</tbody></table></div>';
     }
 

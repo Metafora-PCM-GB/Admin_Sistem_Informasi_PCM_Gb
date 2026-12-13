@@ -181,6 +181,9 @@
         var w = a.tgl_perolehan ? K.tgl(a.tgl_perolehan) : a.tahun_beli ? String(a.tahun_beli) : '–', asal = C.AM[a.asal_perolehan];
         return esc(w) + (asal ? '<div class="hint">' + esc(asal.n) + '</div>' : '');
       }
+      function koordinat(a) {
+        return C.koorAda(a) ? '<a class="as-peta" href="' + esc(C.petaUrl(a)) + '" target="_blank" rel="noopener noreferrer" title="Buka di Google Maps">' + esc(C.koorTeks(a)) + '</a>' : '<span class="hint">–</span>';
+      }
       function dokumen(a) {
         var d = C.DM[a.jenis_dokumen];
         return d ? '<span class="pill ' + (/^(shm|wakaf|hgb|hp|hpl)$/.test(a.jenis_dokumen) ? 'p-done' : 'p-wait') + '" title="' + esc(d.n) + '">' + esc(d.s) + '</span>' + (a.no_dokumen ? '<div class="hint">' + esc(a.no_dokumen) + '</div>' : '') : '<span class="hint">belum diisi</span>';
@@ -190,6 +193,7 @@
         if (J.tempat === false) cols.push({ h: 'Lokasi', v: function (a) { return esc(a.lokasi || ''); } });
         cols.push({ h: 'Luas (m²)', c: 'num', v: function (a) { return num(a.luas_m2); }, f: num(luas) });
         cols.push({ h: jenis === 'tanah' ? 'Bidang' : 'Jumlah', c: 'num', v: function (a) { return num(a.jumlah); }, f: num(jml) });
+        if (J.peta) cols.push({ h: 'Koordinat', v: koordinat });
         if (J.dok) cols.push({ h: 'Dokumen', v: dokumen });
         cols.push({ h: 'Perolehan', v: perolehan });
         if (J.kond) cols.push({ h: 'Kondisi', v: function (a) { return esc(a.kondisi || '–'); } });
@@ -236,6 +240,7 @@
         (J.merek ? F('Merek, tipe, atau spesifikasi', K.inp('asMerek', a.merek || '', 'maxlength="200" placeholder="' + esc(J.mph || '') + '"'), { f: 'asMerek', full: true }) : '') +
         F('Fungsi atau penggunaan di AUM', K.inp('asFungsi', a.fungsi || '', 'maxlength="500" placeholder="' + esc(J.fph) + '"'), { f: 'asFungsi', full: true, hint: 'Dipakai untuk apa di AUM ini.' }) +
         (letak ? F(lahan ? 'Lokasi' : 'Ditempatkan di', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(lahan ? J.lokasi : 'mis. Ruang kelas 3A, gudang lantai 1') + '"'), { f: 'asLok', full: true }) : '') +
+        (J.peta ? F('Titik koordinat', K.inp('asKoor', C.koorTeks(a), 'maxlength="60" autocomplete="off" inputmode="text" placeholder="mis. -7.6050, 109.5100"'), { f: 'asKoor', full: true, hint: 'Boleh dikosongkan. Di Google Maps tekan lama atau klik kanan pada titik lokasi, lalu salin dua angka yang muncul (garis lintang, garis bujur) dan tempel di sini.' }) : '') +
         sec('Jumlah dan nilai') +
         F(J.jumlah, K.inp('asJml', a.jumlah == null ? 1 : a.jumlah, 'inputmode="numeric" autocomplete="off"'), { f: 'asJml' }) +
         F(J.nilai, K.inp('asNilai', a.nilai ? Number(a.nilai).toLocaleString('id-ID') : '', 'inputmode="numeric" autocomplete="off" placeholder="0"'), { f: 'asNilai' }) +
@@ -267,6 +272,8 @@
           }
           if (bs && (!/^\d{4}-\d{2}-\d{2}$/.test(bs) || Number(bs.slice(0, 4)) < 1900)) throw new Error('Tanggal masa berlaku tidak valid.');
           if (tgl && bs && bs < tgl) throw new Error('Masa berlaku tidak boleh lebih awal dari tanggal perolehan.');
+          var koor = J.peta ? C.bacaKoor(K.v(mm.root, 'asKoor')) : { kosong: true };
+          if (koor.err) throw new Error(koor.err);
           var rec = {
             nama: nama, tahun_beli: th ? Number(th) : null, nilai: K.n(mm.root, 'asNilai'), jumlah: K.n(mm.root, 'asJml'),
             kondisi: J.kond ? K.v(mm.root, 'asKond') : null, luas_m2: lahan ? K.n(mm.root, 'asLuas') : null,
@@ -274,6 +281,7 @@
             fungsi: K.v(mm.root, 'asFungsi') || null, asal_perolehan: K.v(mm.root, 'asAsal') || null
           };
           if (J.merek) rec.merek = K.v(mm.root, 'asMerek') || null;
+          if (J.peta) { rec.latitude = koor.kosong ? null : koor.lat; rec.longitude = koor.kosong ? null : koor.lng; }
           if (dok) {
             var hg = digit(K.v(mm.root, 'asHarga'));
             rec.tgl_perolehan = tgl || null; rec.harga_perolehan = hg === '' ? null : Number(hg);
