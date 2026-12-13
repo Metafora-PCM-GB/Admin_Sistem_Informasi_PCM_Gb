@@ -363,8 +363,10 @@
         if (!idx.hasOwnProperty(g)) { idx[g] = []; urut.push(g); }
         idx[g].push(a);
       });
-      urut.forEach(function (g) {
+      urut.forEach(function (g, gi) {
         var T = jumlah(idx[g]);
+        /* jarak antar kelompok (Kesehatan, Pendidikan, dan lain-lain) bila tampil lebih dari satu kelompok, mis. pada pilihan Semua */
+        if (gi > 0) out.push('<tr class="as-gap" aria-hidden="true"><td colspan="' + span + '"></td></tr>');
         out.push('<tr class="as-grp"><td colspan="' + span + '">' + esc(g) + ' <span class="hint">· ' + T.aum + ' AUM · ' + T.terdata + ' sudah mengisi</span></td></tr>');
         idx[g].forEach(function (a) {
           var A = jumlah([a]), tot = A.nilai;

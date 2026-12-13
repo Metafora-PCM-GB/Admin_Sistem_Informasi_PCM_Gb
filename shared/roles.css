@@ -486,3 +486,23 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
   .as-sert tr.as-total td{border:0;padding:0;background:none}
   .as-sert tr.as-total>.nm{background:none}
 }
+
+/* Jarak antar kelompok AUM (Kesehatan, Pendidikan, dan lain-lain) pada daftar aset per AUM dan rekap sertifikat bila tampil lebih dari satu kelompok */
+.as-tbl tr.as-gap td,.as-sert tr.as-gap td{padding:0;height:30px;background:var(--bg);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+.as-tbl tr.as-grp td,.as-sert tr.as-grp td{padding-block:13px;border-bottom:1px solid var(--line)}
+@media (max-width:699px){
+  .as-tbl tr.as-gap,.as-sert tr.as-gap{display:block;padding:0;height:22px;background:var(--bg);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+  .as-tbl tr.as-gap td,.as-sert tr.as-gap td{display:none}
+  .as-tbl tr.as-grp,.as-sert tr.as-grp{padding:12px 14px}
+}
+
+/* Rekap sertifikat: jarak antar bagian (ringkasan, jenis dokumen, pencarian, saringan, tabel) dilonggarkan */
+.card-b.as-srb{gap:22px;padding-bottom:24px}
+.as-srb .as-dokrk{margin-top:0;gap:8px 10px}
+.as-srb #srBar{display:flex;flex-direction:column;gap:18px}
+.as-srb #srBar .toolbar{gap:12px}
+.as-srb #srBar .chips{gap:10px}
+@media (max-width:699px){
+  .card-b.as-srb{gap:18px;padding-bottom:20px}
+  .as-srb #srBar{gap:14px}
+}

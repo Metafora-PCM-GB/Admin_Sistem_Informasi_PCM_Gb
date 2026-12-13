@@ -150,8 +150,9 @@
         if (!idx.hasOwnProperty(u)) { idx[u] = []; urut.push(u); }
         idx[u].push(a);
       });
-      urut.forEach(function (u) {
+      urut.forEach(function (u, ui) {
         var g = idx[u], T = ringkas(g);
+        if (o.unit && ui > 0) out.push('<tr class="as-gap" aria-hidden="true"><td colspan="' + kolom + '"></td></tr>');
         if (o.unit) out.push('<tr class="as-grp"><td colspan="' + kolom + '">' + (n(g[0].urut) ? n(g[0].urut) + ' · ' : '') + esc(g[0].unit) + ' <span class="hint">· ' + esc(s(g[0].kelompok)) + ' · ' + num(g.length) + ' catatan · tanah ' + num(T.luasTanah) + ' m²</span></td></tr>');
         g.forEach(function (a) { out.push(baris(a, ++no)); });
       });
@@ -164,7 +165,7 @@
     }
 
     host.innerHTML = '<div class="card"><div class="card-h"><h2>Rekap sertifikat tanah dan bangunan</h2><span class="hint">' + (o.unit ? 'seluruh AUM · ' : '') + num(R.total) + ' catatan</span></div>' +
-      '<div class="card-b stack">' + atas() + '<div id="srBar">' + bar() + '</div></div><div id="srTabel">' + tabel() + '</div></div>';
+      '<div class="card-b stack as-srb">' + atas() + '<div id="srBar">' + bar() + '</div></div><div id="srTabel">' + tabel() + '</div></div>';
 
     function segar() { var t = host.querySelector('#srTabel'), b = host.querySelector('#srBar'); if (t) t.innerHTML = tabel(); if (b) { var q = b.querySelector('#srQ'), f = q && document.activeElement === q; b.innerHTML = bar(); if (f) { var q2 = b.querySelector('#srQ'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } } }
     host.addEventListener('click', function (e) {
