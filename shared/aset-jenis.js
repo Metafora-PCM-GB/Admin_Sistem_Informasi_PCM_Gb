@@ -219,12 +219,52 @@
 
   /* Semua teks penjelasan ditulis untuk AUM. Menu Aset di panel PRM dan ORTOM memakai teks yang sama dengan kata AUM diganti PRM atau ORTOM. */
   function sebut(t, label) { return label && label !== 'AUM' ? String(t == null ? '' : t).replace(/\bAUM\b/g, label) : t; }
-  /* Contoh isian (placeholder) tanah dan bangunan untuk PRM dan ORTOM; jenis lain memakai contoh umum yang sama. Hanya teks bantu, tidak ikut disimpan. */
+  /* Contoh isian dan teks penjelasan untuk PRM dan ORTOM. Teks asli ditulis untuk AUM (kampus, rumah sakit, sekolah), jadi tiap jenis yang contohnya khas AUM
+     diganti contoh umum organisasi (masjid, kantor, aula, pengajian). Kunci: ph (contoh nama), lokasi, fph (contoh fungsi), mph (contoh merek), tempat (contoh "Ditempatkan di"),
+     fungsi, isi, cara (teks penjelasan). Kunci yang tidak ada di sini memakai teks asli dengan kata AUM diganti PRM atau ORTOM. Hanya teks bantu, tidak ikut disimpan. */
   var UMUM = {
     tanah: { ph: 'mis. Tanah masjid, tanah kantor, tanah wakaf pemakaman', lokasi: 'mis. Desa Semanding, Gombong', fph: 'mis. Lahan masjid, halaman kantor, dan lapangan kegiatan' },
-    bangunan: { ph: 'mis. Masjid, kantor, aula pertemuan, gudang', lokasi: 'mis. Dusun Semanding, lantai 1', fph: 'mis. Tempat ibadah, rapat, dan pengajian' }
+    bangunan: { ph: 'mis. Masjid, kantor, aula pertemuan, gudang', lokasi: 'mis. Dusun Semanding, lantai 1', fph: 'mis. Tempat ibadah, rapat, dan pengajian',
+      fungsi: 'Gedung dan ruang tempat kegiatan AUM dijalankan: masjid, kantor, aula, ruang pertemuan, gudang.',
+      isi: 'Masjid dan musala, kantor, aula, ruang pertemuan, gedung TPA atau pendidikan, gudang, rumah dinas, toko.' },
+    jaringan: { lokasi: 'mis. Masjid Al-Ikhlas, sisi barat', fph: 'mis. Akses jalan ke masjid dan pagar sisi barat',
+      ph: 'mis. jalan lingkungan, pagar keliling, instalasi listrik, jaringan air bersih',
+      fungsi: 'Prasarana yang menunjang bangunan dan lahan: akses jalan, pagar, listrik, dan air.',
+      isi: 'Jalan lingkungan, jembatan, pagar keliling, saluran air dan drainase, instalasi listrik, jaringan air bersih.' },
+    kendaraan: { ph: 'mis. Mobil operasional, mobil jenazah, sepeda motor', mph: 'mis. Honda Beat 2021, nopol AA 1234 XY', fph: 'mis. Kegiatan dakwah keliling, layanan jenazah',
+      fungsi: 'Sarana angkut kegiatan dan layanan AUM: operasional, ambulans, kendaraan dakwah, dan pengiriman barang.',
+      isi: 'Mobil operasional, ambulans, mobil jenazah, pikap, sepeda motor, mobil dakwah.' },
+    mesin: { ph: 'mis. genset, pompa air, mesin pemotong rumput, mesin jahit', fph: 'mis. Listrik cadangan saat padam, pompa air masjid',
+      fungsi: 'Peralatan yang menunjang kegiatan dan layanan: listrik cadangan, pompa air, alat kebersihan, mesin usaha.',
+      isi: 'Genset, pompa air, mesin jahit, mesin pemotong rumput, mesin usaha kecil, alat bengkel.' },
+    elektronik: { ph: 'mis. laptop, proyektor, sound system, CCTV, printer', fph: 'mis. Administrasi kantor, sound system pengajian',
+      fungsi: 'Perangkat untuk administrasi, kegiatan, pengajian, dan keamanan.',
+      isi: 'Komputer, laptop, printer, proyektor, sound system, AC, CCTV, televisi.' },
+    mebel: { ph: 'mis. meja, kursi, lemari arsip, karpet, rak', fph: 'mis. Perabot ruang rapat',
+      fungsi: 'Perabot tempat bekerja, rapat, beribadah, dan melayani.',
+      isi: 'Meja, kursi, lemari arsip, rak, karpet, tikar, papan tulis.' },
+    medis: { ph: 'mis. tensimeter, timbangan, kursi roda, kotak P3K', mph: 'mis. Tensimeter digital Omron', fph: 'mis. Layanan kesehatan warga, pemeriksaan di posyandu',
+      fungsi: 'Alat untuk kegiatan kesehatan dan sosial: pemeriksaan dasar, posyandu, dan pertolongan pertama.',
+      isi: 'Tensimeter, timbangan, kursi roda, tongkat, kotak P3K, alat pemeriksaan dasar.' },
+    buku: { ph: 'mis. buku pengajian, kitab, Al-Qur’an, buku perpustakaan masjid', fph: 'mis. Perpustakaan masjid, bahan pengajian',
+      fungsi: 'Sumber belajar, rujukan, dan bacaan jamaah.',
+      isi: 'Buku pengajian, kitab, Al-Qur’an, buku perpustakaan masjid, koleksi rujukan.' },
+    barang: { ph: 'mis. peralatan dapur, alat olahraga, alat musik, perlengkapan ibadah', fph: 'mis. Kegiatan olahraga pemuda, dapur acara',
+      isi: 'Peralatan dapur, alat olahraga, alat musik, perlengkapan ibadah, seragam, perlengkapan acara.' },
+    takberwujud: { ph: 'mis. lisensi perangkat lunak, domain situs web, hak cipta, merek, hak sewa', fph: 'mis. Situs web organisasi, lisensi antivirus',
+      isi: 'Lisensi perangkat lunak, domain dan situs web, hak cipta, merek, izin, hak sewa jangka panjang.' },
+    kdp: { ph: 'mis. pembangunan aula, renovasi masjid', lokasi: 'mis. Dusun Semanding', fph: 'mis. Pembangunan aula lantai 2',
+      isi: 'Pembangunan gedung baru, renovasi besar, perluasan masjid atau aula yang masih berjalan.' },
+    persediaan: { ph: 'mis. alat tulis, bahan konsumsi acara, barang dagangan, bahan kegiatan', fph: 'mis. Bahan kegiatan Ramadan',
+      isi: 'Alat tulis, bahan konsumsi acara, bahan kegiatan, barang dagangan, perlengkapan habis pakai.' }
   };
-  function contoh(jenis, kunci, label) { var u = label && label !== 'AUM' && UMUM[jenis] && UMUM[jenis][kunci]; return u || (J[jenis] || {})[kunci] || ''; }
+  var TEMPAT_UMUM = 'mis. Ruang rapat, gudang, kantor', TEMPAT_AUM = 'mis. Ruang kelas 3A, gudang lantai 1';
+  /* Satu teks untuk satu jenis. Label AUM memakai teks asli; PRM dan ORTOM memakai UMUM bila ada, kalau tidak teks asli dengan kata AUM diganti label. */
+  function contoh(jenis, kunci, label) {
+    var aum = !label || label === 'AUM', u = !aum && UMUM[jenis] && UMUM[jenis][kunci];
+    if (kunci === 'tempat') return aum ? TEMPAT_AUM : TEMPAT_UMUM;
+    return sebut(u || (J[jenis] || {})[kunci] || '', label);
+  }
 
   /* Cara membaca dashboard Majelis (kartu "Cara membaca halaman ini"); satu tempat supaya teksnya tidak berbeda dari aturan di atas. */
   var CARA = [

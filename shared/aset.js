@@ -142,7 +142,7 @@
         C.G.map(function (g) {
           return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b></div><p class="as-jk">' + esc(seb(g.fungsi)) + ' ' + esc(seb(g.cara)) + '</p>' +
             g.jenis.map(function (j) {
-              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(seb(j.fungsi)) + '</span><small>Dicatat: ' + esc(seb(j.isi)) + '</small><small>Cara hitung: ' + esc(seb(j.cara)) + '</small></div>';
+              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(cth(j.k, 'fungsi')) + '</span><small>Dicatat: ' + esc(cth(j.k, 'isi')) + '</small><small>Cara hitung: ' + esc(cth(j.k, 'cara')) + '</small></div>';
             }).join('') + '</div>';
         }).join('') +
         (aumP ? '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(T.fungsi) + ' ' + esc(T.cara) + '</p></div>' : '') +
@@ -214,7 +214,7 @@
         return '<tr>' + cols.map(function (c) { return '<td' + (c.c ? ' class="' + c.c + '"' : '') + '>' + c.v(a) + '</td>'; }).join('') + act + '</tr>';
       }).join('');
       var foot = '<tr class="as-tr">' + cols.map(function (c, i) { return i === 0 ? '<td><b>Total</b></td>' : c.f != null ? '<td class="' + (c.c || 'num') + '"><b>' + c.f + '</b></td>' : '<td></td>'; }).join('') + '<td></td></tr>';
-      var info = '<div class="as-info" style="--gc:' + C.GM[J.g].warna + '"><div><span>Untuk apa</span><p>' + esc(seb(J.fungsi)) + '</p></div><div><span>Yang dicatat</span><p>' + esc(seb(J.isi)) + '</p></div><div><span>Cara menghitung</span><p>' + esc(seb(J.cara)) + '</p></div></div>';
+      var info = '<div class="as-info" style="--gc:' + C.GM[J.g].warna + '"><div><span>Untuk apa</span><p>' + esc(cth(jenis, 'fungsi')) + '</p></div><div><span>Yang dicatat</span><p>' + esc(cth(jenis, 'isi')) + '</p></div><div><span>Cara menghitung</span><p>' + esc(cth(jenis, 'cara')) + '</p></div></div>';
       box.innerHTML = '<div class="card"><div class="card-h"><h2>' + esc(J.judul) + ' · ' + esc(nmU) + '</h2><button class="btn lime sm" type="button" id="asTambah">' + ic('plus', 'i-s') + 'Tambah ' + esc(J.kata) + '</button></div>' + info +
         (list.length ? '<div class="tbl-wrap"><table class="tbl lst as-daftar"><thead><tr>' + head + '</tr></thead><tbody>' + rows + foot + '</tbody></table></div>'
           : '<div class="empty">Belum ada data ' + esc(J.kata) + '. Tekan Tambah.</div>') + '</div>';
@@ -241,9 +241,9 @@
       var dokOpt = [['', 'Belum diisi']].concat(C.dokUntuk(jenis).map(function (x) { return [x.k, x.n]; }));
       var m = K.form((baru ? 'Tambah ' : 'Ubah ') + J.kata, '<div class="fgrid">' +
         F(J.nama, K.inp('asNama', a.nama || '', 'maxlength="300" placeholder="' + esc(cth(jenis, 'ph')) + '"'), { f: 'asNama', req: true, full: true }) +
-        (J.merek ? F('Merek, tipe, atau spesifikasi', K.inp('asMerek', a.merek || '', 'maxlength="200" placeholder="' + esc(J.mph || '') + '"'), { f: 'asMerek', full: true }) : '') +
+        (J.merek ? F('Merek, tipe, atau spesifikasi', K.inp('asMerek', a.merek || '', 'maxlength="200" placeholder="' + esc(cth(jenis, 'mph')) + '"'), { f: 'asMerek', full: true }) : '') +
         F('Fungsi atau penggunaan di ' + LB, K.inp('asFungsi', a.fungsi || '', 'maxlength="500" placeholder="' + esc(cth(jenis, 'fph')) + '"'), { f: 'asFungsi', full: true, hint: 'Dipakai untuk apa di ' + LB + ' ini.' }) +
-        (letak ? F(lahan ? 'Lokasi' : 'Ditempatkan di', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(lahan ? cth(jenis, 'lokasi') : 'mis. Ruang kelas 3A, gudang lantai 1') + '"'), { f: 'asLok', full: true }) : '') +
+        (letak ? F(lahan ? 'Lokasi' : 'Ditempatkan di', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(lahan ? cth(jenis, 'lokasi') : cth(jenis, 'tempat')) + '"'), { f: 'asLok', full: true }) : '') +
         (J.peta ? F('Titik koordinat', K.inp('asKoor', C.koorTeks(a), 'maxlength="60" autocomplete="off" inputmode="text" placeholder="mis. -7.6050, 109.5100"'), { f: 'asKoor', full: true, hint: 'Boleh dikosongkan. Di Google Maps tekan lama atau klik kanan pada titik lokasi, lalu salin dua angka yang muncul (garis lintang, garis bujur) dan tempel di sini.' }) : '') +
         sec('Jumlah dan nilai') +
         F(J.jumlah, K.inp('asJml', a.jumlah == null ? 1 : a.jumlah, 'inputmode="numeric" autocomplete="off"'), { f: 'asJml' }) +

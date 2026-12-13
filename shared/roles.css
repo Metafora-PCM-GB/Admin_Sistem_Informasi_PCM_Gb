@@ -453,6 +453,13 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
 .as-daftar td.nilai,.as-daftar th.nilai{padding-left:30px}
 .as-daftar td .hint{display:block;margin-top:3px;line-height:1.45}
 .as-daftar td:first-child{min-width:240px}
+@media (min-width:700px){
+  .as-daftar th,.as-daftar td{padding-left:8px;padding-right:8px}
+  .as-daftar td.act-c{padding-left:2px;padding-right:6px}
+  .as-daftar th:first-child,.as-daftar td:first-child{padding-left:14px;min-width:170px}
+  .as-daftar th{letter-spacing:.03em}
+  .as-daftar td.nilai,.as-daftar th.nilai{padding-left:16px}
+}
 .as-jh span{padding-left:18px}
 .as-gh span{padding-left:18px}
 @media (max-width:1099px){.as-info{grid-template-columns:minmax(0,1fr)}.as-cr{grid-template-columns:minmax(0,1fr)}}
@@ -460,7 +467,9 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
   .as-info{margin:14px 14px 12px;padding:13px 14px}
   .as-ban{padding:18px 18px}
   .as-page .hero-num{gap:16px}
-  .keu-kpi>div.as-tot{padding:15px 16px}
+  .keu-kpi>div.as-tot{padding:15px 16px;grid-column:1/-1}
+  .keu-kpi>div.as-tot b{white-space:nowrap;overflow-wrap:normal}
+  .keu-kpi>div.as-tot ~ div:last-child{grid-column:1/-1}
   .as-cara>summary{padding:14px}
   .as-cr{gap:16px}
   .as-tbl th.num:not(.hs),.as-tbl td.num:not(.hs){padding:0}
@@ -509,5 +518,6 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
 /* titik koordinat aset tidak bergerak: tautan ke Google Maps */
 .as-peta{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--green);text-decoration:underline;text-underline-offset:2px;font-weight:600}
 .as-peta:hover{text-decoration-thickness:2px}
+.as-daftar .as-peta{white-space:normal}
 .as-peta:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
 table.tbl.lst td.sr-koor{white-space:nowrap}
