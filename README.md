@@ -53,7 +53,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 
 **Keuangan**
 - Pemasukan dan pengeluaran dicatat lewat fungsi database. Transaksi tidak bisa diubah, hanya dibatalkan dengan alasan lalu dicatat ulang.
-- Dashboard periode, alur kas, tunai dan transfer per bank atau e-wallet, Setoran AUM (Infak dan SWO), nota foto atau PDF.
+- Dashboard periode, alur kas dan perjalanan saldo, tunai dan transfer per bank atau e-wallet, Setoran AUM (Infak dan SWO), nota foto atau PDF.
 - Kas bon dan permohonan dana dari semua peran, disetujui dan dicairkan Bendahara.
 - Unduhan Excel keuangan (ringkasan, buku kas, pemasukan, pengeluaran, kas bon) dan PDF gabungan nota.
 
