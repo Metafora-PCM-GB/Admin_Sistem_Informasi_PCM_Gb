@@ -35,7 +35,7 @@ Aplikasi berupa situs statis (HTML, CSS, JavaScript tanpa proses build) yang ber
 | Superadmin | `admin/` | Pimpinan dan pengelola sistem | Aplikasi Admin penuh: surat masuk dan keluar, ACC, tracking, laporan, keuangan, templat surat, pengaturan, reset kata sandi, inventaris PCM. Menu samping memuat dropdown ke semua panel peran. |
 | Sekretaris | `sekretaris/` | Sekretariat PCM | Buat Surat, Surat Masuk (catat dan lihat scan), Surat Keluar, Jadwal Rapat, Notulensi, Arsip Dokumen |
 | Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran, Nota dan Riwayat, Setoran AUM, Kas Bon, unduhan Excel dan PDF nota |
-| Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM. |
+| Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Akun Majelis induk dan Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM (majelis lain tidak). |
 | PRM | `prm/` | 15 Pimpinan Ranting | Sama dengan Majelis, ditambah menu Aset |
 | ORTOM | `ortom/` | 7 organisasi otonom | Sama dengan PRM |
 | AUM | `aum/` | 25 amal usaha | Sama dengan PRM, ditambah data tenaga dan akademik (khusus kampus) di menu Aset |
@@ -65,7 +65,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 - Menu Aset ada di AUM, PRM, dan ORTOM. Mencatat 13 jenis aset dalam tiga kelompok: tidak bergerak (tanah, bangunan, jalan dan jaringan), bergerak (kendaraan, mesin dan peralatan, elektronik dan komputer, mebel, alat kesehatan dan laboratorium, buku dan koleksi, barang lainnya), dan aset lainnya (tak berwujud, konstruksi dalam pengerjaan, persediaan).
 - Tiap catatan memuat fungsi, merek, asal dan tanggal perolehan, harga perolehan, lokasi, dan untuk tanah dan bangunan dokumen kepemilikan (jenis, nomor, NIB, atas nama, masa berlaku, tempat penyimpanan) serta titik koordinat yang tertaut ke Google Maps.
 - Tab Ringkasan, daftar per jenis, dan Sertifikat. AUM juga punya tab Tenaga (karyawan, tenaga pengajar, teknisi IT, tenaga tambahan) dan, untuk kampus, fakultas, program studi, mahasiswa, dan alumni.
-- Dashboard Aset AUM (khusus Majelis Pendayagunaan Wakaf dan Superadmin) menampilkan nilai aset seluruh 25 AUM: kartu total, komposisi per jenis, kondisi, peringkat, tabel 25 AUM, jendela Rincian, dan Rekap sertifikat dengan unduhan CSV. Aset PRM dan ORTOM tidak ikut dashboard ini.
+- Dashboard Aset AUM (khusus akun Majelis induk, Majelis Pendayagunaan Wakaf, dan Superadmin) menampilkan nilai aset seluruh 25 AUM: kartu total, komposisi per jenis, kondisi, peringkat, tabel 25 AUM, jendela Rincian, dan Rekap sertifikat dengan unduhan CSV. Aset PRM dan ORTOM tidak ikut dashboard ini.
 - Acuan pembagian: KUHPerdata pasal 504 sampai 518, Permendagri 108/2016, dan PMK 109/PMK.06/2009.
 
 **Akun**
@@ -111,7 +111,7 @@ Setiap panel memasang modul `PCM.panels[peran] = { nav, view, keluar }`. Item me
 - **Tabel utama**: `surat_masuk`, `surat_keluar`, `keuangan`, `inventaris`, `notifikasi`, `nomor`, `pengaturan`, `profil`, `unit`, `kegiatan`, `dokumentasi`, `aset`, `aum_prodi`, `aum_data`, `rapat`, `notulensi`, `arsip_dokumen`, dan tabel kas bon.
 - **RLS aktif di semua tabel.** Tiap peran hanya membaca dan menulis datanya sendiri. Aturan akses unit memakai `private.unit_boleh()`: akun induk untuk semua unit sejenis, akun unit hanya untuk unitnya.
 - **Aksi penting lewat fungsi `SECURITY DEFINER`** yang memeriksa peran ulang di sisi database (membuat dan menghapus surat, ACC, mencatat dan membatalkan kas, kas bon, menghapus surat, reset kata sandi). Role anonim hanya boleh menjalankan segelintir fungsi bantu.
-- **Aset AUM untuk Wakaf**: fungsi `aset_aum_ringkasan`, `aset_aum_rincian`, dan `aset_aum_sertifikat` hanya menjawab Superadmin dan Majelis Pendayagunaan Wakaf, dan hanya memuat unit AUM.
+- **Aset AUM untuk Wakaf**: fungsi `aset_aum_ringkasan`, `aset_aum_rincian`, dan `aset_aum_sertifikat` hanya menjawab Superadmin, akun Majelis induk (login `majelis`, tanpa unit), dan Majelis Pendayagunaan Wakaf, dan hanya memuat unit AUM.
 - **Storage**: bucket privat `berkas` (folder per peran, maksimal 8 MB; jpeg, png, webp, pdf) dan bucket `scan` untuk nota dan scan surat.
 - **Kunci**: `shared/config.js` hanya berisi kunci publishable, yang memang publik. **Jangan pernah menaruh kunci `service_role` di repo atau halaman web.**
 - Matikan "Allow new users to sign up" di Supabase Auth supaya orang luar tidak bisa mendaftar sendiri.

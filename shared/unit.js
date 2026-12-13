@@ -6,7 +6,7 @@
    Dua jenis akun: akun induk (profil.unit kosong, mis. username "prm") membawahi semua unit sejenis dan memakai kotak pilih unit;
    akun unit (profil.unit berisi id unit, mis. "prm-wero") hanya melihat unitnya sendiri. Akun unit langsung masuk ke unitnya, tanpa kotak
    pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini.
-   Khusus akun Majelis Pendayagunaan Wakaf (dan Superadmin): menu Aset AUM, ringkasan aset seluruh AUM (shared/aset-aum.js).
+   Khusus akun Majelis induk, akun Majelis Pendayagunaan Wakaf, dan Superadmin (majelis lain tidak): menu Aset AUM, ringkasan aset seluruh AUM (shared/aset-aum.js).
    Menu itu hanya dipasang bila database menjawab boleh (fungsi aset_aum_boleh); akun lain tidak melihatnya. */
 (function () {
   'use strict';
@@ -688,7 +688,7 @@
 
     return {
       nav: nav,
-      /* dipanggil dashboard.js sebelum menu digambar: pasang menu Aset AUM bila akun ini berhak (hanya Majelis Wakaf dan Superadmin) */
+      /* dipanggil dashboard.js sebelum menu digambar: pasang menu Aset AUM bila akun ini berhak (Majelis induk, Majelis Wakaf, dan Superadmin) */
       siap: function () {
         if (role !== 'majelis' || !PCM.asetAum) return null;
         return PCM.asetAum.boleh(D()).then(function (ya) {

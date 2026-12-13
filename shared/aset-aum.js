@@ -3,7 +3,7 @@
    tenaga tambahan, serta mahasiswa dan alumni bagi perguruan tinggi), Barang tidak bergerak (tanah, bangunan, jalan dan jaringan), Barang bergerak
    (kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya), dan Aset lainnya (aset tak berwujud, konstruksi dalam pengerjaan, persediaan).
    Daftar jenis ada di shared/aset-jenis.js.
-   KHUSUS akun Majelis Pendayagunaan Wakaf (dan Superadmin). Batas sebenarnya dijaga database: data hanya keluar lewat tiga fungsi
+   KHUSUS akun Majelis induk (login "majelis"), akun Majelis Pendayagunaan Wakaf, dan Superadmin; majelis lain tidak. Batas sebenarnya dijaga database: data hanya keluar lewat tiga fungsi
    (aset_aum_boleh, aset_aum_ringkasan, aset_aum_rincian, aset_aum_sertifikat) yang memeriksa akun pemanggil; tabel aset, aum_data, dan aum_prodi tetap terkunci per AUM.
    Halaman ini hanya-baca: aset dan tenaga diisi dan diubah oleh AUM masing-masing lewat menu Aset di panel AUM.
    Dua tab: Ringkasan aset (kartu "Cara membaca halaman ini", grafik, tabel per AUM, Rincian) dan Rekap sertifikat (semua tanah dan bangunan seluruh AUM: nomor dokumen, luas,
@@ -91,7 +91,7 @@
         if (!hidup()) return;
         var m = (e && e.message) || '';
         if (/izin|diizinkan/i.test(m)) {
-          kosongKartu('Khusus Majelis Pendayagunaan Wakaf', 'Aset seluruh AUM hanya dapat dilihat oleh akun Majelis Pendayagunaan Wakaf. Setiap AUM tetap mengelola asetnya sendiri di panel AUM.');
+          kosongKartu('Khusus Majelis dan Majelis Pendayagunaan Wakaf', 'Aset seluruh AUM hanya dapat dilihat oleh akun Majelis (induk) dan akun Majelis Pendayagunaan Wakaf. Setiap AUM tetap mengelola asetnya sendiri di panel AUM.');
         } else {
           kosongKartu('Aset AUM belum bisa dimuat', m || 'Periksa koneksi internet, lalu coba lagi.', '<button class="btn" type="button" data-as="muat">Coba lagi</button>');
         }
@@ -454,7 +454,7 @@
       var rinciTetap = ['Tanah ' + num(tn.unit) + ' bidang', 'Bangunan ' + num(bg.unit)].concat(jr.unit > 0 ? ['Jalan dan jaringan ' + num(jr.unit)] : []).join(' · ');
       el.innerHTML = '<div class="unit-body as-page">' +
         K.hero({
-          tag: 'Majelis Pendayagunaan Wakaf', eyebrow: 'Nilai aset tercatat seluruh AUM', big: rp(T.nilai), kecil: true,
+          tag: 'Aset AUM', eyebrow: 'Nilai aset tercatat seluruh AUM', big: rp(T.nilai), kecil: true,
           judul: T.terdata + ' dari ' + T.aum + ' AUM sudah mengisi data aset',
           teks: 'Dihitung dari menu Aset tiap AUM. Halaman ini hanya untuk dilihat; data diubah oleh AUM masing-masing.',
           sub: [[null, 'Diperbarui pukul ' + waktu]],
