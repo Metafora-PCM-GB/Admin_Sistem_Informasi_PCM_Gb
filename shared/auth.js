@@ -20,7 +20,7 @@
     majelis: { label: 'Majelis', contoh: 'majelis-tabligh' },
     prm: { label: 'PRM', contoh: 'prm-wero' },
     ortom: { label: 'ORTOM', contoh: 'ortom-tapak-suci' },
-    aum: { label: 'AUM', contoh: 'aum-pku-holding' }
+    aum: { label: 'AUM', contoh: 'aum-unimugo' }
   };
 
   /* sesi lama yang tersimpan permanen di perangkat (localStorage) dibuang supaya tidak ada yang masuk otomatis */

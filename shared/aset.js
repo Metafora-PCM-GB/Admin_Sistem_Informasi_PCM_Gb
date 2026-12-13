@@ -1,23 +1,17 @@
-/* Menu Aset untuk peran AUM. Isinya per AUM yang dipilih: pengadaan barang, tanah, kendaraan, jumlah SDM
-   (karyawan, dosen, teknisi IT, tenaga tambahan), dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8,
+/* Menu Aset untuk peran AUM. Isinya per AUM yang dipilih: pencatatan aset menurut jenis (tanah, bangunan, kendaraan, mesin dan peralatan,
+   elektronik dan komputer, mebel, alat kesehatan dan laboratorium, buku, barang lainnya; daftar lengkapnya di shared/aset-jenis.js),
+   jumlah SDM (karyawan, dosen, teknisi IT, tenaga tambahan), dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8,
    jumlah fakultas, jumlah prodi, dan alumni tercatat. Tabel: aset, aum_data, aum_prodi (RLS: hanya peran aum atau admin). */
 (function () {
   'use strict';
   var PCM = window.PCM;
+  var C = PCM.asetJenis;
 
   var KOND = ['baik', 'rusak ringan', 'rusak berat'];
   var SMT = [1, 2, 3, 4, 5, 6, 7, 8];
-  var JENIS = {
-    barang: { judul: 'Barang', nama: 'Nama barang', ph: 'mis. AC, laptop, proyektor', nilai: 'Harga atau nilai per unit (Rp)', jumlah: 'Jumlah (unit)', kond: true },
-    tanah: { judul: 'Tanah', nama: 'Nama atau letak tanah', ph: 'mis. Tanah kampus 1 Gombong', nilai: 'Harga atau nilai seluruhnya (Rp)', jumlah: 'Jumlah bidang tanah (tersebar)', kond: false },
-    kendaraan: { judul: 'Kendaraan', nama: 'Jenis kendaraan', ph: 'mis. Bus, minibus, sepeda motor', nilai: 'Harga atau nilai per unit (Rp)', jumlah: 'Jumlah (unit)', kond: true }
-  };
   var TAB = 'ringkasan', TOKEN = 0;
 
-  function total(a) {
-    var n = Number(a.nilai) || 0;
-    return a.jenis === 'tanah' ? n : n * (Number(a.jumlah) || 0);
-  }
+  var total = C.total;
   function bersih(e) {
     var m = (e && e.message) || '';
     if (/duplicate key|unique/i.test(m)) return new Error('Program studi itu sudah ada di AUM ini.');
@@ -51,11 +45,11 @@
     function distinct(list, f) { var m = {}; list.forEach(function (x) { m[f(x)] = 1; }); return Object.keys(m).length; }
 
     function kpi(items) {
-      return '<div class="keu-kpi n4">' + items.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b>' + (x[2] ? '<small class="hint">' + esc(x[2]) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+      return '<div class="keu-kpi n4">' + items.map(function (x) { return '<div><span>' + (x[3] ? '<i class="sw" style="background:' + x[3] + '"></i> ' : '') + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b>' + (x[2] ? '<small class="hint">' + esc(x[2]) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     }
 
     function draw() {
-      var tabs = [['ringkasan', 'Ringkasan'], ['barang', 'Barang'], ['tanah', 'Tanah'], ['kendaraan', 'Kendaraan'], ['sdm', u.kampus ? 'SDM dan akademik' : 'SDM']];
+      var tabs = [['ringkasan', 'Ringkasan']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat([['sdm', u.kampus ? 'SDM dan akademik' : 'SDM']]);
       el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(u.nama) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
         tabs.map(function (t) { return '<button class="chip' + (TAB === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
         '</div></div></div><div class="unit-body" id="asBody"></div>';
@@ -70,20 +64,43 @@
     }
 
     /* ---------- ringkasan ---------- */
+    function jmlJ(list) { return list.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0); }
+    function nilJ(list) { return list.reduce(function (a, x) { return a + total(x); }, 0); }
     function ringkasan(box) {
-      var br = sumJenis('barang'), tn = sumJenis('tanah'), kd = sumJenis('kendaraan');
-      var nilai = data.aset.reduce(function (a, x) { return a + total(x); }, 0);
-      var unitBr = br.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0), unitKd = kd.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0);
-      var luas = tn.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0), bidang = tn.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0);
+      var A = data.aset, nilai = nilJ(A);
+      var gol = {};
+      C.G.forEach(function (g) {
+        var l = A.filter(function (x) { return C.J[x.jenis] && C.J[x.jenis].g === g.k; });
+        gol[g.k] = { l: l, nilai: nilJ(l), unit: jmlJ(l.filter(function (x) { return C.J[x.jenis].hitung; })) };
+      });
+      var tn = sumJenis('tanah'), bg = sumJenis('bangunan');
+      var luas = tn.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0);
       var s = data.sdm, sdmTot = (s.karyawan || 0) + (s.dosen || 0) + (s.teknisi_it || 0) + (s.tenaga_tambahan || 0);
-      function kondisi(list) {
-        return KOND.map(function (k) { return list.filter(function (x) { return x.kondisi === k; }).reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0); });
+      function kondisi(jenis) {
+        var l = A.filter(function (x) { return jenis.indexOf(x.jenis) >= 0; });
+        return KOND.map(function (k) { return jmlJ(l.filter(function (x) { return x.kondisi === k; })); });
       }
-      var kb = kondisi(br), kk = kondisi(kd);
+      function kj(g) { return C.GM[g].jenis.filter(function (j) { return j.kond; }).map(function (j) { return j.k; }); }
+      var blok = [['Kondisi barang dan peralatan (unit)', kj('barang')], ['Kondisi bangunan (unit)', ['bangunan']], ['Kondisi kendaraan (unit)', kj('kendaraan')]];
+      var jenisBaris = C.LIST.map(function (j) {
+        var l = sumJenis(j.k);
+        return '<tr><td><button class="as-go" type="button" data-go="' + j.k + '" aria-label="Buka daftar ' + esc(j.judul.toLowerCase()) + '"><i class="sw" style="background:' + C.GM[j.g].warna + '"></i>' + esc(j.judul) + '</button></td>' +
+          '<td class="num">' + (l.length ? num(l.length) : '–') + '</td><td class="num">' + (l.length ? num(jmlJ(l)) + ' ' + esc(j.satuan) : '–') + '</td>' +
+          '<td class="num">' + (j.lahan && l.length ? num(l.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0)) : '–') + '</td><td class="num">' + (l.length ? rp(nilJ(l)) : '–') + '</td></tr>';
+      }).join('');
       var h = '<div class="card"><div class="card-h"><h2>Nilai aset tercatat</h2></div><div class="card-b stack">' +
-        kpi([['Total nilai aset', rp(nilai), 'Barang + tanah + kendaraan'], ['Barang', num(unitBr) + ' unit', br.length + ' jenis'], ['Tanah', num(luas) + ' m²', num(bidang) + ' bidang tersebar'], ['Kendaraan', num(unitKd) + ' unit', kd.length + ' jenis']]) +
-        '<div class="keu-rek"><div><h3>Kondisi barang (unit)</h3><dl>' + KOND.map(function (k, i) { return '<dt>' + esc(k.charAt(0).toUpperCase() + k.slice(1)) + '</dt><dd>' + num(kb[i]) + '</dd>'; }).join('') + '</dl></div>' +
-        '<div><h3>Kondisi kendaraan (unit)</h3><dl>' + KOND.map(function (k, i) { return '<dt>' + esc(k.charAt(0).toUpperCase() + k.slice(1)) + '</dt><dd>' + num(kk[i]) + '</dd>'; }).join('') + '</dl></div></div></div></div>' +
+        kpi([
+          ['Total nilai aset', rp(nilai), 'Semua jenis aset · ' + num(A.length) + ' catatan'],
+          [C.GM.barang.judul, num(gol.barang.unit) + ' unit', rp(gol.barang.nilai) + ' · ' + num(gol.barang.l.length) + ' catatan', C.GM.barang.warna],
+          [C.GM.tanah.judul, num(luas) + ' m²', 'Tanah ' + num(jmlJ(tn)) + ' bidang · bangunan ' + num(jmlJ(bg)) + ' · ' + rp(gol.tanah.nilai), C.GM.tanah.warna],
+          [C.GM.kendaraan.judul, num(gol.kendaraan.unit) + ' unit', rp(gol.kendaraan.nilai) + ' · ' + num(gol.kendaraan.l.length) + ' catatan', C.GM.kendaraan.warna]
+        ]) +
+        '<div class="keu-rek n3">' + blok.map(function (b) {
+          var v = kondisi(b[1]);
+          return '<div><h3>' + esc(b[0]) + '</h3><dl>' + KOND.map(function (k, i) { return '<dt>' + esc(k.charAt(0).toUpperCase() + k.slice(1)) + '</dt><dd>' + num(v[i]) + '</dd>'; }).join('') + '</dl></div>';
+        }).join('') + '</div></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Aset menurut jenis</h2><span class="hint">Tekan nama jenis untuk membuka daftarnya</span></div><div class="tbl-wrap"><table class="tbl lst as-jenis"><thead><tr><th>Jenis aset</th><th class="num">Catatan</th><th class="num">Jumlah</th><th class="num">Luas (m²)</th><th class="num">Nilai</th></tr></thead><tbody>' + jenisBaris +
+        '<tr><td><b>Total</b></td><td class="num"><b>' + num(A.length) + '</b></td><td></td><td></td><td class="num"><b>' + rp(nilai) + '</b></td></tr></tbody></table></div></div>' +
         '<div class="card"><div class="card-h"><h2>SDM</h2></div><div class="card-b">' +
         kpi([['Karyawan', num(s.karyawan)], ['Dosen', num(s.dosen)], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total SDM ' + num(sdmTot)]]) + '</div></div>';
       if (u.kampus) {
@@ -93,52 +110,65 @@
           SMT.map(function (n) { return '<div><span>Smt ' + n + '</span><b>' + num(totalSmt(data.prodi, n)) + '</b></div>'; }).join('') + '</div></div></div></div>';
       }
       box.innerHTML = h;
+      box.onclick = function (e) {
+        var b = e.target.closest ? e.target.closest('[data-go]') : null;
+        if (b) { TAB = b.getAttribute('data-go'); draw(); }
+      };
     }
 
-    /* ---------- barang, tanah, kendaraan ---------- */
+    /* ---------- daftar satu jenis aset ---------- */
     function daftar(box, jenis) {
-      var J = JENIS[jenis], list = sumJenis(jenis), tanah = jenis === 'tanah';
-      var sum = list.reduce(function (a, x) { return a + total(x); }, 0), jml = list.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0), luas = list.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0);
-      var head = tanah
-        ? '<th>' + J.nama + '</th><th>Lokasi</th><th class="num">Luas (m²)</th><th class="num">Bidang</th><th class="num">Tahun beli</th><th class="num">Nilai</th>'
-        : '<th>' + J.nama + '</th><th class="num">Tahun beli</th><th class="num">Nilai per unit</th><th>Kondisi</th><th class="num">Jumlah</th><th class="num">Total nilai</th>';
+      var J = C.J[jenis], list = sumJenis(jenis), lahan = J.lahan;
+      var sum = nilJ(list), jml = jmlJ(list), luas = list.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0);
+      function nm(a) { return esc(a.nama) + (a.keterangan ? '<div class="hint">' + esc(a.keterangan) + '</div>' : ''); }
+      var cols = [{ h: J.nama, v: nm }];
+      if (lahan) {
+        cols.push({ h: 'Lokasi', v: function (a) { return esc(a.lokasi || ''); } });
+        cols.push({ h: 'Luas (m²)', c: 'num', v: function (a) { return num(a.luas_m2); }, f: num(luas) });
+        cols.push({ h: jenis === 'tanah' ? 'Bidang' : 'Jumlah', c: 'num', v: function (a) { return num(a.jumlah); }, f: num(jml) });
+        cols.push({ h: 'Tahun beli', c: 'num', v: function (a) { return a.tahun_beli || '–'; } });
+        if (J.kond) cols.push({ h: 'Kondisi', v: function (a) { return esc(a.kondisi || '–'); } });
+      } else {
+        cols.push({ h: 'Tahun beli', c: 'num', v: function (a) { return a.tahun_beli || '–'; } });
+        cols.push({ h: 'Nilai per unit', c: 'num', v: function (a) { return rp(a.nilai); } });
+        if (J.kond) cols.push({ h: 'Kondisi', v: function (a) { return esc(a.kondisi || '–'); } });
+        cols.push({ h: 'Jumlah', c: 'num', v: function (a) { return num(a.jumlah); }, f: num(jml) });
+      }
+      cols.push({ h: lahan ? 'Nilai' : 'Total nilai', c: 'num', v: function (a) { return rp(total(a)); }, f: rp(sum) });
+      var head = cols.map(function (c) { return '<th' + (c.c ? ' class="' + c.c + '"' : '') + '>' + esc(c.h) + '</th>'; }).join('') + '<th></th>';
       var rows = list.map(function (a) {
         var act = '<td class="act-c"><button class="btn xs" type="button" data-a="ubah" data-id="' + esc(a.id) + '">Ubah</button> <button class="btn xs ghost" type="button" data-a="hapus" data-id="' + esc(a.id) + '" aria-label="Hapus">' + ic('trash', 'i-s') + '</button></td>';
-        return tanah
-          ? '<tr><td>' + esc(a.nama) + (a.keterangan ? '<div class="hint">' + esc(a.keterangan) + '</div>' : '') + '</td><td>' + esc(a.lokasi || '') + '</td><td class="num">' + num(a.luas_m2) + '</td><td class="num">' + num(a.jumlah) + '</td><td class="num">' + (a.tahun_beli || '–') + '</td><td class="num">' + rp(a.nilai) + '</td>' + act + '</tr>'
-          : '<tr><td>' + esc(a.nama) + (a.keterangan ? '<div class="hint">' + esc(a.keterangan) + '</div>' : '') + '</td><td class="num">' + (a.tahun_beli || '–') + '</td><td class="num">' + rp(a.nilai) + '</td><td>' + esc(a.kondisi || '–') + '</td><td class="num">' + num(a.jumlah) + '</td><td class="num">' + rp(total(a)) + '</td>' + act + '</tr>';
+        return '<tr>' + cols.map(function (c) { return '<td' + (c.c ? ' class="' + c.c + '"' : '') + '>' + c.v(a) + '</td>'; }).join('') + act + '</tr>';
       }).join('');
-      var foot = tanah
-        ? '<tr><td><b>Total</b></td><td></td><td class="num"><b>' + num(luas) + '</b></td><td class="num"><b>' + num(jml) + '</b></td><td></td><td class="num"><b>' + rp(sum) + '</b></td><td></td></tr>'
-        : '<tr><td><b>Total</b></td><td></td><td></td><td></td><td class="num"><b>' + num(jml) + '</b></td><td class="num"><b>' + rp(sum) + '</b></td><td></td></tr>';
-      box.innerHTML = '<div class="card"><div class="card-h"><h2>' + esc(J.judul) + ' · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="asTambah">' + ic('plus', 'i-s') + 'Tambah ' + esc(J.judul.toLowerCase()) + '</button></div>' +
-        (list.length ? '<div class="tbl-wrap"><table class="tbl lst"><thead><tr>' + head + '<th></th></tr></thead><tbody>' + rows + foot + '</tbody></table></div>'
-          : '<div class="empty">Belum ada data ' + esc(J.judul.toLowerCase()) + '. Tekan Tambah.</div>') + '</div>';
+      var foot = '<tr>' + cols.map(function (c, i) { return i === 0 ? '<td><b>Total</b></td>' : c.f != null ? '<td class="num"><b>' + c.f + '</b></td>' : '<td></td>'; }).join('') + '<td></td></tr>';
+      box.innerHTML = '<div class="card"><div class="card-h"><h2>' + esc(J.judul) + ' · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="asTambah">' + ic('plus', 'i-s') + 'Tambah ' + esc(J.kata) + '</button></div>' +
+        (list.length ? '<div class="tbl-wrap"><table class="tbl lst"><thead><tr>' + head + '</tr></thead><tbody>' + rows + foot + '</tbody></table></div>'
+          : '<div class="empty">Belum ada data ' + esc(J.kata) + '. Tekan Tambah.</div>') + '</div>';
       document.getElementById('asTambah').addEventListener('click', function () { formAset(jenis); });
-      box.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-a]');
+      box.onclick = function (e) {
+        var b = e.target.closest ? e.target.closest('[data-a]') : null;
         if (!b) return;
         var a = list.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
         if (!a) return;
         if (b.getAttribute('data-a') === 'ubah') formAset(jenis, a);
-        else K.konfirmasi('Hapus data', 'Hapus "' + a.nama + '" dari daftar ' + J.judul.toLowerCase() + '? Tidak bisa dikembalikan.', 'Hapus', true).then(function (ok) {
+        else K.konfirmasi('Hapus data', 'Hapus "' + a.nama + '" dari daftar ' + J.kata + '? Tidak bisa dikembalikan.', 'Hapus', true).then(function (ok) {
           if (!ok) return;
           D.remove('aset', 'id=eq.' + a.id).then(function () { K.toast('Data dihapus.'); segarkan(); }, function (er) { K.toast(er.message || 'Gagal menghapus.'); });
         });
-      });
+      };
     }
 
     function formAset(jenis, a) {
-      var J = JENIS[jenis], baru = !a, tanah = jenis === 'tanah';
+      var J = C.J[jenis], baru = !a, lahan = J.lahan;
       a = a || { jumlah: 1 };
-      var m = K.form((baru ? 'Tambah ' : 'Ubah ') + J.judul.toLowerCase(), '<div class="fgrid">' +
+      var m = K.form((baru ? 'Tambah ' : 'Ubah ') + J.kata, '<div class="fgrid">' +
         F(J.nama, K.inp('asNama', a.nama || '', 'maxlength="300" placeholder="' + esc(J.ph) + '"'), { f: 'asNama', req: true, full: true }) +
         F('Tahun beli', K.inp('asTh', a.tahun_beli || '', 'inputmode="numeric" maxlength="4" placeholder="mis. 2021" autocomplete="off"'), { f: 'asTh' }) +
         F(J.nilai, K.inp('asNilai', a.nilai ? Number(a.nilai).toLocaleString('id-ID') : '', 'inputmode="numeric" autocomplete="off" placeholder="0"'), { f: 'asNilai' }) +
         F(J.jumlah, K.inp('asJml', a.jumlah == null ? 1 : a.jumlah, 'inputmode="numeric" autocomplete="off"'), { f: 'asJml' }) +
         (J.kond ? F('Kondisi', K.sel('asKond', KOND.map(function (k) { return [k, k.charAt(0).toUpperCase() + k.slice(1)]; }), a.kondisi || 'baik'), { f: 'asKond' }) : '') +
-        (tanah ? F('Luas seluruhnya (m²)', K.inp('asLuas', a.luas_m2 ? Number(a.luas_m2).toLocaleString('id-ID') : '', 'inputmode="numeric" autocomplete="off" placeholder="0"'), { f: 'asLuas' }) +
-          F('Lokasi', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="mis. Desa Semanding, Gombong"'), { f: 'asLok' }) : '') +
+        (lahan ? F(J.luas, K.inp('asLuas', a.luas_m2 ? Number(a.luas_m2).toLocaleString('id-ID') : '', 'inputmode="numeric" autocomplete="off" placeholder="0"'), { f: 'asLuas' }) +
+          F('Lokasi', K.inp('asLok', a.lokasi || '', 'maxlength="300" placeholder="' + esc(J.lokasi) + '"'), { f: 'asLok' }) : '') +
         F('Keterangan', K.inp('asKet', a.keterangan || '', 'maxlength="1000"'), { f: 'asKet', full: true }) +
         '</div>', baru ? 'Tambah' : 'Simpan', function (mm) {
           var nama = K.v(mm.root, 'asNama');
@@ -147,15 +177,15 @@
           if (th && (Number(th) < 1900 || Number(th) > 2200)) throw new Error('Tahun beli harus antara 1900 dan 2200.');
           var rec = {
             nama: nama, tahun_beli: th ? Number(th) : null, nilai: K.n(mm.root, 'asNilai'), jumlah: K.n(mm.root, 'asJml'),
-            kondisi: J.kond ? K.v(mm.root, 'asKond') : null, luas_m2: tanah ? K.n(mm.root, 'asLuas') : null,
-            lokasi: tanah ? (K.v(mm.root, 'asLok') || null) : null, keterangan: K.v(mm.root, 'asKet') || null
+            kondisi: J.kond ? K.v(mm.root, 'asKond') : null, luas_m2: lahan ? K.n(mm.root, 'asLuas') : null,
+            lokasi: lahan ? (K.v(mm.root, 'asLok') || null) : null, keterangan: K.v(mm.root, 'asKet') || null
           };
           var job = baru ? D.insert('aset', Object.assign({ unit_id: u.id, jenis: jenis }, rec)) : D.update('aset', 'id=eq.' + a.id, rec);
           return job.then(function () { K.toast('Data tersimpan.'); return segarkan(); });
         });
       K.angka(m.$('#asNilai'));
       K.angka(m.$('#asJml'), 9);
-      if (tanah) K.angka(m.$('#asLuas'));
+      if (lahan) K.angka(m.$('#asLuas'));
     }
 
     /* ---------- SDM dan akademik ---------- */

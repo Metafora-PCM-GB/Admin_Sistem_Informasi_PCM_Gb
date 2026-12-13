@@ -1,5 +1,5 @@
 /* Panel untuk empat peran yang mengelola banyak unit: Majelis, PRM, ORTOM, dan AUM.
-   Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 26 AUM). Pilih satu unit di kotak "aktif",
+   Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 25 AUM). Pilih satu unit di kotak "aktif",
    lalu menu di bawahnya bekerja untuk unit itu: buat surat, sejarah, profil, struktur, agenda, kegiatan terdekat, kegiatan terlaksana,
    dokumentasi. AUM punya menu Aset tambahan (shared/aset.js). Siapa boleh baca dan tulis diputuskan RLS di database
    (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini.
@@ -178,7 +178,7 @@
           [dok.length, 'Dokumentasi', '#dokumentasi', false, 'photo']
         ];
         if (aum) {
-          var tot = r[2].reduce(function (a, x) { return a + (x.jenis === 'tanah' ? Number(x.nilai) : Number(x.nilai) * Number(x.jumlah)); }, 0);
+          var tot = r[2].reduce(function (a, x) { return a + (PCM.asetJenis ? PCM.asetJenis.total(x) : (x.jenis === 'tanah' || x.jenis === 'bangunan' ? Number(x.nilai) : Number(x.nilai) * Number(x.jumlah))); }, 0);
           stat.push([K().rp(tot), 'Nilai aset tercatat', '#aset', false, 'box']);
         } else stat.push([selesai.filter(function (k) { return String(k.tanggal).slice(0, 4) === thn; }).length, 'Terlaksana tahun ini', '#terlaksana', false, 'cal']);
         /* grafik: 3 bulan lalu sampai 2 bulan ke depan; kolom hijau terlaksana, kolom putih pucat agenda */
