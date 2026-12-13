@@ -107,7 +107,8 @@
     return o;
   }
   function rekCara(judul, o) {
-    var esc = ctx.esc, h = '<div><h3>' + esc(judul) + '</h3><dl>' +
+    var esc = ctx.esc, ttl = o.tunai + o.transfer + o.lain, h = '<div><h3>' + esc(judul) + '</h3>' +
+      (ttl ? '<div class="cb-vis">' + hb(segCara(o)) + legendaHb(segCara(o), ttl) + '</div>' : '') + '<dl>' +
       '<dt>Tunai (cash)</dt><dd>' + rp(o.tunai) + '</dd><dt>Transfer</dt><dd>' + rp(o.transfer) + '</dd>';
     ['Bank', 'E-Wallet'].forEach(function (g) {
       var G = o.via[g];
@@ -121,8 +122,32 @@
     return h + '<dt class="tot">Total</dt><dd class="tot">' + rp(o.tunai + o.transfer + o.lain) + '</dd></dl></div>';
   }
 
-  /* ---------- diagram alur: pemasukan (hijau) mengalir ke kas, lalu keluar sebagai pengeluaran (merah) ---------- */
-  function diagram(list) {
+  /* ---------- batang bertumpuk (satu gaya untuk seluruh diagram batang di panel Bendahara) ----------
+     segs: [{ n: nama, v: nilai, c: warna }], lebar: persen lebar batang di dalam lintasan (bawaan 100), kls: 'sm' untuk batang tipis.
+     Tiap potongan punya sela 2 px dan keterangan (title); ringkasan teksnya ada di aria-label untuk pembaca layar. */
+  function persenTxt(v, tot) { return tot > 0 ? (Math.round(v / tot * 1000) / 10).toLocaleString('id-ID') + '%' : '0%'; }
+  function hb(segs, lebar, kls) {
+    var esc = ctx.esc, ada = segs.filter(function (s) { return s.v > 0; }), tot = ada.reduce(function (a, s) { return a + s.v; }, 0);
+    if (!tot) return '<div class="hb' + (kls ? ' ' + kls : '') + '" role="img" aria-label="Belum ada nilai"></div>';
+    var lbl = ada.map(function (s) { return s.n + ' ' + rp(s.v) + ' (' + persenTxt(s.v, tot) + ')'; }).join(', ');
+    return '<div class="hb' + (kls ? ' ' + kls : '') + '" role="img" aria-label="' + esc(lbl) + '"><div class="hb-f" style="width:' + (lebar == null ? 100 : Math.max(2, lebar)) + '%">' +
+      ada.map(function (s) { return '<i style="flex:' + s.v + ' 1 0;background:' + s.c + '" title="' + esc(s.n + ': ' + rp(s.v) + ' (' + persenTxt(s.v, tot) + ')') + '"></i>'; }).join('') + '</div></div>';
+  }
+  function legendaHb(segs, tot) {
+    var esc = ctx.esc;
+    return '<div class="hl">' + segs.filter(function (s) { return s.v > 0; }).map(function (s) {
+      return '<span><i style="background:' + s.c + '"></i>' + esc(s.n) + ' <b>' + esc(persenTxt(s.v, tot)) + '</b></span>';
+    }).join('') + '</div>';
+  }
+  var C_TUNAI = 'var(--c2)', C_BANK = 'var(--c1)', C_EWAL = 'var(--c3)', C_LAIN = 'var(--line-2)';
+  function segCara(o) {
+    return [{ n: 'Tunai', v: o.tunai, c: C_TUNAI }, { n: 'Bank', v: o.via.Bank.total, c: C_BANK }, { n: 'E-Wallet', v: o.via['E-Wallet'].total, c: C_EWAL }, { n: 'Belum dicatat', v: o.lain, c: C_LAIN }];
+  }
+
+  /* ---------- diagram alur: pemasukan mengalir ke kas, lalu keluar sebagai pengeluaran ----------
+     Lebar gambar mengikuti lebar kartu (satu satuan gambar = satu piksel layar), jadi huruf tetap 12 px di semua layar.
+     Pita memakai gradasi warna tema; sorot satu pita dengan kursor atau fokus, keterangan lengkap di title tiap pita. */
+  function diagram(list, wPaksa) {
     var esc = ctx.esc;
     var kiri = KAT_MASUK.map(function (k) { return { n: k, v: jumlah(list, 'masuk', k), c: 'g' }; }).filter(function (x) { return x.v > 0; });
     var kanan = KAT_KELUAR.map(function (k) { return { n: k, v: jumlah(list, 'keluar', k), c: 'r' }; }).filter(function (x) { return x.v > 0; });
@@ -130,49 +155,89 @@
     if (!tm && !tk) return '<div class="empty">Belum ada transaksi di periode ini.</div>';
     if (sel < 0) kiri.push({ n: 'Dari saldo lalu', v: -sel, c: 'n' });
     if (sel > 0) kanan.push({ n: 'Sisa kas', v: sel, c: 'n' });
-    var sempit = !!(host && host.clientWidth && host.clientWidth < 640);
-    var total = Math.max(tm, tk), Hc = 220, s = Hc / total, gap = 12, minH = 40;
-    var W = sempit ? 360 : 640, xl = sempit ? 112 : 168, xc1 = sempit ? 173 : 313, xc2 = sempit ? 187 : 327, xr = sempit ? 250 : 472;
+    var W = wPaksa || Math.min(Math.max(300, (host && host.clientWidth ? host.clientWidth : 900) - 86), 860);
+    var LW = W >= 700 ? 178 : W >= 520 ? 140 : 100, pers = LW >= 170, NW = 8, KW = 12;
+    var xl = LW, xr = W - LW - NW, xc1 = (xl + NW + xr) / 2 - KW / 2, xc2 = xc1 + KW;
+    var total = Math.max(tm, tk), Hc = W >= 520 ? 170 : 150, s = Hc / total, gap = 10, minH = 34, top = 58;
     function tata(items) {
       items.forEach(function (x) { x.t = Math.max(x.v * s, 3); x.slot = Math.max(x.t, minH); });
-      var tot = items.reduce(function (a, x) { return a + x.slot; }, 0) + gap * Math.max(0, items.length - 1);
-      return tot;
+      return items.reduce(function (a, x) { return a + x.slot; }, 0) + gap * Math.max(0, items.length - 1);
     }
-    var hl = tata(kiri), hr = tata(kanan), H = Math.max(hl, hr, Hc) + 76, top = 56;
-    var cy0 = top + (H - 76 - Hc) / 2;
+    var hl = tata(kiri), hr = tata(kanan), area = Math.max(hl, hr, Hc), H = top + area + 14;
+    var cy0 = top + (area - Hc) / 2;
     function tempat(items, tot, cen) {
-      var y = top + (H - 76 - tot) / 2, c = cen;
+      var y = top + (area - tot) / 2, c = cen;
       items.forEach(function (x) { x.y = y + (x.slot - x.t) / 2; x.cy = y + x.slot / 2; x.ca = c; c += x.v * s; y += x.slot + gap; });
     }
     tempat(kiri, hl, cy0); tempat(kanan, hr, cy0);
-    var kiriSum = 0, kananSum = 0;
+    function f1(n) { return Math.round(n * 10) / 10; }
     function pita(x, kiriSisi) {
-      var x1 = kiriSisi ? xl : xc2, x2 = kiriSisi ? xc1 : xr, xm = (x1 + x2) / 2;
-      var a1 = x.y, a2 = x.y + x.t, b1 = x.ca, b2 = x.ca + Math.max(x.v * s, 3);
-      var cls = x.c === 'g' ? 'fg' : x.c === 'r' ? 'fr' : 'fn';
-      return kiriSisi
-        ? '<path class="rb ' + cls + '" d="M' + x1 + ',' + a1 + ' C' + xm + ',' + a1 + ' ' + xm + ',' + b1 + ' ' + x2 + ',' + b1 + ' L' + x2 + ',' + b2 + ' C' + xm + ',' + b2 + ' ' + xm + ',' + a2 + ' ' + x1 + ',' + a2 + ' Z"/>'
-        : '<path class="rb ' + cls + '" d="M' + x1 + ',' + b1 + ' C' + xm + ',' + b1 + ' ' + xm + ',' + a1 + ' ' + x2 + ',' + a1 + ' L' + x2 + ',' + a2 + ' C' + xm + ',' + a2 + ' ' + xm + ',' + b2 + ' ' + x1 + ',' + b2 + ' Z"/>';
+      var x1 = kiriSisi ? xl + NW : xc2, x2 = kiriSisi ? xc1 : xr, xm = (x1 + x2) / 2;
+      var a1 = f1(x.y), a2 = f1(x.y + x.t), b1 = f1(x.ca), b2 = f1(x.ca + Math.max(x.v * s, 3));
+      var cls = x.c === 'g' ? 'fg' : x.c === 'r' ? 'fr' : 'fn', tot = kiriSisi ? tm : tk;
+      var d = kiriSisi
+        ? 'M' + x1 + ',' + a1 + ' C' + xm + ',' + a1 + ' ' + xm + ',' + b1 + ' ' + x2 + ',' + b1 + ' L' + x2 + ',' + b2 + ' C' + xm + ',' + b2 + ' ' + xm + ',' + a2 + ' ' + x1 + ',' + a2 + ' Z'
+        : 'M' + x1 + ',' + b1 + ' C' + xm + ',' + b1 + ' ' + xm + ',' + a1 + ' ' + x2 + ',' + a1 + ' L' + x2 + ',' + a2 + ' C' + xm + ',' + a2 + ' ' + xm + ',' + b2 + ' ' + x1 + ',' + b2 + ' Z';
+      var ket = x.n + ': ' + rp(x.v) + (x.c === 'n' ? '' : ' (' + persenTxt(x.v, tot) + ' dari total ' + (kiriSisi ? 'pemasukan' : 'pengeluaran') + ')');
+      return '<path class="rb ' + cls + '" d="' + d + '"><title>' + esc(ket) + '</title></path>';
     }
+    function sub(x, tot) { return esc(rp(x.v)) + (pers && x.c !== 'n' ? ' · ' + esc(persenTxt(x.v, tot)) : ''); }
     var g = '';
     kiri.forEach(function (x) {
-      g += pita(x, true) + '<rect class="nd ' + (x.c === 'g' ? 'fg' : 'fn') + '" x="' + (xl - 8) + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="3"/>' +
-        '<text class="tn" x="' + (xl - 14) + '" y="' + (x.cy - 3) + '" text-anchor="end">' + esc(x.n) + '</text>' +
-        '<text class="tv ' + (x.c === 'g' ? 'tg' : '') + '" x="' + (xl - 14) + '" y="' + (x.cy + 13) + '" text-anchor="end">' + esc(rp(x.v)) + '</text>';
+      g += pita(x, true) + '<rect class="nd ' + (x.c === 'g' ? 'fg' : 'fn') + '" x="' + xl + '" y="' + f1(x.y) + '" width="' + NW + '" height="' + f1(x.t) + '" rx="3"/>' +
+        '<text class="tn" x="' + (xl - 10) + '" y="' + f1(x.cy - 3) + '" text-anchor="end">' + esc(x.n) + '</text>' +
+        '<text class="tv ' + (x.c === 'g' ? 'tg' : '') + '" x="' + (xl - 10) + '" y="' + f1(x.cy + 12) + '" text-anchor="end">' + sub(x, tm) + '</text>';
     });
     kanan.forEach(function (x) {
-      g += pita(x, false) + '<rect class="nd ' + (x.c === 'r' ? 'fr' : 'fn') + '" x="' + xr + '" y="' + x.y + '" width="8" height="' + x.t + '" rx="3"/>' +
-        '<text class="tn" x="' + (xr + 14) + '" y="' + (x.cy - 3) + '">' + esc(x.n) + '</text>' +
-        '<text class="tv ' + (x.c === 'r' ? 'tr' : '') + '" x="' + (xr + 14) + '" y="' + (x.cy + 13) + '">' + esc(rp(x.v)) + '</text>';
+      g += pita(x, false) + '<rect class="nd ' + (x.c === 'r' ? 'fr' : 'fn') + '" x="' + xr + '" y="' + f1(x.y) + '" width="' + NW + '" height="' + f1(x.t) + '" rx="3"/>' +
+        '<text class="tn" x="' + (xr + NW + 10) + '" y="' + f1(x.cy - 3) + '">' + esc(x.n) + '</text>' +
+        '<text class="tv ' + (x.c === 'r' ? 'tr' : '') + '" x="' + (xr + NW + 10) + '" y="' + f1(x.cy + 12) + '">' + sub(x, tk) + '</text>';
     });
     var cx = (xc1 + xc2) / 2;
-    g += '<rect class="kas" x="' + xc1 + '" y="' + cy0 + '" width="' + (xc2 - xc1) + '" height="' + Hc + '" rx="7"/>' +
-      '<text class="th" x="' + (xl - 14) + '" y="14" text-anchor="end">PEMASUKAN</text><text class="tv tg" x="' + (xl - 14) + '" y="31" text-anchor="end">' + esc(rp(tm)) + '</text>' +
-      '<text class="th" x="' + cx + '" y="14" text-anchor="middle">KAS PCM</text><text class="tv ' + (sel >= 0 ? 'tg' : 'tr') + '" x="' + cx + '" y="31" text-anchor="middle">' + esc((sel >= 0 ? '+' : '−') + rp(Math.abs(sel))) + '</text>' +
-      '<text class="th" x="' + (xr + 14) + '" y="14">PENGELUARAN</text><text class="tv tr" x="' + (xr + 14) + '" y="31">' + esc(rp(tk)) + '</text>';
-    var vx = sempit ? 0 : 40, vw = sempit ? W : W - 80;
-    return '<div class="alur-wrap"><svg class="alur" viewBox="' + vx + ' 0 ' + vw + ' ' + Math.ceil(H) + '" role="img" aria-label="Diagram alur kas: pemasukan ' + esc(rp(tm)) + ', pengeluaran ' + esc(rp(tk)) + ', selisih ' + esc(rp(sel)) + '">' + g + '</svg></div>' +
+    g += '<rect class="kas" x="' + f1(xc1) + '" y="' + f1(cy0) + '" width="' + KW + '" height="' + Hc + '" rx="6"/>' +
+      '<text class="th" x="' + (xl - 10) + '" y="14" text-anchor="end">PEMASUKAN</text><text class="tv tg" x="' + (xl - 10) + '" y="32" text-anchor="end">' + esc(rp(tm)) + '</text>' +
+      '<text class="th" x="' + f1(cx) + '" y="14" text-anchor="middle">KAS PCM</text><text class="tv ' + (sel >= 0 ? 'tg' : 'tr') + '" x="' + f1(cx) + '" y="32" text-anchor="middle">' + esc((sel >= 0 ? '+' : '−') + rp(Math.abs(sel))) + '</text>' +
+      '<text class="th" x="' + (xr + NW + 10) + '" y="14">PENGELUARAN</text><text class="tv tr" x="' + (xr + NW + 10) + '" y="32">' + esc(rp(tk)) + '</text>';
+    var defs = '<defs>' +
+      '<linearGradient id="alIn" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c3)"/></linearGradient>' +
+      '<linearGradient id="alOut" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c5)"/></linearGradient>' +
+      '<linearGradient id="alKas" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--bar-a)"/><stop offset="1" style="stop-color:var(--bar-b)"/></linearGradient></defs>';
+    return '<div class="alur-wrap"><svg class="alur" viewBox="0 0 ' + f1(W) + ' ' + Math.ceil(H) + '" style="max-width:' + f1(W) + 'px" role="img" aria-label="Diagram alur kas: pemasukan ' + esc(rp(tm)) + ', pengeluaran ' + esc(rp(tk)) + ', selisih ' + esc(rp(sel)) + '">' + defs + g + '</svg></div>' +
       '<div class="alur-key"><span><i class="fg"></i>Pemasukan</span><span><i class="fr"></i>Pengeluaran</span><span><i class="fn"></i>Selisih atau saldo</span></div>';
+  }
+
+  /* ---------- jembatan saldo: saldo awal, ditambah pemasukan, dikurangi pengeluaran, menjadi saldo akhir ---------- */
+  function jembatan(awal, tm, tk, wPaksa) {
+    var esc = ctx.esc, ks = K();
+    if (!tm && !tk) return '';
+    var akhir = awal + tm - tk, W = wPaksa || Math.min(Math.max(300, (host && host.clientWidth ? host.clientWidth : 900) - 86), 860), H = 176, L = 6, Rt = 6, T = 26, B = 26, n = 4;
+    var nilai = [awal, awal + tm, akhir, 0], mx = Math.max.apply(null, nilai.concat([1])), mn = Math.min.apply(null, nilai.concat([0]));
+    var top = mx, bot = mn;
+    var Y = function (v) { return T + (H - T - B) * (1 - (v - bot) / (top - bot || 1)); };
+    var bw = (W - L - Rt) / n, kw = Math.min(64, bw * 0.5), base = Y(0);
+    function f1(x) { return Math.round(x * 10) / 10; }
+    function kol(i, v0, v1, cls, nama, tampil, naik) {
+      var y0 = Y(v0), y1 = Y(v1), yt = Math.min(y0, y1), h = Math.max(Math.abs(y1 - y0), v0 === v1 ? 0 : 2), x = L + i * bw + (bw - kw) / 2;
+      var r = Math.min(5, kw / 2, h / 2);
+      var ket = nama + ': ' + (naik === 0 ? '' : naik > 0 ? '+' : '−') + rp(Math.abs(tampil));
+      var ly = naik < 0 ? yt + h + 14 : yt - 6;
+      return '<rect class="jb ' + cls + '" x="' + f1(x) + '" y="' + f1(yt) + '" width="' + f1(kw) + '" height="' + f1(h) + '" rx="' + f1(r) + '"><title>' + esc(ket) + '</title></rect>' +
+        '<text class="jv" x="' + f1(x + kw / 2) + '" y="' + f1(ly) + '" text-anchor="middle">' + esc((naik === 0 ? '' : naik > 0 ? '+' : '−') + 'Rp ' + ks.singkat(Math.abs(tampil))) + '</text>' +
+        '<text class="jl" x="' + f1(x + kw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(nama) + '</text>';
+    }
+    var g = '<line class="jz" x1="' + L + '" x2="' + (W - Rt) + '" y1="' + f1(base) + '" y2="' + f1(base) + '"/>';
+    function hub(i, v) { var x1 = L + i * bw + (bw + kw) / 2, x2 = L + (i + 1) * bw + (bw - kw) / 2; return '<line class="jc" x1="' + f1(x1) + '" x2="' + f1(x2) + '" y1="' + f1(Y(v)) + '" y2="' + f1(Y(v)) + '"/>'; }
+    g += hub(0, awal) + hub(1, awal + tm) + hub(2, akhir);
+    g += kol(0, 0, awal, 'ja', 'Saldo awal', awal, 0) + kol(1, awal, awal + tm, 'jm', 'Pemasukan', tm, 1) + kol(2, awal + tm, akhir, 'jk', 'Pengeluaran', tk, -1) + kol(3, 0, akhir, 'ja', 'Saldo akhir', akhir, 0);
+    return '<svg class="jemb" viewBox="0 0 ' + f1(W) + ' ' + H + '" style="max-width:' + f1(W) + 'px" role="img" aria-label="Perjalanan saldo: saldo awal ' + esc(rp(awal)) + ', pemasukan ' + esc(rp(tm)) + ', pengeluaran ' + esc(rp(tk)) + ', saldo akhir ' + esc(rp(akhir)) + '"><defs><linearGradient id="jbA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--bar-a)"/><stop offset="1" style="stop-color:var(--bar-b)"/></linearGradient></defs>' + g + '</svg>';
+  }
+
+  /* lebar gambar diukur dari kartu yang sudah tampil; bila beda dari perkiraan awal, gambar dibuat ulang supaya satu satuan gambar tepat satu piksel */
+  function ukurUlang(list, awal, tm, tk) {
+    var a = host.querySelector('.alur-wrap'), j = host.querySelector('.jb-box');
+    function lebar(el) { var cs = getComputedStyle(el), isi = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); return Math.min(860, Math.max(300, Math.floor(isi))); }
+    if (a) { var sa = a.querySelector('svg'), wa = lebar(a); if (sa && Math.abs(sa.viewBox.baseVal.width - wa) > 2) a.parentNode.innerHTML = diagram(list, wa); }
+    if (j) { var sj = j.querySelector('svg'), wj = lebar(j); if (sj && Math.abs(sj.viewBox.baseVal.width - wj) > 2) sj.outerHTML = jembatan(awal, tm, tk, wj); }
   }
 
   /* ---------- dashboard ---------- */
@@ -223,19 +288,21 @@
           '<div class="' + (sel >= 0 ? 'km' : 'kk') + '"><span>Selisih</span><b>' + (sel >= 0 ? '+' : '−') + rp(Math.abs(sel)) + '</b></div>' +
           '<div><span>Saldo akhir</span><b>' + rp(awal + sel) + '</b></div>' +
         '</div>' +
+          (tm || tk ? '<div class="jb-box"><div class="jb-h"><b>Perjalanan saldo</b><span class="hint">Saldo awal ditambah pemasukan, dikurangi pengeluaran</span></div>' + jembatan(awal, tm, tk) + '</div>' : '') +
         (kbOut ? '<p class="hint" style="margin:0">Kas bon yang masih dipegang peminjam: <b>' + rp(kbOut) + '</b>. Uang di tangan Bendahara = saldo akhir − kas bon = <b>' + rp(awal + sel - kbOut) + '</b>.</p>' : '') +
       '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Pengeluaran dan pemasukan terkini</h2><span class="hint">Tidak terpengaruh pilihan bulan dan tahun</span></div><div class="card-b">' +
         '<div class="keu-kpi n4">' + win.map(function (w) {
           var o = dalam(all, w[1], w[2], 'keluar'), i = dalam(all, w[1], w[2], 'masuk');
-          return '<div class="kk"><span>Pengeluaran ' + esc(w[0].toLowerCase()) + '</span><b>' + rp(o) + '</b><small class="hint">Masuk ' + rp(i) + '</small></div>';
+          return '<div class="kk"><span>Pengeluaran ' + esc(w[0].toLowerCase()) + '</span><b>' + rp(o) + '</b><small class="hint">Masuk ' + rp(i) + '</small>' +
+            hb([{ n: 'Pengeluaran', v: o, c: 'var(--c5)' }, { n: 'Pemasukan', v: i, c: 'var(--c3)' }], 100, 'sm') + '</div>';
         }).join('') + '</div></div></div>' +
       '<div class="card"><div class="card-h"><h2>Alur kas · ' + esc(perLabel(S.y, S.m)) + '</h2></div><div class="card-b">' + diagram(list) + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Pemasukan dari AUM · ' + esc(perLabel(S.y, S.m)) + '</h2><span class="hint">Infak AUM dan SWO AUM</span></div>' +
+      '<div class="card"><div class="card-h"><h2>Pemasukan dari AUM · ' + esc(perLabel(S.y, S.m)) + '</h2><span class="hl"><span><i style="background:var(--c1)"></i>Infak AUM</span><span><i style="background:var(--c3)"></i>SWO AUM</span></span></div>' +
         (names.length ? names.map(function (n) {
             var a = aum[n], tt = a.infak + a.swo;
             return '<div class="task"><div class="tx"><b>' + esc(n) + '</b><small>Infak ' + rp(a.infak) + ' · SWO ' + rp(a.swo) + '</small>' +
-              '<div class="kb-bar" style="margin-top:6px"><i style="width:' + Math.max(3, Math.round(tt / maks * 100)) + '%"></i></div></div>' +
+              '<div style="margin-top:6px">' + hb([{ n: 'Infak AUM', v: a.infak, c: 'var(--c1)' }, { n: 'SWO AUM', v: a.swo, c: 'var(--c3)' }], Math.max(3, Math.round(tt / maks * 100))) + '</div></div>' +
               '<span class="mono"><b>' + rp(tt) + '</b></span></div>';
           }).join('') + '<div class="task"><div class="tx"><b>Total dari AUM</b></div><span class="mono"><b>' + rp(totAum) + '</b></span></div>'
           : '<div class="empty">Belum ada setoran AUM di periode ini.</div>') +
@@ -243,6 +310,7 @@
       '</div>' +
       '<div class="card"><div class="card-h"><h2>Cara bayar · ' + esc(perLabel(S.y, S.m)) + '</h2><span class="hint">Tunai atau transfer (bank dan e-wallet)</span></div><div class="card-b">' +
         '<div class="keu-rek">' + rekCara('Pemasukan', cara(list, 'masuk')) + rekCara('Pengeluaran', cara(list, 'keluar')) + '</div></div></div>';
+    ukurUlang(list, awal, tm, tk);
     pasangBar();
   }
 

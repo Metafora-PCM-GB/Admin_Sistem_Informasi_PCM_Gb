@@ -287,7 +287,7 @@
     var semua = c.a.concat(c.b), mx = Math.max.apply(null, semua.concat([0]));
     var bulat = !c.fmt && semua.every(function (v) { return v % 1 === 0; });
     var top = bulat ? gAtasBulat(mx) : gNice(Math.max(mx, c.min || 1));
-    var pw = W - L - Rt, bw = pw / n, kw = Math.max(6, Math.min(16, bw * 0.3)), cel = 2, gw = kw * 2 + cel;
+    var pw = W - L - Rt, bw = pw / n, kw = Math.max(7, Math.min(20, bw * 0.34)), cel = 2, gw = kw * 2 + cel;
     var Y = function (v) { return T + (H - T - B) * (1 - v / top); }, dasar = Y(0);
     var fo = c.fokus == null ? n - 1 : c.fokus, g = '', k;
     var sorot = '<rect x="' + (L + fo * bw + 2).toFixed(1) + '" y="' + (T - 6) + '" width="' + (bw - 4).toFixed(1) + '" height="' + (H - B - T + 6) + '" rx="8" style="fill:rgba(255,255,255,.06)"/>';
@@ -299,7 +299,7 @@
     var kol = '', lab = '', xl = '', hit = '', cap = '';
     c.labels.forEach(function (l, i) {
       var x0 = L + i * bw + (bw - gw) / 2, va = c.a[i], vb = c.b[i], ha = Math.max(va > 0 ? 2 : 0, dasar - Y(va)), hb = Math.max(vb > 0 ? 2 : 0, dasar - Y(vb));
-      var d = (i * 45) + 'ms';
+      var d = (i * 45) + 'ms'; kol += '<path class="gt" d="' + gKolom(x0, T, kw, dasar - T) + '"/><path class="gt" d="' + gKolom(x0 + kw + cel, T, kw, dasar - T) + '"/>';
       kol += '<path class="gb" style="fill:' + GWA + ';animation-delay:' + d + '" d="' + gKolom(x0, dasar - ha, kw, ha) + '"/>' +
         '<path class="gb" style="fill:' + GWB + ';animation-delay:' + d + '" d="' + gKolom(x0 + kw + cel, dasar - hb, kw, hb) + '"/>';
       if (i === fo && (va > 0 || vb > 0)) {

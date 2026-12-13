@@ -148,7 +148,7 @@
         try {
           if (e) {
             var c = trimAlpha(e, 480);
-            if (c) { LOGO.emblem = c.toDataURL('image/png'); LOGO.emblemGreen = tint(c, '#0B6B45').toDataURL('image/png'); }
+            if (c) { LOGO.emblem = c.toDataURL('image/png'); LOGO.emblemGreen = tint(c, '#07655E').toDataURL('image/png'); }
           }
         } catch (err) {}
         return LOGO;

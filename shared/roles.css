@@ -96,26 +96,61 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .chips.scroller{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips.scroller .chip{flex:none}
 .alur-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.alur{display:block;width:100%;max-width:820px;margin:0 auto;height:auto;font-family:var(--f-sans,inherit)}
-.alur .rb{opacity:.34}
-.alur .rb.fg{fill:var(--green)}
-.alur .rb.fr{fill:var(--red)}
-.alur .rb.fn{fill:var(--muted)}
-.alur .nd.fg{fill:var(--green)}
-.alur .nd.fr{fill:var(--red)}
-.alur .nd.fn{fill:var(--muted)}
-.alur .kas{fill:var(--deep-3)}
-.alur text{fill:var(--ink);font-size:12.5px}
-.alur .tv{font-family:var(--f-mono);font-size:12px;font-weight:600}
-.alur .tv.tg{fill:var(--green)}
-.alur .tv.tr{fill:var(--red)}
-.alur .th{font-size:11px;font-weight:700;letter-spacing:.06em;fill:var(--muted)}
+.alur{display:block;width:100%;margin:0 auto;height:auto;font-family:var(--f-ui)}
+.alur .rb{fill-opacity:.42;transition:fill-opacity .15s ease}
+.alur .rb.fg{fill:url(#alIn)}
+.alur .rb.fr{fill:url(#alOut)}
+.alur .rb.fn{fill:var(--c7)}
+.alur:hover .rb{fill-opacity:.16}
+.alur .rb:hover{fill-opacity:.7}
+.alur .nd.fg{fill:var(--c1)}
+.alur .nd.fr{fill:var(--c5)}
+.alur .nd.fn{fill:var(--c7)}
+.alur .kas{fill:url(#alKas)}
+.alur text{fill:var(--ink);font-size:12.5px;font-weight:600}
+.alur .tv{font-family:var(--f-mono);font-size:11.5px;font-weight:500;fill:var(--muted)}
+.alur .tv.tg{fill:var(--green);font-weight:600}
+.alur .tv.tr{fill:var(--red);font-weight:600}
+.alur .th{font-size:10.5px;font-weight:700;letter-spacing:.08em;fill:var(--muted)}
 .alur-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
 .alur-key span{display:inline-flex;align-items:center;gap:6px}
-.alur-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
-.alur-key i.fg{background:var(--green)}
-.alur-key i.fr{background:var(--red)}
-.alur-key i.fn{background:var(--muted)}
+.alur-key i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.alur-key i.fg{background:linear-gradient(90deg,var(--c1),var(--c3))}
+.alur-key i.fr{background:linear-gradient(90deg,var(--c2),var(--c5))}
+.alur-key i.fn{background:var(--c7)}
+
+/* ---------- gaya batang dan diagram bersama (Bendahara, kas bon, dan seluruh panel) ----------
+   Satu lintasan 12 px berujung bulat, potongan bersela 2 px, tumbuh dari kiri; warna dari token seri (--c1 sampai --c7) dan --bar-a/--bar-b (gradasi biru ke hijau tosca). */
+.hb{height:12px;border-radius:99px;background:var(--line);overflow:hidden;display:block;min-width:0}
+.hb.sm{height:8px;margin-top:8px}
+.hb-f{display:flex;gap:2px;height:100%;border-radius:99px;overflow:hidden;transform-origin:left;animation:as-grow .8s cubic-bezier(.2,.7,.2,1) both}
+.hb-f i{display:block;min-width:3px;height:100%;transition:filter .15s ease}
+.hb:hover .hb-f i:hover{filter:brightness(1.12)}
+.hl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);align-items:center}
+.hl span{display:inline-flex;align-items:center;gap:6px}
+.hl i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.hl b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.card-h .hl{margin-left:auto}
+.cb-vis{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.jb-box{display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.jb-h{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.jb-h b{font-size:13px}
+.jb-h .hint{font-size:12px}
+.jemb{display:block;width:100%;height:auto;margin:0 auto;font-family:var(--f-ui)}
+.jemb .jb{transition:opacity .15s ease}
+.jemb .jb.ja{fill:url(#jbA)}
+.jemb .jb.jm{fill:var(--c3)}
+.jemb .jb.jk{fill:var(--c5)}
+.jemb:hover .jb{opacity:.55}
+.jemb .jb:hover{opacity:1}
+.jemb .jz{stroke:var(--line-2);stroke-width:1}
+.jemb .jc{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.jemb .jv{fill:var(--ink);font-family:var(--f-mono);font-size:11.5px;font-weight:600}
+.jemb .jl{fill:var(--muted);font-size:11.5px}
+.kb-bar{height:10px;border-radius:99px;background:var(--line);border:0;overflow:hidden}
+.kb-bar i{background:linear-gradient(90deg,var(--bar-a),var(--bar-b));transform-origin:left;animation:as-grow .8s cubic-bezier(.2,.7,.2,1) both}
+.kb-bar.over i{background:var(--red)}
+@media (prefers-reduced-motion:reduce){.hb-f,.kb-bar i{animation:none}}
 
 /* ---------- unit: Majelis, ORTOM, PRM, AUM ---------- */
 .unit-body{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -158,9 +193,9 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 
 /* ---------- Aset AUM: dashboard khusus Majelis Pendayagunaan Wakaf ----------
    Empat warna kelompok aset (barang bergerak, barang tidak bergerak, aset lainnya, tenaga) sudah lolos validator palet (terang dan gelap, aman untuk buta warna). Teks tetap memakai warna teks, bukan warna seri. */
-:root{--as1:#08774C;--as2:#B87F05;--as3:#235FA3;--as4:#B5502D}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2;--as4:#D9794E}}
-:root[data-theme="dark"]{--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2;--as4:#D9794E}
+:root{--as1:#2F5FC4;--as2:#B87F05;--as3:#009A82;--as4:#B5502D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--as1:#6E9BF0;--as2:#C28A1E;--as3:#1FB59A;--as4:#D9794E}}
+:root[data-theme="dark"]{--as1:#6E9BF0;--as2:#C28A1E;--as3:#1FB59A;--as4:#D9794E}
 .as-page .hstats{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1099px){.as-page .hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:699px){.as-page .hstats{grid-template-columns:minmax(0,1fr)}}
@@ -222,7 +257,7 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 @keyframes as-grow{from{transform:scaleX(0)}}
 @keyframes as-arc{from{stroke-dasharray:.1 1000;opacity:0}}
 @media (prefers-reduced-motion:reduce){.as-arc,.as-track,.as-cond i{animation:none}.as-arc,.as-d{transition:none}}
-.as-tip{position:fixed;z-index:80;pointer-events:none;background:rgba(3,33,26,.97);border:1px solid rgba(201,242,77,.3);border-radius:10px;padding:9px 12px;font-size:12px;color:#fff;display:flex;flex-direction:column;gap:4px;min-width:150px;max-width:270px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.as-tip{position:fixed;z-index:80;pointer-events:none;background:var(--tip-bg);border:1px solid var(--tip-line);border-radius:10px;padding:9px 12px;font-size:12px;color:#fff;display:flex;flex-direction:column;gap:4px;min-width:150px;max-width:270px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .as-tip[hidden]{display:none}
 .as-tip b{font-size:12.5px;margin-bottom:2px;overflow-wrap:anywhere}
 .as-tip span{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.74)}
@@ -290,7 +325,7 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 /* jendela Rincian: spanduk total dan empat kartu berwarna di atas; di bawahnya tiap kelompok satu judul, tiap jenis satu bagian dengan warna kelompoknya, tiap aset satu baris.
    Angka memakai huruf badan dengan angka sama lebar (bukan huruf mono) supaya rapat dan mudah dibaca. */
 .as-rin{display:flex;flex-direction:column;gap:22px}
-.as-ban{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px 32px;align-items:center;padding:20px 24px;border-radius:18px;color:#fff;background:linear-gradient(135deg,var(--deep-2),var(--deep-3))}
+.as-ban{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px 32px;align-items:center;padding:20px 24px;border-radius:18px;color:#fff;background:linear-gradient(105deg,#0E2E75 0%,#0A4670 45%,#07655E 85%,#00703C 100%)}
 .as-ban .bt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .as-ban .bt span{font-size:12.5px;color:rgba(255,255,255,.78)}
 .as-ban .bt b{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--lime);overflow-wrap:anywhere}
