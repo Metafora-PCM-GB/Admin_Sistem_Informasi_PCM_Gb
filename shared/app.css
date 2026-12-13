@@ -305,10 +305,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .sheet{background:var(--surface);border-radius:20px;width:min(1100px,100%);box-shadow:0 24px 70px rgba(0,0,0,.3);border:1px solid var(--line);animation:pop .22s cubic-bezier(.2,.7,.2,1)}
 @keyframes pop{from{transform:translateY(12px) scale(.985)}}
 .sheet.narrow{width:min(740px,100%)}
-.sheet-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);border-radius:20px 20px 0 0;z-index:2}
+.sheet-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:calc(-1 * max(28px,env(safe-area-inset-top,0px)));background:var(--surface);border-radius:20px 20px 0 0;z-index:2}
 .sheet-h h2{font-size:16px;margin-right:auto;min-width:0;overflow-wrap:anywhere}
 .sheet-b{padding:18px}
-.sheet-f{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;padding:14px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface);border-radius:0 0 20px 20px}
+.sheet-f{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;padding:14px 18px;border-top:1px solid var(--line);position:sticky;bottom:-28px;background:var(--surface);border-radius:0 0 20px 20px}
 .sheet-f .hint{margin-right:auto}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .split.w{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
@@ -543,8 +543,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .task,.alert{padding-inline:14px}
   .modal{padding:0;align-items:flex-start}
   .sheet,.sheet.narrow{border-radius:0;width:100%;min-height:100%;border:0;flex:none}
-  .sheet-h{border-radius:0;padding-top:max(14px,env(safe-area-inset-top,0px))}
-  .sheet-f{border-radius:0;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+  .sheet-h{border-radius:0;padding-top:max(14px,env(safe-area-inset-top,0px));top:0}
+  .sheet-f{border-radius:0;padding-bottom:max(14px,env(safe-area-inset-bottom,0px));bottom:0}
   .sheet-b{padding:14px}
   .lhead{flex-wrap:wrap}
   .ltgl{text-align:left}

@@ -1,7 +1,8 @@
-/* Menu Aset untuk peran AUM. Isinya per AUM yang dipilih: pencatatan aset menurut jenis (tanah, bangunan, kendaraan, mesin dan peralatan,
-   elektronik dan komputer, mebel, alat kesehatan dan laboratorium, buku, barang lainnya; daftar lengkapnya di shared/aset-jenis.js),
-   jumlah SDM (karyawan, dosen, teknisi IT, tenaga tambahan), dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8,
-   jumlah fakultas, jumlah prodi, dan alumni tercatat. Tabel: aset, aum_data, aum_prodi (RLS: hanya peran aum atau admin). */
+/* Menu Aset untuk peran AUM. Isinya per AUM yang dipilih: pencatatan aset menurut jenis dalam tiga kelompok barang (barang tidak bergerak: tanah, bangunan,
+   jalan dan jaringan; barang bergerak: kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya; aset lainnya: aset tak berwujud,
+   konstruksi dalam pengerjaan, persediaan; daftar lengkapnya di shared/aset-jenis.js), jumlah tenaga (karyawan, tenaga pengajar, teknisi IT, tenaga tambahan),
+   dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8, jumlah fakultas, jumlah prodi, dan alumni tercatat.
+   Tabel: aset, aum_data, aum_prodi (RLS: hanya peran aum atau admin). */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -49,9 +50,12 @@
     }
 
     function draw() {
-      var tabs = [['ringkasan', 'Ringkasan']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat([['sdm', u.kampus ? 'SDM dan akademik' : 'SDM']]);
+      var tabs = [['ringkasan', 'Ringkasan']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat([['sdm', u.kampus ? 'Tenaga dan akademik' : 'Tenaga']]);
       el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(u.nama) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
-        tabs.map(function (t) { return '<button class="chip' + (TAB === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
+        tabs.map(function (t) {
+          var j = C.J[t[0]], w = j ? C.GM[j.g].warna : t[0] === 'sdm' ? C.TENAGA.warna : '';
+          return '<button class="chip' + (TAB === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" data-t="' + t[0] + '">' + (w ? '<i class="sw" style="background:' + w + '"></i>' : '') + esc(t[1]) + '</button>';
+        }).join('') +
         '</div></div></div><div class="unit-body" id="asBody"></div>';
       el.querySelector('.keu-tabs').addEventListener('click', function (e) {
         var b = e.target.closest('[data-t]');
@@ -81,28 +85,34 @@
         return KOND.map(function (k) { return jmlJ(l.filter(function (x) { return x.kondisi === k; })); });
       }
       function kj(g) { return C.GM[g].jenis.filter(function (j) { return j.kond; }).map(function (j) { return j.k; }); }
-      var blok = [['Kondisi barang dan peralatan (unit)', kj('barang')], ['Kondisi bangunan (unit)', ['bangunan']], ['Kondisi kendaraan (unit)', kj('kendaraan')]];
+      var blok = [['Kondisi barang tidak bergerak (unit)', kj('tetap')], ['Kondisi barang bergerak (unit)', kj('gerak')]];
+      var gAwal = '';
       var jenisBaris = C.LIST.map(function (j) {
         var l = sumJenis(j.k);
-        return '<tr><td><button class="as-go" type="button" data-go="' + j.k + '" aria-label="Buka daftar ' + esc(j.judul.toLowerCase()) + '"><i class="sw" style="background:' + C.GM[j.g].warna + '"></i>' + esc(j.judul) + '</button></td>' +
+        var kepala = '';
+        if (j.g !== gAwal) {
+          gAwal = j.g;
+          kepala = '<tr class="as-jgh"><td colspan="5"><i class="sw" style="background:' + C.GM[j.g].warna + '"></i>' + esc(C.GM[j.g].judul) + '</td></tr>';
+        }
+        return kepala + '<tr><td><button class="as-go" type="button" data-go="' + j.k + '" aria-label="Buka daftar ' + esc(j.judul.toLowerCase()) + '"><i class="sw" style="background:' + C.GM[j.g].warna + '"></i>' + esc(j.judul) + '</button></td>' +
           '<td class="num">' + (l.length ? num(l.length) : '–') + '</td><td class="num">' + (l.length ? num(jmlJ(l)) + ' ' + esc(j.satuan) : '–') + '</td>' +
-          '<td class="num">' + (j.lahan && l.length ? num(l.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0)) : '–') + '</td><td class="num">' + (l.length ? rp(nilJ(l)) : '–') + '</td></tr>';
+          '<td class="num">' + (j.lahan && l.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0) > 0 ? num(l.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0)) : '–') + '</td><td class="num">' + (l.length ? rp(nilJ(l)) : '–') + '</td></tr>';
       }).join('');
       var h = '<div class="card"><div class="card-h"><h2>Nilai aset tercatat</h2></div><div class="card-b stack">' +
         kpi([
           ['Total nilai aset', rp(nilai), 'Semua jenis aset · ' + num(A.length) + ' catatan'],
-          [C.GM.barang.judul, num(gol.barang.unit) + ' unit', rp(gol.barang.nilai) + ' · ' + num(gol.barang.l.length) + ' catatan', C.GM.barang.warna],
-          [C.GM.tanah.judul, num(luas) + ' m²', 'Tanah ' + num(jmlJ(tn)) + ' bidang · bangunan ' + num(jmlJ(bg)) + ' · ' + rp(gol.tanah.nilai), C.GM.tanah.warna],
-          [C.GM.kendaraan.judul, num(gol.kendaraan.unit) + ' unit', rp(gol.kendaraan.nilai) + ' · ' + num(gol.kendaraan.l.length) + ' catatan', C.GM.kendaraan.warna]
+          [C.GM.tetap.judul, num(luas) + ' m²', 'Tanah ' + num(jmlJ(tn)) + ' bidang · bangunan ' + num(jmlJ(bg)) + ' · ' + rp(gol.tetap.nilai), C.GM.tetap.warna],
+          [C.GM.gerak.judul, num(gol.gerak.unit) + ' unit', rp(gol.gerak.nilai) + ' · ' + num(gol.gerak.l.length) + ' catatan', C.GM.gerak.warna],
+          [C.GM.lain.judul, rp(gol.lain.nilai), num(gol.lain.l.length) + ' catatan · tak berwujud, pekerjaan, persediaan', C.GM.lain.warna]
         ]) +
-        '<div class="keu-rek n3">' + blok.map(function (b) {
+        '<div class="keu-rek">' + blok.map(function (b) {
           var v = kondisi(b[1]);
           return '<div><h3>' + esc(b[0]) + '</h3><dl>' + KOND.map(function (k, i) { return '<dt>' + esc(k.charAt(0).toUpperCase() + k.slice(1)) + '</dt><dd>' + num(v[i]) + '</dd>'; }).join('') + '</dl></div>';
         }).join('') + '</div></div></div>' +
         '<div class="card"><div class="card-h"><h2>Aset menurut jenis</h2><span class="hint">Tekan nama jenis untuk membuka daftarnya</span></div><div class="tbl-wrap"><table class="tbl lst as-jenis"><thead><tr><th>Jenis aset</th><th class="num">Catatan</th><th class="num">Jumlah</th><th class="num">Luas (m²)</th><th class="num">Nilai</th></tr></thead><tbody>' + jenisBaris +
         '<tr><td><b>Total</b></td><td class="num"><b>' + num(A.length) + '</b></td><td></td><td></td><td class="num"><b>' + rp(nilai) + '</b></td></tr></tbody></table></div></div>' +
-        '<div class="card"><div class="card-h"><h2>SDM</h2></div><div class="card-b">' +
-        kpi([['Karyawan', num(s.karyawan)], ['Dosen', num(s.dosen)], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total SDM ' + num(sdmTot)]]) + '</div></div>';
+        '<div class="card"><div class="card-h"><h2>Tenaga</h2></div><div class="card-b">' +
+        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total tenaga ' + num(sdmTot)]]) + '</div></div>';
       if (u.kampus) {
         h += '<div class="card"><div class="card-h"><h2>Akademik</h2></div><div class="card-b stack">' +
           kpi([['Mahasiswa aktif', num(mhsTotal(data.prodi)), 'Semester 1-8'], ['Fakultas', num(distinct(data.prodi, function (p) { return p.fakultas; }))], ['Program studi', num(data.prodi.length)], ['Alumni tercatat', num(s.alumni)]]) +
@@ -118,7 +128,7 @@
 
     /* ---------- daftar satu jenis aset ---------- */
     function daftar(box, jenis) {
-      var J = C.J[jenis], list = sumJenis(jenis), lahan = J.lahan;
+      var J = C.J[jenis], list = sumJenis(jenis), lahan = J.lahan, seluruh = J.seluruh;
       var sum = nilJ(list), jml = jmlJ(list), luas = list.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0);
       function nm(a) { return esc(a.nama) + (a.keterangan ? '<div class="hint">' + esc(a.keterangan) + '</div>' : ''); }
       var cols = [{ h: J.nama, v: nm }];
@@ -130,11 +140,11 @@
         if (J.kond) cols.push({ h: 'Kondisi', v: function (a) { return esc(a.kondisi || '–'); } });
       } else {
         cols.push({ h: 'Tahun beli', c: 'num', v: function (a) { return a.tahun_beli || '–'; } });
-        cols.push({ h: 'Nilai per unit', c: 'num', v: function (a) { return rp(a.nilai); } });
+        if (!seluruh) cols.push({ h: 'Nilai per unit', c: 'num', v: function (a) { return rp(a.nilai); } });
         if (J.kond) cols.push({ h: 'Kondisi', v: function (a) { return esc(a.kondisi || '–'); } });
         cols.push({ h: 'Jumlah', c: 'num', v: function (a) { return num(a.jumlah); }, f: num(jml) });
       }
-      cols.push({ h: lahan ? 'Nilai' : 'Total nilai', c: 'num', v: function (a) { return rp(total(a)); }, f: rp(sum) });
+      cols.push({ h: seluruh ? 'Nilai' : 'Total nilai', c: 'num', v: function (a) { return rp(total(a)); }, f: rp(sum) });
       var head = cols.map(function (c) { return '<th' + (c.c ? ' class="' + c.c + '"' : '') + '>' + esc(c.h) + '</th>'; }).join('') + '<th></th>';
       var rows = list.map(function (a) {
         var act = '<td class="act-c"><button class="btn xs" type="button" data-a="ubah" data-id="' + esc(a.id) + '">Ubah</button> <button class="btn xs ghost" type="button" data-a="hapus" data-id="' + esc(a.id) + '" aria-label="Hapus">' + ic('trash', 'i-s') + '</button></td>';
@@ -188,7 +198,7 @@
       if (lahan) K.angka(m.$('#asLuas'));
     }
 
-    /* ---------- SDM dan akademik ---------- */
+    /* ---------- tenaga dan akademik ---------- */
     function simpanSdm(patch) {
       return D.update('aum_data', 'unit_id=eq.' + u.id, patch).then(null, function (e) {
         if (/^Perubahan tidak tersimpan/.test(e.message || '')) return D.insert('aum_data', Object.assign({ unit_id: u.id }, patch));
@@ -198,19 +208,19 @@
 
     function sdm(box) {
       var s = data.sdm, kampus = u.kampus;
-      box.innerHTML = '<div class="card"><div class="card-h"><h2>Jumlah SDM · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="sdEd">' + ic('pen', 'i-s') + 'Ubah</button></div><div class="card-b">' +
-        kpi([['Karyawan', num(s.karyawan)], ['Dosen', num(s.dosen)], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan)]]) + '</div></div>' +
+      box.innerHTML = '<div class="card"><div class="card-h"><h2>Jumlah tenaga · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="sdEd">' + ic('pen', 'i-s') + 'Ubah</button></div><div class="card-b">' +
+        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan)]]) + '</div></div>' +
         (kampus ? akademik() : '<div class="card"><div class="card-b"><p class="hint" style="margin:0">Data fakultas, program studi, mahasiswa, dan alumni hanya untuk AUM perguruan tinggi. Untuk menampilkannya, buka menu Profil, tekan Ubah, lalu centang "Perguruan tinggi".</p></div></div>');
       document.getElementById('sdEd').addEventListener('click', function () {
-        var m = K.form('Ubah jumlah SDM', '<div class="fgrid">' +
+        var m = K.form('Ubah jumlah tenaga', '<div class="fgrid">' +
           F('Karyawan', K.inp('sdKar', s.karyawan, 'inputmode="numeric" autocomplete="off"'), { f: 'sdKar' }) +
-          F('Dosen', K.inp('sdDos', s.dosen, 'inputmode="numeric" autocomplete="off"'), { f: 'sdDos' }) +
+          F('Tenaga pengajar (dosen atau guru)', K.inp('sdDos', s.dosen, 'inputmode="numeric" autocomplete="off"'), { f: 'sdDos' }) +
           F('Teknisi IT', K.inp('sdIt', s.teknisi_it, 'inputmode="numeric" autocomplete="off"'), { f: 'sdIt' }) +
           F('Tenaga tambahan', K.inp('sdTam', s.tenaga_tambahan, 'inputmode="numeric" autocomplete="off"'), { f: 'sdTam' }) +
           (kampus ? F('Alumni tercatat', K.inp('sdAlu', s.alumni, 'inputmode="numeric" autocomplete="off"'), { f: 'sdAlu' }) : '') + '</div>', 'Simpan', function (mm) {
             var patch = { karyawan: K.n(mm.root, 'sdKar'), dosen: K.n(mm.root, 'sdDos'), teknisi_it: K.n(mm.root, 'sdIt'), tenaga_tambahan: K.n(mm.root, 'sdTam') };
             if (kampus) patch.alumni = K.n(mm.root, 'sdAlu');
-            return simpanSdm(patch).then(function () { K.toast('Data SDM tersimpan.'); return segarkan(); });
+            return simpanSdm(patch).then(function () { K.toast('Data tenaga tersimpan.'); return segarkan(); });
           });
         ['sdKar', 'sdDos', 'sdIt', 'sdTam', 'sdAlu'].forEach(function (id) { var x = m.$('#' + id); if (x) K.angka(x, 9); });
       });

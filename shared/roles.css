@@ -157,10 +157,13 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 @media (max-width:699px){.sandi-note{margin:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}}
 
 /* ---------- Aset AUM: dashboard khusus Majelis Pendayagunaan Wakaf ----------
-   Tiga warna jenis aset sudah lolos validator palet (terang dan gelap, aman untuk buta warna). Teks tetap memakai warna teks, bukan warna seri. */
-:root{--as1:#08774C;--as2:#B87F05;--as3:#235FA3}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2}}
-:root[data-theme="dark"]{--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2}
+   Empat warna kelompok aset (barang bergerak, barang tidak bergerak, aset lainnya, tenaga) sudah lolos validator palet (terang dan gelap, aman untuk buta warna). Teks tetap memakai warna teks, bukan warna seri. */
+:root{--as1:#08774C;--as2:#B87F05;--as3:#235FA3;--as4:#B5502D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2;--as4:#D9794E}}
+:root[data-theme="dark"]{--as1:#2BAE79;--as2:#C28A1E;--as3:#5A8FD2;--as4:#D9794E}
+.as-page .hstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1099px){.as-page .hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:699px){.as-page .hstats{grid-template-columns:minmax(0,1fr)}}
 .as-page{gap:18px}
 .as-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:1099px){.as-2{grid-template-columns:minmax(0,1fr)}}
@@ -233,7 +236,8 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .as-rk .nm{font-weight:600;font-size:13px;overflow-wrap:anywhere;line-height:1.35}
 .as-rk .tr{display:block;min-width:0}
 .as-rk .v{font-family:var(--f-mono);font-size:12.5px;text-align:right;white-space:nowrap}
-table.tbl.lst.as-tbl{min-width:780px}
+table.tbl.lst.as-tbl{min-width:1080px}
+.as-tbl td.nm{min-width:210px}
 .as-tbl th.n,.as-tbl td.n{width:44px;text-align:right;color:var(--muted);font-family:var(--f-mono)}
 .as-tbl .nm b{display:block;overflow-wrap:anywhere}
 .as-tbl .nm .hint{display:block}
@@ -244,6 +248,15 @@ table.tbl.lst.as-tbl{min-width:780px}
 .as-tbl tr.as-total td{border-top:2px solid var(--line-2);font-size:13.5px}
 .as-tbl td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .as-sm{display:none}
+.as-tbl th small.hint{display:block;font-weight:500;text-transform:none;letter-spacing:0}
+table.tbl.lst.as-tbl.lengkap{min-width:1480px}
+.as-tbl.lengkap th,.as-tbl.lengkap td{padding-inline:9px}
+.as-tbl.lengkap th.gh{text-align:center;border-top:3px solid var(--gc);font-size:11.5px}
+.as-tbl.lengkap th.jn{font-size:11.5px;line-height:1.25;vertical-align:bottom;border-bottom:2px solid var(--gc)}
+.as-tbl.lengkap tr>.n,.as-tbl.lengkap tr>.nm,.as-tbl.lengkap thead th:nth-child(2){position:sticky;background:var(--surface);z-index:1}
+.as-tbl.lengkap tr>.n{left:0}
+.as-tbl.lengkap tr>.nm,.as-tbl.lengkap thead th:nth-child(2){left:44px;min-width:190px;box-shadow:1px 0 0 var(--line)}
+.as-tbl.lengkap tr.as-sub>.n,.as-tbl.lengkap tr.as-sub>.nm,.as-tbl.lengkap tr.as-total>.n,.as-tbl.lengkap tr.as-total>.nm{background:var(--surface-2)}
 /* kartu "Nilai menurut jenis aset": tiap golongan satu pita berwarna, di bawahnya satu baris per jenis */
 .as-jenis{display:flex;flex-direction:column;gap:18px}
 .as-jg{display:flex;flex-direction:column}
@@ -251,6 +264,13 @@ table.tbl.lst.as-tbl{min-width:780px}
 .as-jh b{font-size:13.5px}
 .as-jh span{margin-left:auto;font-family:var(--f-mono);font-size:13px;white-space:nowrap}
 .as-jh small{min-width:44px;text-align:right;font-size:11.5px;color:var(--muted)}
+.as-jk{margin:8px 14px 2px;font-size:12px;line-height:1.45;color:var(--muted)}
+.as-jg .keu-kpi.as-ak{margin:6px 14px 4px;padding-top:6px}
+.as-jg .keu-kpi.as-ak b{font-variant-numeric:tabular-nums}
+.keu-tabs .chip .sw{width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.as-jenis-tbl tr.as-jgh td,.as-jenis tr.as-jgh td,.tbl tr.as-jgh td{background:var(--surface-2);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-block:7px}
+.tbl tr.as-jgh .sw{margin-right:8px;vertical-align:-1px}
+.toolbar .as-tampil{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .as-jr{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,1.6fr) 150px;gap:8px 18px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .as-jr:last-child{border-bottom:0}
 .as-jr .jn{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -267,46 +287,55 @@ table.tbl.lst.as-tbl{min-width:780px}
 .as-go:hover{text-decoration:underline;text-underline-offset:3px}
 .as-go:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .as-jenis-tbl td.num,.as-jenis td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-/* jendela Rincian: kartu ringkasan berwarna di atas, bagian per jenis di bawah memakai warna yang sama */
+/* jendela Rincian: spanduk total dan empat kartu berwarna di atas; di bawahnya tiap kelompok satu judul, tiap jenis satu bagian dengan warna kelompoknya, tiap aset satu baris.
+   Angka memakai huruf badan dengan angka sama lebar (bukan huruf mono) supaya rapat dan mudah dibaca. */
 .as-rin{display:flex;flex-direction:column;gap:22px}
+.as-ban{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px 32px;align-items:center;padding:20px 24px;border-radius:18px;color:#fff;background:linear-gradient(135deg,var(--deep-2),var(--deep-3))}
+.as-ban .bt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.as-ban .bt span{font-size:12.5px;color:rgba(255,255,255,.78)}
+.as-ban .bt b{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--lime);overflow-wrap:anywhere}
+.as-ban .bt small{font-size:12px;color:rgba(255,255,255,.7)}
+.as-ban .bb{display:flex;flex-direction:column;gap:10px;min-width:0}
+.as-ban .as-track{width:100%;height:12px;background:rgba(255,255,255,.14)}
+.as-ban .bl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:rgba(255,255,255,.84)}
+.as-ban .bl span{display:inline-flex;align-items:center;gap:6px}
 .as-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.as-sc{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding:16px 16px 14px;border-radius:16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--gc) 42%,var(--line));background:color-mix(in srgb,var(--gc) 11%,var(--surface))}
-.as-sc::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--gc)}
+.as-sc{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gc) 32%,var(--line));background:color-mix(in srgb,var(--gc) 7%,var(--surface))}
 .as-sc>span{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
-.as-sc b{font-family:var(--f-mono);font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.as-sc b{font-size:17px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .as-sc small{font-size:11.5px;line-height:1.4;color:var(--muted)}
-.as-sc .pb{display:block;height:6px;margin:3px 0 0;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--gc) 20%,var(--line))}
+.as-sc .pb{display:block;height:5px;margin-top:2px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--gc) 18%,var(--line))}
 .as-sc .pb i{display:block;height:100%;border-radius:99px;background:var(--gc)}
-.as-sc.tot{--gc:var(--lime);color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--deep-2),var(--deep-3))}
-.as-sc.tot>span{color:rgba(255,255,255,.82)}
-.as-sc.tot b{font-size:21px;color:var(--lime)}
-.as-sc.tot small{color:rgba(255,255,255,.72)}
-.as-sec{display:flex;flex-direction:column;gap:12px}
-.as-sh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gc) 42%,var(--line));border-left:6px solid var(--gc);background:color-mix(in srgb,var(--gc) 13%,var(--surface))}
-.as-sh h3{margin:0;font-size:14.5px}
+.as-gs{display:flex;flex-direction:column;gap:18px}
+.as-gh{display:flex;align-items:center;gap:9px;margin:0;padding-bottom:9px;border-bottom:2px solid var(--gc);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.as-gh span{margin-left:auto;font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.as-sec{display:flex;flex-direction:column;gap:10px}
+.as-sh{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;padding:0 2px}
+.as-sh h4{margin:0;font-size:14px}
 .as-sh .m{font-size:12px;color:var(--muted)}
-.as-sh>b{margin-left:auto;font-family:var(--f-mono);font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.as-its{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.as-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--gc);border-radius:14px;background:var(--surface)}
+.as-sh>b{margin-left:auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-its{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.as-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:13px 16px 13px 18px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gc) 20%,var(--line));background:color-mix(in srgb,var(--gc) 4%,var(--surface));box-shadow:inset 3px 0 0 var(--gc)}
 .as-it .at{min-width:0}
 .as-it .at b{font-size:14px;overflow-wrap:anywhere}
-.as-it .at .hint{display:block;margin-top:3px}
-.as-it .av{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.as-it .av b{font-family:var(--f-mono);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.as-it .av small{font-size:11.5px;color:var(--muted);white-space:nowrap}
-.as-it .am{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-top:9px;border-top:1px dashed var(--line)}
-.as-ch{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:3px 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.as-ch b{color:var(--ink);font-weight:600}
+.as-it .at .hint{display:block;margin-top:2px}
+.as-it .as-v{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.as-it .as-v b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-it .as-v small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.as-it .am{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.as-ch{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--gc) 10%,var(--surface-2));font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.as-ch b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .unit-g .sw{vertical-align:-1px;margin-right:2px}
-@media (max-width:1099px){.as-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1099px){.as-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.as-ban{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:699px){
   .as-sum{gap:10px}
-  .as-sc{padding:14px 14px 12px}
-  .as-sc b{font-size:16px}
-  .as-sc.tot b{font-size:18px}
-  .as-sh{padding:11px 13px}
+  .as-ban{padding:16px 16px}
+  .as-ban .bt b{font-size:23px}
+  .as-sc{padding:13px 14px 12px}
+  .as-sc b{font-size:clamp(13px,3.6vw,15.5px);white-space:nowrap}
   .as-sh>b{margin-left:0;flex:1 1 100%}
-  .as-it{padding:12px 13px}
+  .as-it{padding:12px 13px 12px 16px;column-gap:12px}
+  .as-tampil{display:none!important}
   .as-jr{grid-template-columns:minmax(0,1fr) auto;row-gap:10px;padding:12px 8px}
   .as-jr .jn{grid-column:1;grid-row:1}
   .as-jr .jv{grid-column:2;grid-row:1}
