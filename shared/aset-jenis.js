@@ -1,4 +1,4 @@
-/* Daftar jenis aset yang dicatat AUM, PRM, dan ORTOM, dipakai bersama oleh menu Aset di panel ketiganya (shared/aset.js), rekap sertifikat (shared/aset-sertifikat.js), dan dashboard Majelis Wakaf (shared/aset-aum.js).
+/* Daftar jenis aset yang dicatat AUM, PRM, dan ORTOM, dipakai bersama oleh menu Aset di panel ketiganya (shared/aset.js), rekap sertifikat (shared/aset-sertifikat.js), dan dashboard Majelis Wakaf (shared/aset-aum.js). Menu Aset yang sama juga dipasang untuk Majelis Pendayagunaan Wakaf (unit.js, menu Tambah Aset).
    Satu tempat supaya ketiga halaman selalu sama. Menambah jenis baru: tambahkan satu baris di LIST di bawah dan satu nilai di constraint
    public.aset.aset_jenis_check (serta aturan nilai di fungsi aset_aum_ringkasan dan aset_aum_rincian bila nilainya seluruhnya); halaman lain mengikuti sendiri.
 
@@ -29,18 +29,47 @@
       cara: 'Dihitung dalam nilai rupiah dan banyaknya catatan. Tidak dicampur ke unit barang.' }
   ];
 
-  /* Tenaga bukan barang, jadi tidak ikut nilai rupiah: dihitung dalam orang. Kunci mengikuti objek tenaga dari database. */
+  /* Tenaga bukan barang, jadi tidak ikut nilai rupiah: dihitung dalam orang. Kunci mengikuti objek tenaga dari database (fungsi aset_aum_ringkasan)
+     dan kolom unit_tenaga.kategori. Tiap orang dicatat sendiri: nama, bidang atau jabatan, usia, masa kerja, dan aktif atau tidak di Muhammadiyah. */
   var TENAGA = {
-    judul: 'Tenaga', warna: 'var(--as4)', ket: 'Karyawan, tenaga pengajar, teknisi IT, dan tenaga tambahan',
-    fungsi: 'Orang yang menjalankan layanan AUM. Diisi AUM sebagai jumlah orang per jenis tenaga.',
-    cara: 'Dihitung dalam orang dan tidak ikut nilai rupiah. Bagi perguruan tinggi, ditambah mahasiswa per semester, program studi, fakultas, dan alumni.',
+    judul: 'Tenaga', warna: 'var(--as4)', ket: 'Pengajar, tenaga kesehatan, karyawan, tenaga IT, tenaga tambahan, dan pegawai',
+    fungsi: 'Orang yang menjalankan layanan AUM atau PRM. Dicatat satu per satu: nama, usia, masa kerja, dan aktif atau tidaknya di Muhammadiyah.',
+    cara: 'Dihitung dalam orang dan tidak ikut nilai rupiah.',
     bagian: [
-      { k: 'karyawan', judul: 'Karyawan', ket: 'tenaga kependidikan dan pegawai' },
-      { k: 'pengajar', judul: 'Tenaga pengajar', ket: 'dosen atau guru' },
-      { k: 'teknisi_it', judul: 'Teknisi IT', ket: '' },
-      { k: 'tambahan', judul: 'Tenaga tambahan', ket: 'honorer atau paruh waktu' }
+      { k: 'pengajar', judul: 'Tenaga pengajar', ket: 'guru atau dosen', kata: 'tenaga pengajar', bidang: 'Mata pelajaran atau jabatan', bph: 'mis. Guru Matematika, wali kelas 3, kepala sekolah' },
+      { k: 'dokter', judul: 'Dokter', ket: 'dokter umum', kata: 'dokter', bidang: 'Bidang atau jabatan', bph: 'mis. Dokter IGD, dokter jaga, kepala klinik' },
+      { k: 'spesialis', judul: 'Dokter spesialis', ket: '', kata: 'dokter spesialis', bidang: 'Spesialisasi', bph: 'mis. Spesialis anak, spesialis penyakit dalam' },
+      { k: 'perawat', judul: 'Perawat', ket: '', kata: 'perawat', bidang: 'Bidang atau jabatan', bph: 'mis. Perawat rawat inap, kepala ruang' },
+      { k: 'karyawan', judul: 'Karyawan', ket: 'tenaga kependidikan dan pegawai', kata: 'karyawan', bidang: 'Bagian atau jabatan', bph: 'mis. Tata usaha, keuangan, petugas keamanan' },
+      { k: 'teknisi_it', judul: 'Tenaga IT', ket: '', kata: 'tenaga IT', bidang: 'Bidang atau jabatan', bph: 'mis. Admin jaringan, operator sistem informasi' },
+      { k: 'tambahan', judul: 'Tenaga tambahan', ket: 'honorer atau paruh waktu', kata: 'tenaga tambahan', bidang: 'Bagian atau jabatan', bph: 'mis. Petugas kebersihan, sopir, penjaga' },
+      { k: 'pegawai', judul: 'Tenaga dan pegawai', ket: '', kata: 'tenaga atau pegawai', bidang: 'Bagian atau jabatan', bph: 'mis. Kasir, staf administrasi, marbot' }
     ]
   };
+  var TM = {};
+  TENAGA.bagian.forEach(function (b) { TM[b.k] = b; });
+  /* Jenis tenaga yang diisi tiap unit. PRM dan AUM Ekonomi serta Sosial: tenaga dan pegawai. AUM Pendidikan: pengajar (guru atau dosen), karyawan, tenaga IT, tenaga tambahan.
+     AUM Kesehatan: dokter, dokter spesialis, perawat, karyawan, tenaga IT, tenaga tambahan. Majelis dan ORTOM tidak mencatat tenaga.
+     Aturan yang sama dijaga database (trigger tenaga_cek), jadi daftar ini hanya menentukan apa yang ditampilkan. */
+  function tenagaUntuk(peran, kelompok) {
+    if (peran === 'prm') return ['pegawai'];
+    if (peran !== 'aum') return [];
+    if (kelompok === 'Pendidikan') return ['pengajar', 'karyawan', 'teknisi_it', 'tambahan'];
+    if (kelompok === 'Kesehatan') return ['dokter', 'spesialis', 'perawat', 'karyawan', 'teknisi_it', 'tambahan'];
+    return ['pegawai'];
+  }
+  /* nama jenis tenaga untuk satu unit: pengajar berarti dosen di perguruan tinggi dan guru di sekolah */
+  function tenagaJudul(k, kampus) {
+    if (k === 'pengajar') return kampus ? 'Dosen' : 'Guru';
+    return TM[k] ? TM[k].judul : k;
+  }
+  /* kata untuk tombol dan judul isian: "Tambah guru", "Tambah dokter spesialis" */
+  function tenagaKata(k, kampus) {
+    if (k === 'pengajar') return kampus ? 'dosen' : 'guru';
+    return TM[k] ? TM[k].kata : k;
+  }
+  /* tingkat siswa yang disarankan di isian siswa (daftar pilihan, tetap boleh diketik sendiri) */
+  var TINGKAT = ['Kelompok A', 'Kelompok B'].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return 'Kelas ' + n; }));
 
   /* Jenis dokumen kepemilikan (kolom aset.jenis_dokumen; nilai sama dengan constraint aset_jenis_dokumen_check). s = singkatan untuk tabel. */
   var DOK = [
@@ -276,5 +305,5 @@
     ['Sumber data', 'Diisi oleh AUM masing-masing lewat menu Aset di panelnya. Halaman ini hanya untuk dilihat. AUM yang belum mengisi tetap tampil dengan angka kosong.']
   ];
 
-  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA, sebut: sebut, contoh: contoh, koorAda: koorAda, koorTeks: koorTeks, petaUrl: petaUrl, bacaKoor: bacaKoor };
+  PCM.asetJenis = { G: G, LIST: LIST, J: J, GM: GM, TENAGA: TENAGA, TM: TM, tenagaUntuk: tenagaUntuk, tenagaJudul: tenagaJudul, tenagaKata: tenagaKata, TINGKAT: TINGKAT, total: total, DOK: DOK, DM: DM, ASAL: ASAL, AM: AM, dokUntuk: dokUntuk, kurang: kurang, CARA: CARA, sebut: sebut, contoh: contoh, koorAda: koorAda, koorTeks: koorTeks, petaUrl: petaUrl, bacaKoor: bacaKoor };
 })();

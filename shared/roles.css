@@ -497,6 +497,13 @@ table.tbl.lst.as-sert{min-width:1860px}
 .as-jenis-tbl td.num:last-child,.as-jenis td.num:last-child,table.as-jenis td.num:last-child,table.as-jenis th.num:last-child{padding-left:28px}
 table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:2px solid var(--line-2);background:var(--surface-2)}
 .as-daftar td.nilai,.as-daftar th.nilai{padding-left:30px}
+/* tabel tenaga per orang: lebar kolom sama di semua kartu supaya Usia, Masa kerja, dan Aktif Muhammadiyah sejajar */
+.as-tenaga-t{table-layout:fixed;min-width:600px}
+.as-tenaga-t th:nth-child(2),.as-tenaga-t td:nth-child(2){width:84px}
+.as-tenaga-t th:nth-child(3),.as-tenaga-t td:nth-child(3){width:104px}
+.as-tenaga-t th:nth-child(4),.as-tenaga-t td:nth-child(4){width:170px}
+.as-tenaga-t th:nth-child(5),.as-tenaga-t td:nth-child(5){width:128px}
+.as-tenaga-t td:first-child{overflow-wrap:anywhere}
 .as-daftar td .hint{display:block;margin-top:3px;line-height:1.45}
 .as-daftar td:first-child{min-width:240px}
 @media (min-width:700px){

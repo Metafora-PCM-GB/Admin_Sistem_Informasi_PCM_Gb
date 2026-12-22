@@ -8,6 +8,9 @@
    pilih unit, kartu unit lain, atau ringkasan semua unit. Batas sebenarnya dijaga RLS (private.unit_saya), bukan tampilan ini.
    Khusus akun Majelis induk, akun Majelis Pendayagunaan Wakaf, dan Superadmin (majelis lain tidak): menu Aset AUM, ringkasan aset seluruh AUM (shared/aset-aum.js).
    Menu itu hanya dipasang bila database menjawab boleh (fungsi aset_aum_boleh); akun lain tidak melihatnya.
+   Khusus unit Majelis Pendayagunaan Wakaf (unit berfitur aset_unit; majelis lain tidak): menu Tambah Aset di paling bawah daftar menu, mencatat aset Wakaf sendiri dengan isi yang sama seperti menu Aset
+   AUM dan PRM (shared/aset.js, tanpa tenaga). Daftar unit berfitur itu ditanyakan ke database (fungsi unit_fitur_saya), bukan dari nama unit, dan database menolak catatan aset untuk unit Majelis lain (private.aset_boleh).
+   Untuk akun induk dan Superadmin menu itu muncul setelah kartu Wakaf dipilih dan hilang saat unit lain dipilih.
    Superadmin juga membukanya dari grup AUM di aplikasi Admin (panel AUM, id asetaum), tanpa membuka panel Majelis.
    Dashboard akun induk dan Superadmin: sebelum ada yang dipilih hanya kartu unit; sesudah dipilih kartu disembunyikan, dashboard fokus ke unit itu
    dan judul halaman menjadi "Dashboard <nama unit>"; tombol "Ganti ..." di hero kembali ke kartu. Pilihan hanya diingat saat halaman dimuat ulang. */
@@ -22,7 +25,7 @@
 
   function buat(role) {
     var KEY = 'pcm-unit-' + role, aum = role === 'aum', punyaAset = aum || role === 'prm' || role === 'ortom';
-    var S = { units: null, id: '', tahun: null, terdekat: 'semua' };
+    var S = { units: null, id: '', tahun: null, terdekat: 'semua', wakaf: [], unitAkun: '' };
     var host = null, ctx = null, cur = 'dashboard', R = 0;
     /* pilihan unit diingat hanya saat halaman dimuat ulang atau tombol kembali; membuka peran dari menu selalu mulai dari kartu */
     function segar() {
@@ -38,7 +41,11 @@
     function setAktif(id) {
       S.id = id || '';
       try { if (id) sessionStorage.setItem(KEY, id); else sessionStorage.removeItem(KEY); } catch (e) {}
+      /* menu Tambah Aset Wakaf muncul dan hilang menurut unit yang dipilih */
+      if (role === 'majelis' && ctx && ctx.menu) ctx.menu();
     }
+    /* unit Wakaf sedang aktif: akun unit memakai unitnya sendiri, akun induk dan Superadmin memakai kartu yang dipilih */
+    function wakafAktif() { var id = S.id || S.unitAkun; return role === 'majelis' && !!id && S.wakaf.indexOf(id) >= 0; }
     function aktif() {
       var l = S.units || [];
       for (var i = 0; i < l.length; i++) if (l[i].id === S.id) return l[i];
@@ -679,9 +686,20 @@
       PCM.aset.view(body, ctx, { unit: u, peran: role, nama: asalOf(u), K: K(), D: D(), refreshUnit: function () { render(cur); } });
     }
 
+    /* ---------- Tambah Aset khusus Majelis Pendayagunaan Wakaf ---------- */
+    function vAsetWakaf() {
+      var body = frame(), u = perluUnit(body);
+      if (!u) return;
+      if (S.wakaf.indexOf(u.id) < 0) {
+        body.innerHTML = '<div class="card"><div class="empty">Menu Tambah Aset hanya untuk Majelis Pendayagunaan Wakaf. Pilih Majelis Pendayagunaan Wakaf di kartu Dashboard.</div></div>';
+        return;
+      }
+      PCM.aset.view(body, ctx, { unit: u, peran: 'majelis', nama: asalOf(u), K: K(), D: D(), refreshUnit: function () { render(cur); } });
+    }
+
     var VIEWS = {
       dashboard: vDash, surat: vSurat, masuk: vMasuk, sejarah: vSejarah, profil: vProfil, struktur: vStruktur, agenda: vAgenda,
-      terdekat: vTerdekat, terlaksana: vTerlaksana, dokumentasi: vDokumentasi, aset: vAset
+      terdekat: vTerdekat, terlaksana: vTerlaksana, dokumentasi: vDokumentasi, aset: vAset, asetwakaf: vAsetWakaf
     };
     function render(id) {
       cur = id;
@@ -710,21 +728,34 @@
       { id: 'dokumentasi', t: 'Dokumentasi', s: 'Dokumen', i: 'photo', bar: true },
       { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'receipt' }
     );
+    /* paling bawah: hanya untuk Majelis Pendayagunaan Wakaf; tampil() dibaca dashboard.js tiap menu digambar */
+    if (role === 'majelis') nav.push({ id: 'asetwakaf', t: 'Tambah Aset', s: 'Tambah Aset', i: 'plus', tampil: wakafAktif });
+
+    /* pasang menu Aset AUM bila database menjawab boleh (Majelis induk, Majelis Wakaf, dan Superadmin) */
+    function siapAsetAum() {
+      return PCM.asetAum.boleh(D()).then(function (ya) {
+        if (!ya) return;
+        for (var i = 0; i < nav.length; i++) if (nav[i].id === 'asetaum') return;
+        var at = 0;
+        nav.forEach(function (m, i) { if (m.id === 'masuk') at = i + 1; if (m.id === 'agenda' && role === 'majelis') m.bar = false; });
+        /* di panel AUM menu bawah HP sudah penuh (lima): Aset AUM hanya di menu garis tiga */
+        nav.splice(at, 0, { id: 'asetaum', t: 'Aset AUM', s: 'Aset AUM', i: 'building', bar: role === 'majelis' });
+      });
+    }
 
     return {
       nav: nav,
-      /* dipanggil dashboard.js sebelum menu digambar: pasang menu Aset AUM bila akun ini berhak (Majelis induk, Majelis Wakaf, dan Superadmin) */
+      /* dipanggil dashboard.js sebelum menu digambar: pasang menu yang hanya berlaku bagi akun tertentu (Aset AUM, Tambah Aset Wakaf) */
       siap: function (p) {
+        var kerja = [];
+        /* unit berfitur aset_unit (Majelis Pendayagunaan Wakaf) yang boleh dibuka akun ini; gagal berarti menu Tambah Aset tidak dipasang */
+        if (role === 'majelis') {
+          S.unitAkun = p && p.unit ? String(p.unit) : '';
+          kerja.push(D().rpc('unit_fitur_saya', { p_fitur: 'aset_unit' }).then(function (r) { S.wakaf = Array.isArray(r) ? r.map(String) : []; }, function () { S.wakaf = []; }));
+        }
         /* panel Majelis: semua akun Majelis bertanya (hanya induk dan Wakaf yang lolos). Panel AUM: hanya Superadmin, akun AUM biasa tidak bertanya ke database */
-        if (!PCM.asetAum || (role !== 'majelis' && !(role === 'aum' && p && p.role === 'admin'))) return null;
-        return PCM.asetAum.boleh(D()).then(function (ya) {
-          if (!ya) return;
-          for (var i = 0; i < nav.length; i++) if (nav[i].id === 'asetaum') return;
-          var at = 0;
-          nav.forEach(function (m, i) { if (m.id === 'masuk') at = i + 1; if (m.id === 'agenda' && role === 'majelis') m.bar = false; });
-          /* di panel AUM menu bawah HP sudah penuh (lima): Aset AUM hanya di menu garis tiga */
-          nav.splice(at, 0, { id: 'asetaum', t: 'Aset AUM', s: 'Aset AUM', i: 'building', bar: role === 'majelis' });
-        });
+        if (PCM.asetAum && (role === 'majelis' || (role === 'aum' && p && p.role === 'admin'))) kerja.push(siapAsetAum());
+        return kerja.length ? Promise.all(kerja) : null;
       },
       view: function (id, el, c) {
         host = el; ctx = c; cur = id;

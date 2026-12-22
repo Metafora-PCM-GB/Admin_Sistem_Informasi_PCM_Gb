@@ -1,12 +1,13 @@
-/* Menu Aset untuk peran AUM, PRM, dan ORTOM. Isinya per unit yang dipilih (AUM, PRM, atau ORTOM; o.peran menentukan): pencatatan aset menurut jenis dalam tiga kelompok barang (barang tidak bergerak: tanah, bangunan,
+/* Menu Aset untuk peran AUM, PRM, dan ORTOM, dan menu Tambah Aset untuk Majelis Pendayagunaan Wakaf (o.peran = 'majelis'; dipasang unit.js). Isinya per unit yang dipilih (o.peran menentukan): pencatatan aset menurut jenis dalam tiga kelompok barang (barang tidak bergerak: tanah, bangunan,
    jalan dan jaringan; barang bergerak: kendaraan, mesin, elektronik, mebel, alat kesehatan, buku, barang lainnya; aset lainnya: aset tak berwujud,
-   konstruksi dalam pengerjaan, persediaan; daftar lengkapnya di shared/aset-jenis.js), jumlah tenaga (karyawan, tenaga pengajar, teknisi IT, tenaga tambahan),
-   dan khusus perguruan tinggi: mahasiswa per program studi semester 1-8, jumlah fakultas, jumlah prodi, dan alumni tercatat.
-   Tenaga dan akademik hanya untuk AUM; menu Aset PRM dan ORTOM hanya memuat catatan aset, ringkasan, dan sertifikat, dengan teks yang menyebut PRM atau ORTOM.
+   konstruksi dalam pengerjaan, persediaan; daftar lengkapnya di shared/aset-jenis.js), tenaga yang dicatat per orang (nama, bidang atau jabatan, usia, masa kerja, aktif atau tidak di Muhammadiyah; jenis tenaganya mengikuti jenis AUM:
+   Pendidikan = pengajar, karyawan, tenaga IT, tenaga tambahan; Kesehatan = dokter, dokter spesialis, perawat, karyawan, tenaga IT, tenaga tambahan; Ekonomi dan Sosial = tenaga dan pegawai; PRM = tenaga dan pegawai),
+   serta untuk AUM Pendidikan: siswa per tingkat (sekolah) atau mahasiswa per program studi semester 1-8, jumlah fakultas, jumlah prodi, dan alumni tercatat (perguruan tinggi).
+   Tenaga hanya untuk AUM dan PRM; menu Aset ORTOM dan menu Tambah Aset Majelis Wakaf memuat catatan aset, ringkasan, dan sertifikat, dengan teks yang menyebut ORTOM atau Majelis.
    Tiap catatan aset memuat fungsinya di AUM, asal perolehan, merek atau tipe dan letak (barang bergerak), serta dokumen kepemilikan, tanggal dan harga perolehan,
    dan tempat simpan (tanah dan bangunan). Tab Sertifikat merekap tanah dan bangunan milik AUM itu (komponen di shared/aset-sertifikat.js).
    Tiap tab jenis diawali tiga penjelasan: untuk apa jenis itu di AUM, apa saja yang dicatat, dan cara menghitungnya.
-   Tabel: aset (RLS private.unit_boleh: peran yang sama dengan jenis unit, atau admin), aum_data dan aum_prodi (RLS: hanya peran aum atau admin). */
+   Tabel: aset (RLS private.aset_boleh: unit_boleh, dan unit Majelis hanya bila berfitur aset_unit), unit_tenaga, aum_siswa, aum_prodi, dan aum_data (alumni) dengan RLS private.unit_boleh. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -25,7 +26,9 @@
 
   function view(el, ctx, o) {
     var K = o.K, D = o.D, u = o.unit, esc = ctx.esc, ic = ctx.ic, F = K.F, rp = K.rp, num = K.num;
-    var LB = { aum: 'AUM', prm: 'PRM', ortom: 'ORTOM' }[o.peran || 'aum'] || 'AUM', aumP = LB === 'AUM', nmU = o.nama || u.nama;
+    var LB = { aum: 'AUM', prm: 'PRM', ortom: 'ORTOM', majelis: 'Majelis' }[o.peran || 'aum'] || 'AUM', aumP = LB === 'AUM', nmU = o.nama || u.nama;
+    var kampus = aumP && !!u.kampus, sekolah = aumP && u.kelompok === 'Pendidikan' && !u.kampus;
+    var KAT = C.tenagaUntuk(o.peran || 'aum', u.kelompok), tenagaP = KAT.length > 0;
     function seb(t) { return C.sebut(t, LB); }
     function cth(jenis, kunci) { return C.contoh(jenis, kunci, LB); }
     var tkn = ++TOKEN, data = null;
@@ -34,11 +37,13 @@
     function muat() {
       return Promise.all([
         D.select('aset', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc'),
-        aumP ? D.select('aum_prodi', 'select=*&unit_id=eq.' + u.id + '&order=fakultas.asc,prodi.asc') : Promise.resolve([]),
-        aumP ? D.select('aum_data', 'select=*&unit_id=eq.' + u.id) : Promise.resolve([])
+        kampus ? D.select('aum_prodi', 'select=*&unit_id=eq.' + u.id + '&order=fakultas.asc,prodi.asc') : Promise.resolve([]),
+        kampus ? D.select('aum_data', 'select=*&unit_id=eq.' + u.id) : Promise.resolve([]),
+        tenagaP ? D.select('unit_tenaga', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc') : Promise.resolve([]),
+        sekolah ? D.select('aum_siswa', 'select=*&unit_id=eq.' + u.id + '&order=tingkat.asc') : Promise.resolve([])
       ]).then(function (r) {
         if (tkn !== TOKEN || !el.isConnected) return false;
-        data = { aset: r[0], prodi: r[1], sdm: r[2][0] || { karyawan: 0, dosen: 0, teknisi_it: 0, tenaga_tambahan: 0, alumni: 0 } };
+        data = { aset: r[0], prodi: r[1], sdm: r[2][0] || { alumni: 0 }, tenaga: r[3], siswa: r[4] };
         return true;
       });
     }
@@ -57,7 +62,7 @@
     }
 
     function draw() {
-      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat(aumP ? [['sdm', u.kampus ? 'Tenaga dan akademik' : 'Tenaga']] : []);
+      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat(tenagaP ? [['sdm', kampus ? 'Tenaga dan akademik' : sekolah ? 'Tenaga dan siswa' : 'Tenaga']] : []);
       el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(nmU) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
         tabs.map(function (t) {
           var j = C.J[t[0]], w = j ? C.GM[j.g].warna : t[0] === 'sdm' ? C.TENAGA.warna : t[0] === 'sertifikat' ? C.GM.tetap.warna : '';
@@ -87,7 +92,7 @@
       });
       var tn = sumJenis('tanah'), bg = sumJenis('bangunan');
       var luas = tn.reduce(function (a, x) { return a + (Number(x.luas_m2) || 0); }, 0);
-      var s = data.sdm, sdmTot = (s.karyawan || 0) + (s.dosen || 0) + (s.teknisi_it || 0) + (s.tenaga_tambahan || 0);
+      var s = data.sdm;
       function kondisi(jenis) {
         var l = A.filter(function (x) { return jenis.indexOf(x.jenis) >= 0; });
         return KOND.map(function (k) { return jmlJ(l.filter(function (x) { return x.kondisi === k; })); });
@@ -120,9 +125,12 @@
         '<div class="card"><div class="card-h"><h2>Aset menurut jenis</h2><span class="hint">Tekan nama jenis untuk membuka daftarnya</span></div><div class="tbl-wrap"><table class="tbl lst as-jenis"><thead><tr><th>Jenis aset</th><th class="num">Catatan</th><th class="num">Jumlah</th><th class="num">Luas (m²)</th><th class="num">Nilai</th></tr></thead><tbody>' + jenisBaris +
         '<tr class="as-tr"><td><b>Total</b></td><td class="num"><b>' + num(A.length) + '</b></td><td></td><td></td><td class="num"><b>' + rp(nilai) + '</b></td></tr></tbody></table></div></div>' +
         panduan() +
-        (aumP ? '<div class="card"><div class="card-h"><h2>Tenaga</h2></div><div class="card-b">' +
-        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan), 'Total tenaga ' + num(sdmTot)]]) + '</div></div>' : '');
-      if (aumP && u.kampus) {
+        (tenagaP ? '<div class="card"><div class="card-h"><h2>Tenaga</h2><a class="btn ghost sm" href="#" data-go="sdm">Kelola ' + ic('arrow', 'i-s') + '</a></div><div class="card-b stack">' + ringkasTenaga() + '</div></div>' : '');
+      if (sekolah) {
+        h += '<div class="card"><div class="card-h"><h2>Siswa</h2></div><div class="card-b">' +
+          kpi([['Siswa aktif', num(siswaTotal()), data.siswa.length ? 'di ' + num(data.siswa.length) + ' tingkat' : 'belum diisi'], ['Tingkat', num(data.siswa.length)]]) + '</div></div>';
+      }
+      if (kampus) {
         h += '<div class="card"><div class="card-h"><h2>Akademik</h2></div><div class="card-b stack">' +
           kpi([['Mahasiswa aktif', num(mhsTotal(data.prodi)), 'Semester 1-8'], ['Fakultas', num(distinct(data.prodi, function (p) { return p.fakultas; }))], ['Program studi', num(data.prodi.length)], ['Alumni tercatat', num(s.alumni)]]) +
           '<div><h3 class="unit-g">Mahasiswa per semester</h3><div class="smt-grid">' +
@@ -131,8 +139,35 @@
       box.innerHTML = h;
       box.onclick = function (e) {
         var b = e.target.closest ? e.target.closest('[data-go]') : null;
-        if (b) { TAB = b.getAttribute('data-go'); draw(); }
+        if (b) { e.preventDefault(); TAB = b.getAttribute('data-go'); draw(); }
       };
+    }
+
+    /* ---------- ringkasan tenaga: dipakai tab Ringkasan dan tab Tenaga ---------- */
+    function rata(list, f) {
+      var v = list.map(function (x) { return x[f]; }).filter(function (x) { return x != null && x !== ''; }).map(Number);
+      return v.length ? v.reduce(function (a, x) { return a + x; }, 0) / v.length : null;
+    }
+    function tahun(x) { return x == null ? '–' : (Math.round(x * 10) / 10).toLocaleString('id-ID') + ' tahun'; }
+    /* kalimat cara hitung tenaga: bagian mahasiswa atau siswa hanya untuk AUM Pendidikan, tidak untuk PRM dan AUM lain */
+    function caraTenaga() {
+      var t = 'Dihitung dalam orang dan tidak ikut nilai rupiah.';
+      if (kampus) return t + ' Ditambah mahasiswa per semester, program studi, fakultas, dan alumni.';
+      if (sekolah) return t + ' Ditambah siswa per tingkat.';
+      return t;
+    }
+    function siswaTotal() { return data.siswa.reduce(function (a, x) { return a + (Number(x.jumlah) || 0); }, 0); }
+    function ringkasTenaga() {
+      var T = data.tenaga, aktifM = T.filter(function (t) { return t.aktif_muhammadiyah; }).length;
+      return kpi([
+        ['Total tenaga', num(T.length) + ' orang', T.length ? (KAT.length > 1 ? 'dari ' + num(KAT.filter(function (k) { return T.some(function (t) { return t.kategori === k; }); }).length) + ' jenis tenaga' : '') : 'belum diisi'],
+        ['Aktif Muhammadiyah', num(aktifM) + ' orang', T.length ? num(Math.round(aktifM / T.length * 100)) + '% dari tenaga' : ''],
+        ['Rata-rata usia', tahun(rata(T, 'usia')), rata(T, 'usia') == null ? 'belum diisi' : ''],
+        ['Rata-rata masa kerja', tahun(rata(T, 'masa_kerja')), rata(T, 'masa_kerja') == null ? 'belum diisi' : '']
+      ]) + '<div class="keu-rek"><div><h3>Menurut jenis tenaga</h3><dl>' + KAT.map(function (k) {
+        var l = T.filter(function (t) { return t.kategori === k; });
+        return '<dt>' + esc(C.tenagaJudul(k, kampus)) + '</dt><dd>' + num(l.length) + ' orang' + (l.length ? ' · ' + num(l.filter(function (t) { return t.aktif_muhammadiyah; }).length) + ' aktif' : '') + '</dd>';
+      }).join('') + '</dl></div></div>';
     }
 
     /* panduan: tiap kelompok dan jenis dijelaskan untuk apa, apa yang dicatat, dan cara menghitungnya; teks dari shared/aset-jenis.js */
@@ -145,7 +180,7 @@
               return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(cth(j.k, 'fungsi')) + '</span><small>Dicatat: ' + esc(cth(j.k, 'isi')) + '</small><small>Cara hitung: ' + esc(cth(j.k, 'cara')) + '</small></div>';
             }).join('') + '</div>';
         }).join('') +
-        (aumP ? '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(T.fungsi) + ' ' + esc(T.cara) + '</p></div>' : '') +
+        (tenagaP ? '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(seb(T.fungsi)) + ' ' + esc(seb(caraTenaga())) + '</p></div>' : '') +
         '</div></div>';
     }
 
@@ -310,44 +345,144 @@
       });
     }
 
+    /* satu kartu per jenis tenaga: daftar orang dengan usia, masa kerja, dan aktif atau tidaknya di Muhammadiyah */
+    function kartuTenaga(k) {
+      var l = data.tenaga.filter(function (t) { return t.kategori === k; }), jd = C.tenagaJudul(k, kampus), kt = C.tenagaKata(k, kampus);
+      var ket = C.TM[k] && C.TM[k].ket ? C.TM[k].ket : '';
+      var aktifM = l.filter(function (t) { return t.aktif_muhammadiyah; }).length;
+      var rows = l.map(function (t) {
+        return '<tr><td><b>' + esc(t.nama) + '</b>' + (t.bidang ? '<div class="hint">' + esc(t.bidang) + '</div>' : '') + (t.keterangan ? '<div class="hint">' + esc(t.keterangan) + '</div>' : '') + '</td>' +
+          '<td class="num">' + (t.usia != null ? num(t.usia) + ' th' : '–') + '</td><td class="num">' + (t.masa_kerja != null ? num(t.masa_kerja) + ' th' : '–') + '</td>' +
+          '<td>' + (t.aktif_muhammadiyah ? '<span class="pill p-done">Aktif</span>' : '<span class="hint">Tidak aktif</span>') + '</td>' +
+          '<td class="act-c"><button class="btn xs" type="button" data-t="ubah" data-id="' + esc(t.id) + '">Ubah</button> <button class="btn xs ghost" type="button" data-t="hapus" data-id="' + esc(t.id) + '" aria-label="Hapus ' + esc(t.nama) + '">' + ic('trash', 'i-s') + '</button></td></tr>';
+      }).join('');
+      var foot = '<tr class="as-tr"><td><b>' + num(l.length) + ' orang</b></td><td class="num"><b>' + tahun(rata(l, 'usia')) + '</b><div class="hint">rata-rata</div></td><td class="num"><b>' + tahun(rata(l, 'masa_kerja')) + '</b><div class="hint">rata-rata</div></td>' +
+        '<td><b>' + num(aktifM) + ' aktif</b></td><td></td></tr>';
+      return '<div class="card" data-kat="' + k + '"><div class="card-h"><h2>' + esc(jd) + (ket && k !== 'pengajar' ? ' <span class="hint">' + esc(ket) + '</span>' : '') + '</h2>' +
+        '<button class="btn lime sm" type="button" data-tambah-t="' + k + '">' + ic('plus', 'i-s') + 'Tambah ' + esc(kt) + '</button></div>' +
+        (l.length ? '<div class="tbl-wrap"><table class="tbl lst as-tenaga-t"><thead><tr><th>Nama</th><th class="num">Usia</th><th class="num">Masa kerja</th><th>Aktif Muhammadiyah</th><th></th></tr></thead><tbody>' + rows + foot + '</tbody></table></div>'
+          : '<div class="empty">Belum ada data ' + esc(kt) + '. Tekan Tambah, lalu isi nama, usia, masa kerja, dan aktif atau tidaknya di Muhammadiyah.</div>') + '</div>';
+    }
+
     function sdm(box) {
-      var s = data.sdm, kampus = u.kampus;
-      box.innerHTML = '<div class="card"><div class="card-h"><h2>Jumlah tenaga · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="sdEd">' + ic('pen', 'i-s') + 'Ubah</button></div><div class="card-b">' +
-        kpi([['Karyawan', num(s.karyawan)], ['Tenaga pengajar', num(s.dosen), 'dosen atau guru'], ['Teknisi IT', num(s.teknisi_it)], ['Tenaga tambahan', num(s.tenaga_tambahan)]]) + '</div></div>' +
-        (kampus ? akademik() : '<div class="card"><div class="card-b"><p class="hint" style="margin:0">Data fakultas, program studi, mahasiswa, dan alumni hanya untuk AUM perguruan tinggi. Untuk menampilkannya, buka menu Profil, tekan Ubah, lalu centang "Perguruan tinggi".</p></div></div>');
-      document.getElementById('sdEd').addEventListener('click', function () {
-        var m = K.form('Ubah jumlah tenaga', '<div class="fgrid">' +
-          F('Karyawan', K.inp('sdKar', s.karyawan, 'inputmode="numeric" autocomplete="off"'), { f: 'sdKar' }) +
-          F('Tenaga pengajar (dosen atau guru)', K.inp('sdDos', s.dosen, 'inputmode="numeric" autocomplete="off"'), { f: 'sdDos' }) +
-          F('Teknisi IT', K.inp('sdIt', s.teknisi_it, 'inputmode="numeric" autocomplete="off"'), { f: 'sdIt' }) +
-          F('Tenaga tambahan', K.inp('sdTam', s.tenaga_tambahan, 'inputmode="numeric" autocomplete="off"'), { f: 'sdTam' }) +
-          (kampus ? F('Alumni tercatat', K.inp('sdAlu', s.alumni, 'inputmode="numeric" autocomplete="off"'), { f: 'sdAlu' }) : '') + '</div>', 'Simpan', function (mm) {
-            var patch = { karyawan: K.n(mm.root, 'sdKar'), dosen: K.n(mm.root, 'sdDos'), teknisi_it: K.n(mm.root, 'sdIt'), tenaga_tambahan: K.n(mm.root, 'sdTam') };
-            if (kampus) patch.alumni = K.n(mm.root, 'sdAlu');
-            return simpanSdm(patch).then(function () { K.toast('Data tenaga tersimpan.'); return segarkan(); });
+      box.innerHTML = '<div class="card"><div class="card-h"><h2>Tenaga · ' + esc(nmU) + '</h2></div><div class="card-b stack">' + ringkasTenaga() +
+        '<p class="hint" style="margin:0">Satu baris untuk satu orang. Usia dan masa kerja diisi dalam tahun saat data dicatat; perbarui bila sudah berganti tahun. Rata-rata dihitung dari yang sudah diisi.</p></div></div>' +
+        KAT.map(kartuTenaga).join('') +
+        (sekolah ? kartuSiswa() : '') +
+        (kampus ? akademik() : '');
+      box.onclick = function (e) {
+        var t = e.target.closest ? e.target.closest('[data-tambah-t],[data-t],[data-sw],[data-sw-tambah],[data-p],#prTambah,#alEd') : null;
+        if (!t) return;
+        var id = t.getAttribute('data-id');
+        if (t.hasAttribute('data-tambah-t')) { formTenaga(t.getAttribute('data-tambah-t')); return; }
+        if (t.hasAttribute('data-t')) {
+          var x = data.tenaga.filter(function (r) { return r.id === id; })[0];
+          if (!x) return;
+          if (t.getAttribute('data-t') === 'ubah') formTenaga(x.kategori, x);
+          else K.konfirmasi('Hapus data', 'Hapus "' + x.nama + '" dari daftar ' + C.tenagaKata(x.kategori, kampus) + '? Tidak bisa dikembalikan.', 'Hapus', true).then(function (ok) {
+            if (!ok) return;
+            D.remove('unit_tenaga', 'id=eq.' + x.id).then(function () { K.toast('Data dihapus.'); segarkan(); }, function (er) { K.toast(er.message || 'Gagal menghapus.'); });
           });
-        ['sdKar', 'sdDos', 'sdIt', 'sdTam', 'sdAlu'].forEach(function (id) { var x = m.$('#' + id); if (x) K.angka(x, 9); });
-      });
-      if (kampus) {
-        var ap = document.getElementById('prTambah');
-        if (ap) ap.addEventListener('click', function () { formProdi(); });
-        box.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-p]');
-          if (!b) return;
-          var p = data.prodi.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+          return;
+        }
+        if (t.hasAttribute('data-sw-tambah')) { formSiswa(); return; }
+        if (t.hasAttribute('data-sw')) {
+          var w = data.siswa.filter(function (r) { return r.id === id; })[0];
+          if (!w) return;
+          if (t.getAttribute('data-sw') === 'ubah') formSiswa(w);
+          else K.konfirmasi('Hapus tingkat', 'Hapus "' + w.tingkat + '" beserta jumlah siswanya? Tidak bisa dikembalikan.', 'Hapus', true).then(function (ok) {
+            if (!ok) return;
+            D.remove('aum_siswa', 'id=eq.' + w.id).then(function () { K.toast('Tingkat dihapus.'); segarkan(); }, function (er) { K.toast(er.message || 'Gagal menghapus.'); });
+          });
+          return;
+        }
+        if (t.id === 'alEd') { formAlumni(); return; }
+        if (t.id === 'prTambah') { formProdi(); return; }
+        if (t.hasAttribute('data-p')) {
+          var p = data.prodi.filter(function (r) { return r.id === id; })[0];
           if (!p) return;
-          if (b.getAttribute('data-p') === 'ubah') formProdi(p);
+          if (t.getAttribute('data-p') === 'ubah') formProdi(p);
           else K.konfirmasi('Hapus program studi', 'Hapus "' + p.prodi + '" beserta jumlah mahasiswanya? Tidak bisa dikembalikan.', 'Hapus', true).then(function (ok) {
             if (!ok) return;
             D.remove('aum_prodi', 'id=eq.' + p.id).then(function () { K.toast('Program studi dihapus.'); segarkan(); }, function (er) { K.toast(er.message || 'Gagal menghapus.'); });
           });
+        }
+      };
+    }
+
+    /* isian satu orang tenaga. Nama wajib; usia dan masa kerja boleh dikosongkan dan diisi belakangan. */
+    function formTenaga(kat, t) {
+      var baru = !t, B = C.TM[kat], kt = C.tenagaKata(kat, kampus);
+      t = t || {};
+      var bidangLabel = kat === 'pengajar' && kampus ? 'Program studi atau jabatan' : B.bidang;
+      var bph = kat === 'pengajar' && kampus ? 'mis. Dosen Teknik Informatika, ketua program studi' : B.bph;
+      var m = K.form((baru ? 'Tambah ' : 'Ubah ') + kt,
+        '<div class="fgrid">' +
+        F('Nama', K.inp('tnNama', t.nama || '', 'maxlength="200" autocomplete="off"'), { f: 'tnNama', req: true, full: true }) +
+        F(bidangLabel, K.inp('tnBidang', t.bidang || '', 'maxlength="200" autocomplete="off" placeholder="' + esc(bph) + '"'), { f: 'tnBidang', full: true }) +
+        F('Usia (tahun)', K.inp('tnUsia', t.usia == null ? '' : t.usia, 'inputmode="numeric" autocomplete="off" placeholder="mis. 35"'), { f: 'tnUsia' }) +
+        F('Masa kerja (tahun)', K.inp('tnMasa', t.masa_kerja == null ? '' : t.masa_kerja, 'inputmode="numeric" autocomplete="off" placeholder="mis. 7"'), { f: 'tnMasa', hint: 'Sudah berapa tahun bekerja di ' + LB + ' ini. Isi 0 bila baru.' }) +
+        '<label class="chk field full"><input type="checkbox" id="tnAktif"' + (t.aktif_muhammadiyah ? ' checked' : '') + '> Aktif di Muhammadiyah (anggota, pengurus, atau mengikuti kegiatan persyarikatan)</label>' +
+        F('Keterangan', K.inp('tnKet', t.keterangan || '', 'maxlength="500"'), { f: 'tnKet', full: true }) +
+        '</div>', baru ? 'Tambah' : 'Simpan', function (mm) {
+          var nama = K.v(mm.root, 'tnNama');
+          if (!nama) throw new Error('Isi nama.');
+          var us = digit(K.v(mm.root, 'tnUsia')), mk = digit(K.v(mm.root, 'tnMasa'));
+          if (us !== '' && (Number(us) < 15 || Number(us) > 100)) throw new Error('Usia harus antara 15 dan 100 tahun.');
+          if (mk !== '' && Number(mk) > 70) throw new Error('Masa kerja paling lama 70 tahun.');
+          if (us !== '' && mk !== '' && Number(mk) > Number(us) - 14) throw new Error('Masa kerja tidak masuk akal untuk usia itu. Periksa lagi usia dan masa kerja.');
+          var rec = {
+            nama: nama, bidang: K.v(mm.root, 'tnBidang') || null, usia: us === '' ? null : Number(us), masa_kerja: mk === '' ? null : Number(mk),
+            aktif_muhammadiyah: !!mm.$('#tnAktif').checked, keterangan: K.v(mm.root, 'tnKet') || null
+          };
+          var job = baru ? D.insert('unit_tenaga', Object.assign({ unit_id: u.id, kategori: kat }, rec)) : D.update('unit_tenaga', 'id=eq.' + t.id, rec);
+          return job.then(function () { K.toast('Data tersimpan.'); return segarkan(); });
         });
-      }
+      K.angka(m.$('#tnUsia'), 3);
+      K.angka(m.$('#tnMasa'), 2);
+    }
+
+    /* siswa per tingkat untuk AUM Pendidikan yang bukan perguruan tinggi */
+    function kartuSiswa() {
+      var l = data.siswa;
+      return '<div class="card" id="siswaKartu"><div class="card-h"><h2>Siswa per tingkat</h2><button class="btn lime sm" type="button" data-sw-tambah>' + ic('plus', 'i-s') + 'Tambah tingkat</button></div>' +
+        '<div class="card-b">' + kpi([['Siswa aktif', num(siswaTotal()), l.length ? 'di ' + num(l.length) + ' tingkat' : 'belum diisi'], ['Tingkat', num(l.length)]]) + '</div>' +
+        (l.length ? '<div class="tbl-wrap"><table class="tbl lst"><thead><tr><th>Tingkat atau kelas</th><th class="num">Jumlah siswa</th><th></th></tr></thead><tbody>' +
+          l.map(function (w) {
+            return '<tr><td><b>' + esc(w.tingkat) + '</b></td><td class="num">' + num(w.jumlah) + '</td><td class="act-c"><button class="btn xs" type="button" data-sw="ubah" data-id="' + esc(w.id) + '">Ubah</button> <button class="btn xs ghost" type="button" data-sw="hapus" data-id="' + esc(w.id) + '" aria-label="Hapus ' + esc(w.tingkat) + '">' + ic('trash', 'i-s') + '</button></td></tr>';
+          }).join('') + '<tr class="as-tr"><td><b>Total</b></td><td class="num"><b>' + num(siswaTotal()) + '</b></td><td></td></tr></tbody></table></div>'
+          : '<div class="empty">Belum ada data siswa. Tekan Tambah tingkat, lalu isi jumlah siswa tiap tingkat atau kelas.</div>') + '</div>';
+    }
+
+    function formSiswa(w) {
+      var baru = !w;
+      w = w || {};
+      var m = K.form(baru ? 'Tambah tingkat siswa' : 'Ubah tingkat siswa', '<div class="fgrid">' +
+        F('Tingkat atau kelas', K.inp('swTingkat', w.tingkat || '', 'maxlength="100" list="swList" autocomplete="off" placeholder="mis. Kelas 1"'), { f: 'swTingkat', req: true }) +
+        '<datalist id="swList">' + C.TINGKAT.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
+        F('Jumlah siswa', K.inp('swJml', w.jumlah == null ? 0 : w.jumlah, 'inputmode="numeric" autocomplete="off"'), { f: 'swJml' }) + '</div>', baru ? 'Tambah' : 'Simpan', function (mm) {
+          var tk = K.v(mm.root, 'swTingkat');
+          if (!tk) throw new Error('Isi tingkat atau kelas.');
+          var rec = { tingkat: tk, jumlah: K.n(mm.root, 'swJml') };
+          var job = baru ? D.insert('aum_siswa', Object.assign({ unit_id: u.id }, rec)) : D.update('aum_siswa', 'id=eq.' + w.id, rec);
+          return job.then(function () { K.toast('Data siswa tersimpan.'); return segarkan(); }, function (e) {
+            if (/duplicate key|unique/i.test((e && e.message) || '')) throw new Error('Tingkat itu sudah ada di ' + LB + ' ini.');
+            throw e;
+          });
+        });
+      K.angka(m.$('#swJml'), 6);
+    }
+
+    function formAlumni() {
+      var m = K.form('Ubah jumlah alumni', '<div class="fgrid">' + F('Alumni tercatat', K.inp('alJml', data.sdm.alumni || 0, 'inputmode="numeric" autocomplete="off"'), { f: 'alJml' }) + '</div>', 'Simpan', function (mm) {
+        return simpanSdm({ alumni: K.n(mm.root, 'alJml') }).then(function () { K.toast('Data alumni tersimpan.'); return segarkan(); });
+      });
+      K.angka(m.$('#alJml'), 9);
     }
 
     function akademik() {
       var pr = data.prodi, s = data.sdm;
-      return '<div class="card"><div class="card-h"><h2>Mahasiswa per program studi</h2><button class="btn lime sm" type="button" id="prTambah">' + ic('plus', 'i-s') + 'Tambah prodi</button></div><div class="card-b stack">' +
+      return '<div class="card"><div class="card-h"><h2>Mahasiswa per program studi</h2><span class="lock-left"><button class="btn sm" type="button" id="alEd">' + ic('pen', 'i-s') + 'Ubah alumni</button><button class="btn lime sm" type="button" id="prTambah">' + ic('plus', 'i-s') + 'Tambah prodi</button></span></div><div class="card-b stack">' +
         kpi([['Mahasiswa aktif', num(mhsTotal(pr)), 'Semester 1-8'], ['Fakultas', num(distinct(pr, function (p) { return p.fakultas; }))], ['Program studi', num(pr.length)], ['Alumni tercatat', num(s.alumni)]]) + '</div>' +
         (pr.length ? '<div class="tbl-wrap"><table class="tbl lst"><thead><tr><th>Fakultas</th><th>Program studi</th>' + SMT.map(function (n) { return '<th class="num">Smt ' + n + '</th>'; }).join('') + '<th class="num">Total</th><th></th></tr></thead><tbody>' +
           pr.map(function (p) {

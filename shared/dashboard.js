@@ -2,6 +2,8 @@
    Hanya tampil untuk akun dengan peran yang sama; selain itu kembali ke halaman login.
    Isi tiap peran ada di modul panel (shared/<peran>.js): PCM.panels[peran] = { nav: [...], view: function (id, el, ctx) }.
    Modul boleh punya siap(p): dipanggil sekali sebelum menu digambar, untuk menambah menu yang hanya berlaku bagi akun tertentu.
+   Item nav boleh punya tampil(): fungsi yang dibaca tiap menu digambar; bila menjawab salah item itu tidak tampil di menu samping (mis. Tambah Aset yang hanya muncul untuk unit Wakaf).
+   Panel memanggil ctx.menu() setelah keadaannya berubah (mis. unit yang dipilih) supaya menu samping digambar ulang tanpa memuat ulang isi halaman.
    Menu bawah di HP maksimal 5 ikon: item nav yang diberi bar:true, atau 5 item pertama bila tidak ada yang diberi tanda.
    Sisanya, mode gelap, Ganti kata sandi, dan Keluar ada di menu samping yang dibuka tombol garis 3 di bilah atas (HP).
    Akun yang masuk dengan kata sandi sementara (sama dengan username) melihat pengingat di atas isi sampai kata sandinya diganti. */
@@ -82,7 +84,7 @@
     }
 
     function paintNav(cur) {
-      navEl.innerHTML = '<div class="nav-label">Menu utama</div>' + nav.map(function (m) {
+      navEl.innerHTML = '<div class="nav-label">Menu utama</div>' + nav.filter(function (m) { return !m.tampil || m.tampil(); }).map(function (m) {
         var on = m.id === cur.id;
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '" title="' + esc(m.t) + '"' + (on ? ' aria-current="page"' : '') + '>' +
           ic(m.i) + '<span class="lbl">' + esc(m.t) + '</span></a>';
@@ -119,7 +121,7 @@
       view.classList.toggle('dashc', cur.id === 'dashboard');
       view.scrollTop = 0;
       window.scrollTo(0, 0);
-      var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R };
+      var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R, menu: function () { paintNav(current()); } };
       /* satu elemen isi dipakai semua menu: pendengar tingkat-elemen milik menu sebelumnya (mis. Jadwal Rapat) tidak boleh tertinggal
          dan menangkap klik di menu berikutnya */
       view.onclick = view.oninput = view.onchange = view.onsubmit = view.onkeydown = null;
