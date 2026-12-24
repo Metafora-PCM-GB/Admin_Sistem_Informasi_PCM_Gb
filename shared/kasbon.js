@@ -10,6 +10,32 @@
   var PILL = { diajukan: 'p-wait', berjalan: 'p-proc', selesai: 'p-done', ditolak: 'p-late' };
   var KAT = ['Sekretariat', 'Majelis', 'Hutang', 'Lain-lain'];
 
+  /* kabar perubahan status: dibandingkan dengan keadaan saat terakhir membuka halaman ini (disimpan di browser, per akun) */
+  var KABAR = { berjalan: 'disetujui, uangnya bisa diambil', ditolak: 'ditolak', selesai: 'ditutup Bendahara', diajukan: 'menunggu persetujuan' };
+  function kunciLihat(p) { return 'pcm-kb-lihat-' + String((p && (p.id || p.email)) || ''); }
+  function bacaLihat(p) {
+    try { var j = JSON.parse(localStorage.getItem(kunciLihat(p)) || 'null'); return j && typeof j === 'object' ? j : null; } catch (e) { return null; }
+  }
+  function simpanLihat(p, daftar) {
+    try { var o = {}; daftar.forEach(function (k) { o[k.id] = k.status; }); localStorage.setItem(kunciLihat(p), JSON.stringify(o)); } catch (e) {}
+  }
+  /* kas bon yang statusnya beda dari yang terakhir dilihat; belum pernah membuka halaman ini = tidak ada kabar */
+  function berubah(p, daftar) {
+    var l = bacaLihat(p);
+    return l ? daftar.filter(function (k) { return l[k.id] !== k.status; }) : [];
+  }
+  function pantau(ctx) {
+    if (pantau.jalan) return;
+    pantau.jalan = true;
+    function cek() {
+      if (document.hidden || location.hash === '#kasbon') return;
+      PCM.data.rpc('kasbon_daftar_role', {}).then(function (r) { ctx.lencana('kasbon', berubah(ctx.p, Array.isArray(r) ? r : []).length); }, function () {});
+    }
+    setTimeout(cek, 1500);
+    setInterval(cek, 120000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) cek(); });
+  }
+
   function view(el, ctx) {
     var K = PCM.kit, esc = ctx.esc, ic = ctx.ic, rp = K.rp, F = K.F;
     var mine = (view.n = (view.n || 0) + 1);
@@ -59,7 +85,12 @@
       return PCM.data.rpc('kasbon_daftar_role', {}).then(function (r) {
         if (mine !== view.n) return;
         daftar = Array.isArray(r) ? r : [];
+        var kabar = berubah(ctx.p, daftar);
+        simpanLihat(ctx.p, daftar);
         gambar();
+        if (ctx.lencana) ctx.lencana('kasbon', 0);
+        kabar.slice(0, 3).forEach(function (k) { K.toast('Kas bon ' + String(k.keperluan || '-').slice(0, 40) + ': ' + (KABAR[k.status] || k.status)); });
+        if (kabar.length > 3) K.toast('Dan ' + (kabar.length - 3) + ' kas bon lain berubah statusnya.');
       }, function (e) {
         if (mine !== view.n) return;
         el.innerHTML = '<div class="card restricted">' + ic('alert') + '<h2>Kas bon belum bisa dimuat</h2><p class="hint">' + esc(pesan(e)) + '</p>' +
@@ -131,5 +162,5 @@
     muat();
   }
 
-  PCM.kasbon = { view: view };
+  PCM.kasbon = { view: view, pantau: pantau };
 })();

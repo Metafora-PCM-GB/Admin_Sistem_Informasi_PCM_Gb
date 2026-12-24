@@ -37,7 +37,7 @@
       var d = K.hari(r.tanggal);
       if (d === 0) return ['Hari ini', 'p-urg'];
       if (d === 1) return ['Besok', 'p-wait'];
-      return d > 0 ? ['H-' + d, 'p-proc'] : ['Terlewat ' + (-d) + ' hari', 'p-late'];
+      return d > 0 ? ['H-' + d, 'p-proc'] : ['Terlewat', 'p-late', 'Terlewat ' + (-d) + ' hari'];
     }
 
     function draw() {
@@ -52,7 +52,7 @@
         '</div></div><div id="rpList">' +
         (list.length ? list.map(function (r) {
           var b = badge(r);
-          return '<div class="task top-al"><div class="tg" style="width:96px"><span class="pill ' + b[1] + '">' + esc(b[0]) + '</span></div>' +
+          return '<div class="task top-al"><div class="tg" style="width:96px"><span class="pill ' + b[1] + '"' + (b[2] ? ' title="' + esc(b[2]) + '"' : '') + '>' + esc(b[0]) + '</span></div>' +
             '<div class="tx"><b>' + esc(r.judul) + '</b><small>' + esc(K.tglPanjang(r.tanggal)) + (r.jam ? ' · ' + esc(r.jam.slice(0, 5)) + ' WIB' : '') + (r.tempat ? ' · ' + esc(r.tempat) : '') + (r.jenis ? ' · ' + esc(r.jenis) : '') + '</small>' +
               (r.peserta ? '<small>Peserta: ' + esc(r.peserta) + '</small>' : '') + (r.catatan ? '<small>' + esc(r.catatan) + '</small>' : '') + '</div>' +
             '<div class="tside" data-id="' + esc(r.id) + '">' +

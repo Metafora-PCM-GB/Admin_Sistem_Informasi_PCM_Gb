@@ -93,11 +93,20 @@
       return nav[0];
     }
 
+    /* lencana jumlah yang menunggu tindakan: panel mengisinya lewat ctx.lencana(id, jumlah); tampil di menu samping, menu bawah, dan judul tab */
+    var badges = {};
+    function lencana(n) { return n > 0 ? '<span class="count">' + (n > 99 ? '99+' : n) + '<span class="sr"> menunggu</span></span>' : ''; }
+    function jumlahLencana() { var t = 0; for (var k in badges) t += badges[k] || 0; return t; }
+    function judulTab(cur) {
+      var n = jumlahLencana();
+      document.title = (n > 0 ? '(' + n + ') ' : '') + cur.t + ' · ' + R.label + ' · PCM Gombong';
+    }
+    function setLencana(id, n) { n = Math.max(0, Number(n) || 0); if ((badges[id] || 0) === n) return; badges[id] = n; paintNav(current()); }
     function paintNav(cur) {
       navEl.innerHTML = '<div class="nav-label">Menu utama</div>' + nav.filter(function (m) { return !m.tampil || m.tampil(); }).map(function (m) {
         var on = m.id === cur.id;
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '" title="' + esc(m.t) + '"' + (on ? ' aria-current="page"' : '') + '>' +
-          ic(m.i) + '<span class="lbl">' + esc(m.t) + '</span></a>';
+          ic(m.i) + '<span class="lbl">' + esc(m.t) + '</span>' + lencana(badges[m.id]) + '</a>';
       }).join('');
       /* akun Admin: pindah ke panel peran lain atau kembali ke aplikasi Admin, tanpa kunci */
       if (admin) {
@@ -109,8 +118,12 @@
       bnav.innerHTML = bar.map(function (m) {
         var on = m.id === cur.id;
         return '<a href="#' + m.id + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' +
-          ic(m.i) + '<span class="lbl">' + esc(m.s || m.t) + '</span></a>';
+          ic(m.i) + '<span class="lbl">' + esc(m.s || m.t) + '</span>' + lencana(badges[m.id]) + '</a>';
       }).join('');
+      /* menu yang hanya ada di laci (tidak di menu bawah) punya lencana: tombol garis tiga diberi titik */
+      var tersembunyi = nav.some(function (m) { return badges[m.id] > 0 && bar.indexOf(m) < 0; });
+      if (menuBtn) menuBtn.classList.toggle('ada', tersembunyi);
+      judulTab(cur);
     }
 
     var side = document.getElementById('side'), scrim = document.getElementById('scrim'), menuBtn = document.getElementById('menuBtn');
@@ -127,11 +140,12 @@
       drawer(false);
       paintNav(cur);
       title.textContent = cur.t;
-      document.title = cur.t + ' · ' + R.label + ' · PCM Gombong';
+      judulTab(cur);
       view.classList.toggle('dashc', cur.id === 'dashboard');
       view.scrollTop = 0;
       window.scrollTo(0, 0);
-      var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R, menu: function () { paintNav(current()); } };
+      var ctx = { p: p, esc: esc, ic: ic, ui: U, role: role, R: R, menu: function () { paintNav(current()); },
+        lencana: setLencana };
       /* satu elemen isi dipakai semua menu: pendengar tingkat-elemen milik menu sebelumnya (mis. Jadwal Rapat) tidak boleh tertinggal
          dan menangkap klik di menu berikutnya */
       view.onclick = view.oninput = view.onchange = view.onsubmit = view.onkeydown = null;
@@ -204,5 +218,7 @@
     U.logos().then(function () { U.paintEmblems(); });
     if (PCM.profil) PCM.profil.muat(p).then(function (f) { if (f !== foto) { foto = f; paintIdentitas(); } });
     show();
+    /* peminta kas bon (Sekretaris, Majelis, PRM, ORTOM, AUM): lencana pada menu Kas Bon bila ada kas bon yang statusnya berubah sejak terakhir dilihat */
+    if (role !== 'bendahara' && PCM.kasbon && PCM.kasbon.pantau && nav.some(function (m) { return m.id === 'kasbon'; })) PCM.kasbon.pantau({ p: p, lencana: setLencana });
   });
 })();

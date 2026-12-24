@@ -174,7 +174,9 @@ a.brand:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-ra
 .nav a.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--lime)}
 .nav a.on svg{color:var(--lime)}
 .nav .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav .count{background:var(--lime);color:var(--lime-ink);font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;line-height:18px;min-width:20px;text-align:center}
+.nav .count{margin-left:auto;background:var(--lime);color:var(--lime-ink);font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;line-height:18px;min-width:20px;text-align:center}
+.menu-btn{position:relative}
+.menu-btn.ada::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface)}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--side-hi)}
 .ucard{display:flex;align-items:center;gap:10px;padding:6px 8px;min-width:0}
 .av{width:34px;height:34px;border-radius:50%;background:var(--lime);color:var(--lime-ink);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
@@ -592,7 +594,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .bnav .fab{color:var(--lime-ink)}
   .bnav .fab span.f{width:52px;height:52px;border-radius:50%;background:var(--lime);display:grid;place-items:center;margin-top:-26px;box-shadow:0 8px 22px rgba(0,0,0,.25);border:4px solid var(--bg)}
   .bnav .fab .lbl{color:var(--ink)}
-  .bnav .count{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
+  .bnav .count{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:var(--surface);font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px}
 }
 @media (max-width:400px){
   .seg button svg{display:none}

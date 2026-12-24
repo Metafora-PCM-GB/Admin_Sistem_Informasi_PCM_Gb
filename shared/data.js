@@ -29,6 +29,28 @@
     });
   }
 
+  /* semua baris sebuah tabel, dibaca per halaman supaya tidak terpotong batas baris tiap permintaan di server (umumnya 1000).
+     Urutan tetap (diubah menurun, lalu id) agar halaman tidak bergeser. Berhenti saat halaman kosong; batas 100 halaman menjaga dari putaran tanpa ujung.
+     Baris ber-id yang sudah pernah datang dibuang dan halaman tanpa baris baru menghentikan pembacaan, supaya perantara yang mengabaikan offset
+     (cache atau proxy) tidak menggandakan baris, yang untuk keuangan berarti saldo berlipat. */
+  function listAll(table, cols, headers, per) {
+    per = per || 1000;
+    var out = [], hal = 0, ada = {};
+    function ambil(off) {
+      return A.api('/rest/v1/' + table + '?select=' + encodeURIComponent(cols) + '&order=diubah.desc,id.asc&limit=' + per + '&offset=' + off, { headers: headers }).then(function (r) {
+        var rows = must(r, 'Memuat daftar') || [], baru = 0;
+        rows.forEach(function (x) {
+          var k = x && x.id;
+          if (k !== undefined && k !== null) { if (ada[k]) return; ada[k] = true; }
+          out.push(x); baru++;
+        });
+        if (!rows.length || !baru || ++hal >= 100) return out;
+        return ambil(off + rows.length);
+      });
+    }
+    return ambil(0);
+  }
+
   /* baca bebas: query berupa teks PostgREST, mis. "select=*&order=urut.asc" */
   function select(table, query, headers) {
     return A.api('/rest/v1/' + table + '?' + (query || 'select=*'), { headers: headers }).then(function (r) {
@@ -118,5 +140,5 @@
     });
   }
 
-  PCM.data = { list: list, select: select, rpc: rpc, fn: fn, kabarTele: kabarTele, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
+  PCM.data = { list: list, listAll: listAll, select: select, rpc: rpc, fn: fn, kabarTele: kabarTele, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
 })();

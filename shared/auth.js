@@ -197,7 +197,12 @@
     o = o || {};
     return token().then(function (t) {
       if (!t) throw new Error('Sesi habis. Masuk lagi.');
-      return req(path, { method: o.method, body: o.body, headers: o.headers, token: t, raw: o.raw });
+      return req(path, { method: o.method, body: o.body, headers: o.headers, token: t, raw: o.raw }).then(null, function (e) {
+        /* fetch menolak hanya saat jaringan putus atau server tidak terjangkau: pesan bawaan browser (Failed to fetch) diganti kalimat yang jelas */
+        var err = new Error('Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.');
+        err.jaringan = true;
+        throw err;
+      });
     });
   }
 
