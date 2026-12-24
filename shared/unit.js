@@ -1,5 +1,5 @@
 /* Panel untuk empat peran yang mengelola banyak unit: Majelis, PRM, ORTOM, dan AUM.
-   Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 25 AUM). Pilih satu unit di kotak "aktif",
+   Satu akun peran memegang semua unit sejenis (14 majelis dan lembaga, 15 PRM, 7 ORTOM, 26 AUM). Pilih satu unit di kotak "aktif",
    lalu menu di bawahnya bekerja untuk unit itu: buat surat, sejarah, profil, struktur, agenda, kegiatan terdekat, kegiatan terlaksana,
    dokumentasi. AUM, PRM, dan ORTOM punya menu Aset tambahan (shared/aset.js); tenaga dan akademik di menu itu hanya untuk AUM. Siapa boleh baca dan tulis diputuskan RLS di database
    (tabel unit, kegiatan, dokumentasi: hanya peran yang sama atau admin), bukan di sini.
@@ -137,7 +137,8 @@
             return '<button type="button" class="unit-card' + (u.id === S.id ? ' on' : '') + '" data-u="' + esc(u.id) + '" aria-pressed="' + (u.id === S.id) + '">' +
               '<span class="eb">' + esc(eyebrow(u)) + '</span><b>' + esc(tampilNama(u)) + '</b>' +
               (role === 'prm' && u.ketua ? '<small>Ketua: ' + esc(u.ketua) + '</small>' : '') +
-              (aum && u.kampus ? '<small>Perguruan tinggi</small>' : '') + '</button>';
+              (aum && u.kampus ? '<small>Perguruan tinggi</small>' : '') +
+              (aum && u.alih_kelola ? '<small>Dalam proses alih kelola</small>' : '') + '</button>';
           }).join('') + '</div>';
       }).join('');
     }
@@ -257,7 +258,8 @@
       body.innerHTML = '<div class="card"><div class="card-h"><h2>Profil · ' + esc(u.nama) + '</h2><button class="btn lime sm" type="button" id="unEd">' + ic('pen', 'i-s') + 'Ubah</button></div>' +
         '<div class="card-b stack"><dl class="unit-dl">' + baris('Nama', u.nama) + (u.kelompok ? baris('Kelompok', u.kelompok) : '') +
           baris(role === 'prm' ? 'Ketua PRM' : aum ? 'Pimpinan' : 'Ketua', u.ketua) + baris('Alamat', u.alamat) + baris('Kontak', u.kontak) +
-          (aum ? baris('Jenis', u.kampus ? 'Perguruan tinggi' : 'Bukan perguruan tinggi') : '') + '</dl>' +
+          (aum ? baris('Jenis', u.kampus ? 'Perguruan tinggi' : 'Bukan perguruan tinggi') : '') +
+          (aum && u.alih_kelola ? baris('Status', 'Dalam proses alih kelola') : '') + '</dl>' +
           '<div><h3 class="unit-g">Tentang</h3>' + (u.profil ? paragraf(u.profil) : '<p class="hint" style="margin:0">Belum ada profil singkat.</p>') + '</div></div></div>';
       document.getElementById('unEd').addEventListener('click', function () {
         var k = K(), F = k.F;
@@ -268,9 +270,11 @@
             F('Alamat', k.inp('pfAlamat', u.alamat || '', 'maxlength="500"'), { f: 'pfAlamat', full: true }) +
             F('Profil singkat', k.ta('pfProfil', u.profil || '', 8, 'maxlength="10000"'), { f: 'pfProfil', full: true }) +
             (aum ? '<label class="chk field full"><input type="checkbox" id="pfKampus"' + (u.kampus ? ' checked' : '') + '> Perguruan tinggi (tampilkan data fakultas, prodi, dan mahasiswa di menu Aset)</label>' : '') +
+            (aum ? '<label class="chk field full"><input type="checkbox" id="pfAlih"' + (u.alih_kelola ? ' checked' : '') + '> Masih dalam proses alih kelola (belum resmi menjadi milik Muhammadiyah)</label>' : '') +
           '</div>', 'Simpan', function (m) {
             var patch = { ketua: kosongkan(m.$('#pfKetua').value), kontak: kosongkan(m.$('#pfKontak').value), alamat: kosongkan(m.$('#pfAlamat').value), profil: kosongkan(m.$('#pfProfil').value) };
             if (aum) patch.kampus = m.$('#pfKampus').checked;
+            if (aum) patch.alih_kelola = m.$('#pfAlih').checked;
             return patchUnit(u, patch).then(function () { k.toast('Profil tersimpan.'); render(cur); });
           });
       });

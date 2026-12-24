@@ -374,7 +374,7 @@
         out.push('<tr class="as-grp"><td colspan="' + span + '">' + esc(g) + ' <span class="hint">· ' + T.aum + ' AUM · ' + T.terdata + ' sudah mengisi</span></td></tr>');
         idx[g].forEach(function (a) {
           var A = jumlah([a]), tot = A.nilai;
-          out.push('<tr><td class="n">' + n(a.urut) + '</td><td class="nm"><b>' + esc(a.nama) + '</b>' + (a.kampus ? '<span class="hint">Perguruan tinggi</span>' : '') +
+          out.push('<tr><td class="n">' + n(a.urut) + '</td><td class="nm"><b>' + esc(a.nama) + '</b>' + (a.kampus ? '<span class="hint">Perguruan tinggi</span>' : '') +(a.alih_kelola ? '<span class="hint">Dalam proses alih kelola</span>' : '') +
             '<span class="as-sm">' + dataPill(a) + '<span>' + esc(ringkasAum(A)) + '</span></span></td>' +
             kol.map(function (c) { return c.td(A); }).join('') +
             '<td class="num">' + (tot > 0 ? esc(rp(tot)) : '–') + '</td>' + (jenisTampil ? '' : '<td class="hs">' + dataPill(a) + '</td>') +
