@@ -436,10 +436,16 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-pandu .as-jk{margin-top:10px;font-size:14px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
 .as-pandu .as-pd b{font-size:15px;line-height:1.35}
 .as-pandu .as-pd span{font-size:14px;line-height:1.6}
-.as-pandu .as-pd small{font-size:13.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
-.as-pandu .as-pd small .pk{font-style:normal;font-weight:700;color:var(--ink)}
+/* Tahap 37 langkah 2 (jarak label): tiga kolom label, titik dua, teks; titik dua sejajar lurus di semua baris (Dicatat      : isi) */
+.as-pandu .as-pd .pr{display:grid;grid-template-columns:92px 8px minmax(0,1fr);column-gap:8px;margin-top:5px}
+.as-pandu .as-pd .pr p{margin:0;font-size:13.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.as-pandu .as-pd .pk,.as-pandu .as-pd .pt{font-style:normal;font-weight:700;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.as-pandu .as-pd .pk{white-space:nowrap}
+@media (max-width:699px){.as-pandu .as-pd .pr{grid-template-columns:84px 6px minmax(0,1fr);column-gap:6px}}
 /* rata kiri-kanan hanya di layar lebar: di HP kolomnya sempit (sekitar 30 huruf per baris) dan justify melebarkan spasi antarkata */
-@media (min-width:700px){.as-pandu .as-jk,.as-pandu .as-pd span,.as-pandu .as-pd small{text-align:justify}}
+@media (min-width:700px){
+  .as-pandu .as-jk,.as-pandu .as-pd span,.as-pandu .as-pd .pr p{text-align:justify}
+}
 /* kartu "Cara membaca halaman ini" di dashboard Majelis */
 .as-cara{padding:0}
 .as-cara>summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:16px 18px;cursor:pointer;list-style:none}
