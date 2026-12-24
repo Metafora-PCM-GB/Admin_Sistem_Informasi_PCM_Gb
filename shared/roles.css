@@ -631,3 +631,32 @@ table.tbl.lst td.sr-koor{white-space:nowrap}
   .lap-h.bd-bar .lap-ctl{flex-wrap:wrap}
   .lap-h.bd-bar .lap-ctl>.btn{flex:1 1 auto;white-space:nowrap;padding-left:10px;padding-right:10px}
 }
+/* daftar transaksi Bendahara di HP: baris jadi kartu (tanggal, kategori, uraian, nominal, tombol) supaya Batalkan tidak tersembunyi di balik geser mendatar */
+@media (max-width:699px){
+  table.tbl.lst.bd-lst{min-width:0;display:block}
+  table.tbl.lst.bd-lst thead{display:none}
+  table.tbl.lst.bd-lst tbody{display:block}
+  table.tbl.lst.bd-lst tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px;row-gap:4px;align-items:start;padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.tbl.lst.bd-lst td{display:block;border:0;padding:0;width:auto;min-width:0}
+  table.tbl.lst.bd-lst td:empty,table.tbl.lst.bd-lst td.nt .hint{display:none}
+  table.tbl.lst.bd-lst td.tg{grid-column:1/3;grid-row:1;font-size:12px;color:var(--muted)}
+  table.tbl.lst.bd-lst td.kt{grid-column:1/3;grid-row:2;font-weight:600}
+  table.tbl.lst.bd-lst td.ur{grid-column:1/-1;grid-row:3;min-width:0;overflow-wrap:anywhere}
+  table.tbl.lst.bd-lst td.num{grid-column:3;grid-row:1/3;text-align:right;font-size:14px;font-weight:600}
+  table.tbl.lst.bd-lst td.cb{grid-column:1;grid-row:4;align-self:center;font-size:12px;color:var(--muted)}
+  table.tbl.lst.bd-lst td.nt{grid-column:2;grid-row:4;justify-self:end}
+  table.tbl.lst.bd-lst td.ac{grid-column:3;grid-row:4;justify-self:end;white-space:nowrap}
+  /* Buku Kas: nominal masuk atau keluar di kanan atas, saldo dan tombol di baris bawah */
+  table.tbl.lst.bd-lst td.mk,table.tbl.lst.bd-lst td.kl{grid-column:3;grid-row:1/3}
+  table.tbl.lst.bd-lst td.mk::before,table.tbl.lst.bd-lst td.kl::before{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  table.tbl.lst.bd-lst td.mk::before{content:"Masuk"}
+  table.tbl.lst.bd-lst td.kl::before{content:"Keluar"}
+  table.tbl.lst.bd-lst td.sl{grid-column:1/3;grid-row:4;align-self:center;text-align:left;font-size:12px;font-weight:600;color:var(--muted)}
+  table.tbl.lst.bd-lst td.sl::before{content:"Saldo ";font-weight:400}
+  table.tbl.lst.bd-lst tr.awal{grid-template-columns:minmax(0,1fr) auto;background:var(--surface-2);align-items:center}
+  table.tbl.lst.bd-lst tr.awal td.ur{grid-column:1;grid-row:1}
+  table.tbl.lst.bd-lst tr.awal td.sl{grid-column:2;grid-row:1;font-size:14px;font-weight:700;color:var(--ink);text-align:right}
+  table.tbl.lst.bd-lst tr.awal td.sl::before{content:none}
+  table.tbl.lst.bd-lst td.empty{grid-column:1/-1}
+  table.tbl.lst.bd-lst td.ac .btn.ghost{margin-right:-12px}   /* teks Batalkan sejajar tepi kanan dengan nominal, area ketuk tetap lebar */
+}

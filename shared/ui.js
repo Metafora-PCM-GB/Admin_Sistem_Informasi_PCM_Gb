@@ -51,6 +51,9 @@
   I.archive='<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>';
   I.down='<path d="M12 4v14M6 12l6 6 6-6"/>';
   I.up='<path d="M12 20V6M6 12l6-6 6 6"/>';
+  /* Bendahara: koin berlambang dolar dengan panah masuk (turun ke koin) dan keluar (naik dari koin) */
+  I.masuk='<circle cx="12" cy="6.2" r="4.7" stroke-width="1.5"/><path stroke-width="1.1" d="M12 3.6v5.2M13.4 4.9 c-.3-.4-.8-.6-1.4-.6-.8 0-1.4.4-1.4 1 0 1.3 2.9.7 2.9 2 0 .6-.6 1-1.5 1-.6 0-1.1-.2-1.4-.6"/><path d="M12 13.5v7M8.8 17.8l3.2 3.2 3.2-3.2"/>';
+  I.keluar='<circle cx="12" cy="17.8" r="4.7" stroke-width="1.5"/><path stroke-width="1.1" d="M12 15.2v5.2M13.4 16.5 c-.3-.4-.8-.6-1.4-.6-.8 0-1.4.4-1.4 1 0 1.3 2.9.7 2.9 2 0 .6-.6 1-1.5 1-.6 0-1.1-.2-1.4-.6"/><path d="M12 10.5v-7M8.8 6.2L12 3l3.2 3.2"/>';
   I.book='<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>';
   I.tree='<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>';
   I.photo='<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>';

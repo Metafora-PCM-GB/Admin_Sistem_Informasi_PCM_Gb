@@ -398,7 +398,7 @@
       stat: [
         [rp(kbOut), 'Kas bon belum kembali', '#riwayat', kbOut > 0, 'wallet'],
         [danaTunggu, 'Permohonan dana menunggu', '#riwayat', danaTunggu > 0, 'doc'],
-        [rp(jumlah(bulanIni, 'masuk', 'Infak AUM') + jumlah(bulanIni, 'masuk', 'SWO AUM')), 'Setoran AUM bulan ini', '#masuk', false, 'down']
+        [rp(jumlah(bulanIni, 'masuk', 'Infak AUM') + jumlah(bulanIni, 'masuk', 'SWO AUM')), 'Setoran AUM bulan ini', '#masuk', false, 'masuk']
       ]
     });
 
@@ -500,13 +500,13 @@
     function daftar() {
       var q = S.cari.trim(), ds = q ? semua.filter(lolos).filter(function (r) { return cocok(r, q); }) : list;
       document.getElementById('bdJml').textContent = q ? ds.length + ' hasil di semua periode' : ds.length + ' transaksi';
-      document.getElementById('bdIsi').innerHTML = ds.length ? '<div class="tbl-wrap"><table class="tbl lst"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th>Cara bayar</th><th class="num">Nominal</th><th>Nota</th><th></th></tr></thead><tbody>' +
+      document.getElementById('bdIsi').innerHTML = ds.length ? '<div class="tbl-wrap"><table class="tbl lst bd-lst"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th>Cara bayar</th><th class="num">Nominal</th><th>Nota</th><th></th></tr></thead><tbody>' +
         ds.slice().sort(function (a, b) { return Number(b.t) - Number(a.t); }).map(function (r) {
           var n = notaItems(r);
-          return '<tr class="' + (r.batal ? 'batal' : '') + '"><td>' + esc(K().tgl(Number(r.t))) + '</td><td>' + esc(r.kat || '-') + (r.sub ? '<div class="hint">' + esc(r.sub) + '</div>' : '') + '</td>' +
-            '<td class="ur">' + esc(r.uraian || '') + jejak(r) + (r.batal ? '<div class="hint">' + batalTxt(r) + '</div>' : '') + '</td><td>' + caraTxt(r) + '</td>' +
-            '<td class="num">' + rp(nom(r)) + '</td><td>' + (n.length ? '<button class="btn xs" type="button" data-nota="' + esc(r.id) + '">' + ic('doc', 'i-s') + n.length + '</button>' : '<span class="hint">–</span>') + '</td>' +
-            '<td>' + (r.batal ? '' : '<button class="btn xs ghost" type="button" data-batal="' + esc(r.id) + '">Batalkan</button>') + '</td></tr>';
+          return '<tr class="' + (r.batal ? 'batal' : '') + '"><td class="tg">' + esc(K().tgl(Number(r.t))) + '</td><td class="kt">' + esc(r.kat || '-') + (r.sub ? '<div class="hint">' + esc(r.sub) + '</div>' : '') + '</td>' +
+            '<td class="ur">' + esc(r.uraian || '') + jejak(r) + (r.batal ? '<div class="hint">' + batalTxt(r) + '</div>' : '') + '</td><td class="cb">' + caraTxt(r) + '</td>' +
+            '<td class="num">' + rp(nom(r)) + '</td><td class="nt">' + (n.length ? '<button class="btn xs" type="button" data-nota="' + esc(r.id) + '">' + ic('doc', 'i-s') + n.length + '</button>' : '<span class="hint">–</span>') + '</td>' +
+            '<td class="ac">' + (r.batal ? '' : '<button class="btn xs ghost" type="button" data-batal="' + esc(r.id) + '">Batalkan</button>') + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<div class="empty">' + (q ? 'Tidak ada ' + esc(judul.toLowerCase()) + ' yang cocok dengan “' + esc(q) + '” di semua periode.' : 'Tidak ada ' + esc(judul.toLowerCase()) + ' yang cocok di periode ini.') + '</div>';
       wireRow(document.getElementById('bdIsi'));
@@ -734,21 +734,21 @@
       if (q && !cocok(x, q)) return '';
       n++;
       var nt = notaItems(x);
-      return '<tr class="' + (x.batal ? 'batal' : '') + '"><td>' + esc(K().tgl(Number(x.t))) + '</td>' +
-        '<td>' + esc(x.kat || '-') + (x.sub ? '<div class="hint">' + esc(x.sub) + '</div>' : '') + '</td>' +
+      return '<tr class="' + (x.batal ? 'batal' : '') + '"><td class="tg">' + esc(K().tgl(Number(x.t))) + '</td>' +
+        '<td class="kt">' + esc(x.kat || '-') + (x.sub ? '<div class="hint">' + esc(x.sub) + '</div>' : '') + '</td>' +
         '<td class="ur">' + esc(x.uraian || '') + jejak(x) + (x.metode ? '<div class="hint">' + caraTxt(x) + '</div>' : '') + (x.batal ? '<div class="hint">' + batalTxt(x) + '</div>' : '') + '</td>' +
-        '<td class="num">' + (x.jenis === 'masuk' ? rp(nom(x)) : '') + '</td>' +
-        '<td class="num">' + (x.jenis === 'keluar' ? rp(nom(x)) : '') + '</td>' +
-        '<td class="num">' + (x.batal ? '' : rpS(sal)) + '</td>' +
-        '<td>' + (nt.length ? '<button class="btn xs" type="button" data-nota="' + esc(x.id) + '">' + ic('doc', 'i-s') + nt.length + '</button>' : '') + (x.batal ? '' : ' <button class="btn xs ghost" type="button" data-batal="' + esc(x.id) + '">Batalkan</button>') + '</td></tr>';
+        '<td class="num mk">' + (x.jenis === 'masuk' ? rp(nom(x)) : '') + '</td>' +
+        '<td class="num kl">' + (x.jenis === 'keluar' ? rp(nom(x)) : '') + '</td>' +
+        '<td class="num sl">' + (x.batal ? '' : rpS(sal)) + '</td>' +
+        '<td class="ac">' + (nt.length ? '<button class="btn xs" type="button" data-nota="' + esc(x.id) + '">' + ic('doc', 'i-s') + nt.length + '</button>' : '') + (x.batal ? '' : ' <button class="btn xs ghost" type="button" data-batal="' + esc(x.id) + '">Batalkan</button>') + '</td></tr>';
     }).join('');
     return { n: n, html: trs || '<tr><td colspan="7" class="empty">' + (q ? 'Tidak ada transaksi yang cocok dengan “' + esc(q) + '” di periode ini.' : 'Belum ada transaksi di periode ini.') + '</td></tr>' };
   }
   function tabKas(list, awal) {
     var esc = ctx.esc, b = barisKas(list, awal, S.cari.trim());
     return '<div class="card-b"><input class="in" id="bdCariKas" type="search" maxlength="60" autocomplete="off" value="' + esc(S.cari) + '" placeholder="Cari uraian, nama, atau nominal di periode ini" aria-label="Cari di Buku kas periode ini" style="max-width:340px"></div>' +
-      '<div class="tbl-wrap"><table class="tbl lst"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th><th></th></tr></thead>' +
-      '<tbody><tr><td></td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td class="num"><b>' + rpS(awal) + '</b></td><td></td></tr></tbody>' +
+      '<div class="tbl-wrap"><table class="tbl lst bd-lst"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th><th></th></tr></thead>' +
+      '<tbody><tr class="awal"><td></td><td></td><td class="ur"><b>Saldo awal</b></td><td></td><td></td><td class="num sl"><b>' + rpS(awal) + '</b></td><td></td></tr></tbody>' +
       '<tbody id="bdKasIsi">' + b.html + '</tbody></table></div>';
   }
   function pasangCariKas(list, awal) {
@@ -1182,8 +1182,8 @@
     /* menu bawah HP memuat 5 ikon; Kas Bon hanya di menu garis tiga */
     nav: [
       { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
-      { id: 'masuk', t: 'Pemasukan', s: 'Masuk', i: 'down', bar: true },
-      { id: 'keluar', t: 'Pengeluaran', s: 'Keluar', i: 'up', bar: true },
+      { id: 'masuk', t: 'Pemasukan', s: 'Masuk', i: 'masuk', bar: true },
+      { id: 'keluar', t: 'Pengeluaran', s: 'Keluar', i: 'keluar', bar: true },
       { id: 'riwayat', t: 'Nota dan Riwayat', s: 'Riwayat', i: 'receipt', bar: true },
       { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'cash' },
       { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true }
