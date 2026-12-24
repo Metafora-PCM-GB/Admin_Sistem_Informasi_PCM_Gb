@@ -131,7 +131,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 
 - Front end: HTML, CSS, dan JavaScript biasa, tanpa framework dan tanpa build. Tema gradasi biru ke hijau dengan mode terang dan gelap (gelap netral), tampilan HP dengan menu bawah dan menu garis tiga.
 - Back end: [Supabase](https://supabase.com) (PostgreSQL dengan RLS, Auth, Storage, Edge Functions).
-- Pustaka luar: `supabase-js` 2.45.4 (jsDelivr). `xlsx` 0.18.5 dan `jsPDF` 2.5.1 (cdnjs) dimuat hanya saat tombol unduh ditekan. Font Cabin dan IBM Plex Mono (angka) dari Google Fonts.
+- Pustaka luar: `supabase-js` 2.45.4 (jsDelivr). `xlsx` 0.18.5 dan `jsPDF` 2.5.1 (cdnjs) dimuat hanya saat tombol unduh ditekan. Font Cabin (semua teks dan angka di antarmuka) dari Google Fonts; kertas surat tetap memakai Times New Roman dan Noto Naskh Arabic (khusus kop Arab).
 - Hosting: GitHub Pages, dideploy lewat GitHub Actions.
 
 ## Struktur folder

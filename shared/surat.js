@@ -346,7 +346,7 @@
             (r.no ? '<span class="mono">' + esc(r.no) + '</span> · ' : '') + esc(r.tpl || 'Surat') + ' · ke ' + esc(r.ent || '-') + ' · ' + esc(K.tgl(r.t)) + '</small>' +
             (r.status === 'ditolak' && r.alasan ? '<small>Alasan ditolak: ' + esc(r.alasan) + '</small>' : '') +
             (r.status === 'perlu_revisi' ? '<small>Catatan revisi: ' + esc(r.revisi || 'tidak dicatat') + '</small>' : '') + '</div>' +
-            '<div class="tside"><span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>' +
+            '<div class="tside"><span class="pill ps ' + s[1] + '">' + esc(s[0]) + '</span>' +
             '<button class="btn xs" type="button" data-buka="' + esc(r.id) + '" aria-label="Buka rincian surat">Detail</button>' +
             (bisaUbah(r) ? '<button class="btn xs" type="button" data-ubah="' + esc(r.id) + '" aria-label="' + (r.status === 'draft' ? 'Ubah draft' : 'Perbaiki surat') + '">' + (r.status === 'draft' ? 'Ubah' : 'Perbaiki') + '</button>' : '') +
             (bisaAjukan(r) ? '<button class="btn xs lime" type="button" data-ajukan="' + esc(r.id) + '" aria-label="Kirim untuk disetujui">Ajukan</button>' : '') +

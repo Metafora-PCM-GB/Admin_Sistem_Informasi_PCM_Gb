@@ -133,7 +133,7 @@
       }).join('');
       var h = '<div class="card"><div class="card-h"><h2>Nilai aset tercatat</h2></div><div class="card-b stack">' +
         kpi([
-          ['Total nilai aset', rp(nilai), 'Semua jenis aset · ' + num(A.length) + ' catatan', null, 'as-tot'],
+          ['Total nilai aset', rp(nilai), 'Semua jenis aset · ' + num(A.length) + ' catatan', 'var(--ink)', 'as-tot'],
           [C.GM.tetap.judul, num(luas) + ' m²', 'Tanah ' + num(jmlJ(tn)) + ' bidang · bangunan ' + num(jmlJ(bg)) + ' · ' + rp(gol.tetap.nilai), C.GM.tetap.warna],
           [C.GM.gerak.judul, num(gol.gerak.unit) + ' unit', rp(gol.gerak.nilai) + ' · ' + num(gol.gerak.l.length) + ' catatan', C.GM.gerak.warna],
           [C.GM.lain.judul, rp(gol.lain.nilai), num(gol.lain.l.length) + ' catatan · tak berwujud, pekerjaan, persediaan', C.GM.lain.warna]

@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <title>Sistem Informasi PCM Gombong</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400..700&family=Noto+Naskh+Arabic:wght@500;600&display=swap">
 <style>
 /* Layout: login = split brand panel + form; app = deep-green rail/sidebar, light-or-dark work surface, dark hero; phone = bottom tab bar */
 :root{
@@ -25,7 +25,6 @@
   --scrim:rgba(3,14,24,.5);
   --shadow:0 1px 2px rgba(8,30,45,.05),0 6px 20px rgba(8,30,45,.06);
   --f-ui:"Cabin","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   --f-letter:"Times New Roman",Times,serif;
   --r-card:18px; --r-in:12px;
 }
@@ -60,7 +59,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
 h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.2;letter-spacing:-.01em}
-.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-ui);font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 svg.i{width:18px;height:18px;flex:none;display:block}
 svg.i-s{width:15px;height:15px}
@@ -98,13 +97,13 @@ svg.i-l{width:22px;height:22px}
 .ak-row:first-child{border-top:0}
 .ak-row .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .ak-row .nm .hint{font-weight:400}
-.ak-row .un{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.ak-row .un{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
 @media (max-width:699px){.ak-row{grid-template-columns:minmax(0,1fr) auto}.ak-row .un{grid-column:1/2}.ak-row .pill{justify-self:start}}
 .p-late{background:var(--red-soft);color:var(--red)}
 .p-urg{background:var(--red);color:#fff;letter-spacing:.05em}
 .kat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
 .kat i{width:8px;height:8px;border-radius:50%;flex:none}
-.no{display:inline-flex;font-family:var(--f-mono);font-size:12px;font-weight:600;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;max-width:100%;overflow-wrap:anywhere;word-break:break-all;line-height:1.45}
+.no{display:inline-flex;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;max-width:100%;overflow-wrap:anywhere;word-break:normal;line-height:1.45}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .chip:hover{border-color:var(--green)}
@@ -331,6 +330,15 @@ button.who:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .task .tg{flex:none;width:104px;display:flex}
 .task .tx > b{display:block;line-height:1.35}
 .task .tside{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:100%}
+/* bar status seragam: pill status di daftar memakai lebar sama dan teks di tengah, jadi tepi kiri-kanan sejajar antar baris; label yang lebih panjang turun ke baris kedua di dalam bar */
+.row .pill.ps,.task .pill.ps{box-sizing:border-box;flex:none;width:11.5rem;max-width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25}
+.task .tg>.pill{flex:1 0 auto;justify-content:center}
+.task>.pill.pd{box-sizing:border-box;flex:none;width:5.5rem;justify-content:center;text-align:center}
+/* penanda Macet disertai alasannya, tidak hanya muncul saat kursor diarahkan */
+.mk{flex:1 1 100%;display:flex;align-items:flex-start;gap:6px;min-width:0}
+.mk .pill{flex:none}
+.mk small{display:block;flex:1;min-width:0;font-size:12px;line-height:1.4;color:var(--red);overflow-wrap:anywhere}
+.row .act .btn,.row .act .pill{justify-content:center}
 .task.top-al{align-items:flex-start}
 .btn.xs{min-height:30px;padding:5px 12px;font-size:12.5px;gap:6px}
 @media (pointer:coarse),(max-width:1099px){.btn.sm,.btn.xs{min-height:36px}}
@@ -419,7 +427,7 @@ ol.kpd{margin:0;padding-left:20px;font-weight:700}
 .qrb .qrph{flex:none;display:grid;place-items:center;width:11cqw;height:11cqw;border:1px dashed #8a8a80;color:#8a8a80;font-size:2.2cqw;letter-spacing:.2em}
 .qrt{font-size:1.3cqw;line-height:1.3;color:#33332e}
 .qrt b{display:block;font-size:1.3cqw;color:#1c1c18}
-.qrk{display:block;margin-top:.3cqw;font-family:var(--f-mono,ui-monospace,Consolas,monospace);font-size:1.3cqw;font-weight:700;letter-spacing:.02em;color:#1c1c18;overflow-wrap:anywhere;max-width:13cqw}
+.qrk{display:block;margin-top:.3cqw;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:1.3cqw;font-weight:700;letter-spacing:.02em;color:#1c1c18;overflow-wrap:anywhere;max-width:13cqw}
 .paper.noqr .qrb{display:none}
 .qrtog{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .lisi table.kvl{border-collapse:collapse;margin:0;width:100%;text-align:left}
@@ -497,7 +505,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
 .selected{display:flex;gap:6px;flex-wrap:wrap}
 .selected span{background:var(--green-soft);color:var(--green);border-radius:99px;padding:4px 6px 4px 11px;font-size:12px;font-weight:600;display:inline-flex;gap:4px;align-items:center}
 .selected button{border:0;background:none;color:inherit;padding:2px;border-radius:99px;display:grid;place-items:center}
-.big-no{font-family:var(--f-mono);font-size:24px;font-weight:600;color:var(--green);overflow-wrap:anywhere;letter-spacing:-.01em}
+.big-no{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:24px;font-weight:600;color:var(--green);overflow-wrap:anywhere;letter-spacing:-.01em}
 .hijri{display:grid;grid-template-columns:76px minmax(0,1fr) 96px;gap:8px}
 .restricted{padding:44px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
 .restricted svg{width:40px;height:40px;color:var(--muted)}
@@ -601,6 +609,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px;ta
   .chips.scroller::-webkit-scrollbar{display:none}
   .chips.scroller .chip{flex:none}
   .task,.alert{padding-inline:14px}
+  .row .pill.ps,.task .pill.ps{width:9.25rem}
   .modal{padding:0;align-items:flex-start}
   .sheet,.sheet.narrow{border-radius:0;width:100%;min-height:100%;border:0;flex:none}
   .sheet-h{border-radius:0;padding-top:max(14px,env(safe-area-inset-top,0px))}
@@ -760,14 +769,14 @@ details.isi .lisi{margin-top:10px;font-size:13px;white-space:pre-wrap}
 .keu-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .keu-kpi>div{border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--surface-2)}
 .keu-kpi span{font-size:12px;color:var(--muted);font-weight:600}
-.keu-kpi b{font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere}
+.keu-kpi b{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:16px;overflow-wrap:anywhere}
 .keu-kpi .km b{color:var(--green)}
 .keu-kpi .kk b{color:var(--red)}
 .keu-kpi .kb b{color:var(--gold)}
 .keu-rek{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .keu-rek h3{font-size:13px;margin:0 0 6px}
 .keu-rek dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;font-size:13px}
-.keu-rek dd{margin:0;font-family:var(--f-mono);text-align:right}
+.keu-rek dd{margin:0;font-family:var(--f-ui);font-variant-numeric:tabular-nums;text-align:right}
 .keu-rek .tot{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 table.tbl tr.batal td{text-decoration:line-through;opacity:.5}
@@ -792,7 +801,7 @@ table.swo td:first-child,table.swo th:first-child{position:sticky;left:0;backgro
 .kb-bar i{display:block;height:100%;background:var(--green);border-radius:99px}
 .kb-bar.over i{background:var(--red)}
 .kb-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px}
-.kb-nums b{display:block;font-family:var(--f-mono);font-size:14px}
+.kb-nums b{display:block;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px}
 .kb-notas{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
 .kb-notas>div{display:flex;gap:8px;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px}
 .setor{display:flex;flex-direction:column;gap:12px}
@@ -846,16 +855,17 @@ img[data-sb]{min-height:120px;background:var(--surface-2)}
 .pv-card .card-b{display:flex;flex-direction:column;gap:12px;padding-top:6px}
 .pv-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pv-kpi>div{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--surface-2);min-width:0}
-.pv-kpi b{display:block;font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere}
+.pv-kpi b{display:block;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:16px;overflow-wrap:anywhere}
 .pv-kpi span{display:block;margin-top:1px;font-size:11.5px;color:var(--muted);line-height:1.25}
 .pv-kpi .warn b{color:var(--red)}
 .pv-list{display:flex;flex-direction:column}
 .pv-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);color:inherit;text-decoration:none;min-width:0;border-radius:8px}
 .pv-row:hover,.pv-row:focus-visible{background:var(--surface-2)}
 .pv-t{min-width:0;flex:1}
+.pv-row .pill.ps{box-sizing:border-box;flex:none;width:9.25rem;max-width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25}
 .pv-t b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pv-t small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pv-amt{font-family:var(--f-mono);font-size:13px;font-weight:600;white-space:nowrap}
+.pv-amt{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;white-space:nowrap}
 .pv-amt.pv-plus{color:var(--green)}
 .pv-amt.pv-min{color:var(--red)}
 .pv-f{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -1442,11 +1452,12 @@ function macet(x){
  if(x.status!=='diterima'&&now()-x.t>(x.mendesak?3*H:2*D))return x.mendesak?'Surat mendesak belum diterima lebih dari 3 jam':'Belum ada bukti terima lebih dari 2 hari';
  return '';
 }
+function tMacet(x){const a=macet(x);return a?'<span class="mk"><span class="pill p-late" title="'+esc(a)+'">Macet</span><small>'+esc(a)+'</small></span>':'';}
 const MASUK_LBL={menunggu:['p-wait','Belum diarahkan'],di_sekretaris:['p-proc','Ditangani Sekretaris'],diteruskan:['p-proc','Diteruskan ke unit'],selesai:['p-done','Selesai']};
-function stM(x){const m=MASUK_LBL[x.status]||['p-wait',x.status||'—'];const n=x.status==='diteruskan'&&x.tujuan&&x.tujuan.length?' · '+x.tujuan.filter(o=>o.done).length+'/'+x.tujuan.length+' diterima':'';return '<span class="pill '+m[0]+'">'+m[1]+n+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
+function stM(x){const m=MASUK_LBL[x.status]||['p-wait',x.status||'—'];const n=x.status==='diteruskan'&&x.tujuan&&x.tujuan.length?' · '+x.tujuan.filter(o=>o.done).length+'/'+x.tujuan.length+' diterima':'';return '<span class="pill ps '+m[0]+'">'+m[1]+n+'</span>'+tMacet(x);}
 /* teks tujuan surat masuk: PCM/cabang atau daftar unit */
 function tujuanM(x){if(x.arah==='unit'&&x.tujuan&&x.tujuan.length)return x.tujuan.map(o=>o.n).join(', ');if(x.arah==='pcm')return 'PCM / cabang (Sekretaris)';return '';}
-function stK(x){if(x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi')return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+(x.status==='ditolak'||x.status==='perlu_revisi'?'p-rej':'p-wait')+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');const i=KST.indexOf(x.status);const cls=x.status==='diterima'?'p-done':(i===0?'p-wait':'p-proc');return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill '+cls+'">'+KST_LABEL[x.status]+'</span>'+(macet(x)?'<span class="pill p-late">Macet</span>':'');}
+function stK(x){if(x.status==='menunggu_acc'||x.status==='ditolak'||x.status==='perlu_revisi')return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill ps '+(x.status==='ditolak'||x.status==='perlu_revisi'?'p-rej':'p-wait')+'">'+KST_LABEL[x.status]+'</span>'+tMacet(x);const i=KST.indexOf(x.status);const cls=x.status==='diterima'?'p-done':(i===0?'p-wait':'p-proc');return (x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+'<span class="pill ps '+cls+'">'+KST_LABEL[x.status]+'</span>'+tMacet(x);}
 function mini(x){const i=KST.indexOf(x.status);if(i<0)return '';return '<span class="mini" title="Tahap '+(i+1)+' dari 5" aria-label="Tahap '+(i+1)+' dari 5">'+KST.map((_,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')+'<b class="mini-n">'+(i+1)+'/5</b></span>';}
 
 /* ---------- gambar scan contoh ---------- */
@@ -1846,7 +1857,7 @@ function viewDashboard(){
  // Super Admin: hero tetap, lalu pratinjau surat masuk, surat keluar, dan keuangan (tanpa daftar panjang)
  if(role==='sek')return heroSek+viewDashSuper();
  return heroSek+PROTO+
- setorCard()+'<div class="dash-low"><div class="card"><div class="card-h"><h2>Perlu perhatian</h2><span class="hint" title="Belum diarahkan 24 jam · ACC 24 jam · diteruskan atau ditangani 2 hari · bukti terima 2 hari">batas 24 jam · 2 hari</span></div><div>'+alerts+'</div></div>'+
+ setorCard()+'<div class="dash-low"><div class="card"><div class="card-h"><h2>Perlu perhatian</h2><span class="hint">Macet jika: belum diarahkan atau di-ACC 24 jam · diteruskan, ditangani, atau belum ada bukti terima 2 hari · surat mendesak 3 jam</span></div><div>'+alerts+'</div></div>'+
   '<div class="card"><div class="card-h"><h2>Surat masuk terbaru</h2><a class="btn ghost sm" href="#masuk">Semua '+ic('arrow','i-s')+'</a></div><div>'+S.masuk.slice(0,5).map(x=>'<div class="task"><div class="tx"><b>'+esc(x.perihal)+'</b><small>'+katTag(x.kat,x.ent)+' · '+ago(x.t)+'</small></div>'+stM(x)+'<button class="btn sm" data-act="openM" data-id="'+x.id+'">Buka</button></div>').join('')+'</div></div>'+
   '<div class="card"><div class="card-h"><h2>Surat keluar terbaru</h2><a class="btn ghost sm" href="#keluar">Semua '+ic('arrow','i-s')+'</a></div><div>'+S.keluar.slice(0,5).map(x=>'<div class="task"><div class="tx"><b>'+esc(x.perihal)+'</b><small><span class="mono">'+esc(x.no)+'</span> · '+esc(x.ent)+'</small></div>'+(x.mendesak?'<span class="pill p-urg">MENDESAK</span>':'')+mini(x)+'<button class="btn sm" data-act="openK" data-id="'+x.id+'">Buka</button></div>').join('')+'</div></div>'+
  '</div>';

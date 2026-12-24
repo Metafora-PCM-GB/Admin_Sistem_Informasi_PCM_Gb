@@ -200,7 +200,7 @@
         var baruM = (Array.isArray(r[iM]) ? r[iM] : []).filter(function (x) { return tujuanSaya(x).some(function (t) { return t.id === u.id && !t.done; }); });
         var kartuM = baruM.length ? '<div class="card"><div class="card-h"><h2>Surat masuk menunggu diterima · ' + baruM.length + '</h2><a class="btn ghost sm" href="#masuk">Semua ' + ic('arrow', 'i-s') + '</a></div><div>' +
           baruM.slice(0, 3).map(function (x) {
-            return '<div class="task"><div class="tx"><b>' + esc(x.perihal || '(tanpa perihal)') + '</b><small>' + esc(x.ent || '-') + ' · ' + esc(tglMs(x.t)) + '</small></div><span class="pill p-wait">Belum diterima</span></div>';
+            return '<div class="task"><div class="tx"><b>' + esc(x.perihal || '(tanpa perihal)') + '</b><small>' + esc(x.ent || '-') + ' · ' + esc(tglMs(x.t)) + '</small></div><span class="pill ps p-wait">Belum diterima</span></div>';
           }).join('') + '</div></div>' : '';
         var keg = r[0], dok = r[1], next = keg.filter(function (k) { return k.status === 'agenda' && K().hari(k.tanggal) >= 0; });
         var selesai = keg.filter(function (k) { return k.status === 'terlaksana'; });
