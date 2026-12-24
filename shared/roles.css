@@ -431,17 +431,17 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 /* panduan jenis aset di tab Ringkasan menu AUM */
 .as-pandu .as-pd{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-bottom:1px solid var(--line)}
 .as-pandu .as-pd:last-child{border-bottom:0}
-/* Tahap 37 langkah 1 (font): judul kelompok 16px, teks penjelas 14px, rincian 13.5px berwarna lebih gelap dari abu-abu biasa, label Dicatat dan Cara hitung tebal */
-.as-pandu .as-jh b{font-size:16px;letter-spacing:.005em}
-.as-pandu .as-jk{margin-top:10px;font-size:14px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
-.as-pandu .as-pd b{font-size:15px;line-height:1.35}
-.as-pandu .as-pd span{font-size:14px;line-height:1.6}
+/* Tahap 37 langkah 1 (font), disamakan dengan ringkasan di atasnya (data 13px, keterangan 12px; seluruh teks daftar 12px atas permintaan, dibedakan dengan tebal dan warna): judul kelompok, teks, nama jenis, dan rincian berwarna lebih gelap dari abu-abu biasa, label Dicatat dan Cara hitung tebal */
+.as-pandu .as-jh b{font-size:12px}
+.as-pandu .as-jk{margin-top:8px;font-size:12px;line-height:1.55;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.as-pandu .as-pd b{font-size:12px;line-height:1.4}
+.as-pandu .as-pd span{font-size:12px;line-height:1.55}
 /* Tahap 37 langkah 2 (jarak label): tiga kolom label, titik dua, teks; titik dua sejajar lurus di semua baris (Dicatat      : isi) */
-.as-pandu .as-pd .pr{display:grid;grid-template-columns:92px 8px minmax(0,1fr);column-gap:8px;margin-top:5px}
-.as-pandu .as-pd .pr p{margin:0;font-size:13.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
-.as-pandu .as-pd .pk,.as-pandu .as-pd .pt{font-style:normal;font-weight:700;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.as-pandu .as-pd .pr{display:grid;grid-template-columns:76px 8px minmax(0,1fr);column-gap:8px;margin-top:5px}
+.as-pandu .as-pd .pr p{margin:0;font-size:12px;line-height:1.55;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.as-pandu .as-pd .pk,.as-pandu .as-pd .pt{font-style:normal;font-weight:700;font-size:12px;line-height:1.55;color:var(--ink)}
 .as-pandu .as-pd .pk{white-space:nowrap}
-@media (max-width:699px){.as-pandu .as-pd .pr{grid-template-columns:84px 6px minmax(0,1fr);column-gap:6px}}
+@media (max-width:699px){.as-pandu .as-pd .pr{grid-template-columns:72px 6px minmax(0,1fr);column-gap:6px}}
 /* rata kiri-kanan hanya di layar lebar: di HP kolomnya sempit (sekitar 30 huruf per baris) dan justify melebarkan spasi antarkata */
 @media (min-width:700px){
   .as-pandu .as-jk,.as-pandu .as-pd span,.as-pandu .as-pd .pr p{text-align:justify}
