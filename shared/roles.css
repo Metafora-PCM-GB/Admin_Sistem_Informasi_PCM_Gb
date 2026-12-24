@@ -189,7 +189,7 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .smt-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
 .smt-grid>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2);display:flex;flex-direction:column;gap:2px;min-width:0}
 .smt-grid span{font-size:11.5px;color:var(--muted);font-weight:600}
-.smt-grid b{font-family:var(--f-mono);font-size:14px}
+.smt-grid b{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px}
 @media (max-width:699px){.smt-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* pengingat kata sandi sementara, di atas isi panel */
@@ -213,13 +213,13 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .card-h .as-leg{display:flex;gap:6px 14px;flex-wrap:wrap;margin-left:auto}
 .as-leg>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;min-width:0}
 .as-leg .lb{font-size:12.5px;font-weight:600}
-.as-leg b{grid-column:2;font-family:var(--f-mono);font-size:13.5px;overflow-wrap:anywhere}
-.as-leg small{grid-column:2;font-size:11.5px;color:var(--muted)}
+.as-leg b{grid-column:2;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px;overflow-wrap:anywhere}
+.as-leg small{grid-column:2;font-size:12px;color:var(--muted)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
 .as-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .keu-kpi.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .as-kon b{font-size:20px}
-.as-kon small{font-size:11.5px;color:var(--muted)}
+.as-kon small{font-size:12px;color:var(--muted)}
 /* diagram: cincin komposisi, batang kondisi, baris kelompok, peringkat */
 .as-komp{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center}
 .as-komp .as-leg{grid-template-columns:minmax(0,1fr);gap:14px}
@@ -229,11 +229,11 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .as-donut svg:hover .as-arc:not(:hover),.as-donut svg:focus-within .as-arc:not(:focus){opacity:.38}
 .as-arc:hover,.as-arc:focus{stroke-width:14}
 .as-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none}
-.as-dc small{font-size:11.5px;color:var(--muted)}
+.as-dc small{font-size:12px;color:var(--muted)}
 .as-dc b{font-size:24px;font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .as-lead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .as-lead b{font-size:34px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.as-lead span{font-size:13.5px;color:var(--muted)}
+.as-lead span{font-size:14px;color:var(--muted)}
 .as-cond{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .as-cond.kosong{opacity:.6}
 .as-cond i{display:block;min-width:4px;outline:none;transform-origin:left;transition:opacity .15s ease;animation:as-grow .8s cubic-bezier(.2,.7,.2,1) both}
@@ -243,15 +243,15 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .as-kr:first-child{padding-top:2px}
 .as-kr:last-child{border-bottom:0}
 .as-kr .kn{display:flex;flex-direction:column;gap:2px;min-width:0}
-.as-kr .kn b{font-size:13.5px}
-.as-kr small{font-size:11.5px;color:var(--muted)}
+.as-kr .kn b{font-size:14px}
+.as-kr small{font-size:12px;color:var(--muted)}
 .as-kr .kd{display:flex;flex-wrap:wrap;gap:4px;align-content:center}
 .as-d{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line-2);box-sizing:border-box;transition:transform .12s ease}
 .as-d.on{background:var(--bar-b);border-color:var(--bar-b)}
 .as-kd .as-d:hover,.as-kr .as-d:hover{transform:scale(1.3)}
 .as-kr .kv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
-.as-kr .kv b{font-family:var(--f-mono);font-size:13.5px;white-space:nowrap}
-.as-key{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:11.5px;color:var(--muted)}
+.as-kr .kv b{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.as-key{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12px;color:var(--muted)}
 .as-key .as-d+.as-d,.as-key .as-d~.as-d{margin-left:10px}
 .as-kr .kb,.as-rk .tr{display:flex;align-items:center;min-width:0;position:relative}
 .as-kr .kb{height:24px}
@@ -276,27 +276,27 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .as-rk{display:grid;grid-template-columns:24px minmax(0,1.1fr) minmax(0,1.7fr) 64px;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 8px;border-radius:12px;font:inherit;color:inherit;cursor:pointer}
 .as-rk:hover{background:var(--surface-2)}
 .as-rk:focus-visible{outline:2px solid var(--green);outline-offset:1px}
-.as-rk .rn{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
-.as-rk .nm{font-weight:600;font-size:13px;overflow-wrap:anywhere;line-height:1.35}
+.as-rk .rn{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);text-align:right}
+.as-rk .nm{font-weight:600;font-size:14px;overflow-wrap:anywhere;line-height:1.35}
 .as-rk .tr{display:block;min-width:0}
-.as-rk .v{font-family:var(--f-mono);font-size:12.5px;text-align:right;white-space:nowrap}
+.as-rk .v{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:12.5px;text-align:right;white-space:nowrap}
 table.tbl.lst.as-tbl{min-width:1080px}
 .as-tbl td.nm{min-width:210px}
-.as-tbl th.n,.as-tbl td.n{width:44px;text-align:right;color:var(--muted);font-family:var(--f-mono)}
+.as-tbl th.n,.as-tbl td.n{width:44px;text-align:right;color:var(--muted);font-family:var(--f-ui);font-variant-numeric:tabular-nums}
 .as-tbl .nm b{display:block;overflow-wrap:anywhere}
 .as-tbl .nm .hint{display:block}
 .as-tbl td small.hint{display:block}
 .as-tbl tr.as-grp td{background:var(--surface-2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);padding-block:8px}
 .as-tbl tr.as-grp td .hint{text-transform:none;letter-spacing:0;font-weight:500}
 .as-tbl tr.as-sub td{background:var(--surface-2);font-size:12.5px}
-.as-tbl tr.as-total td{border-top:2px solid var(--line-2);font-size:13.5px}
+.as-tbl tr.as-total td{border-top:2px solid var(--line-2);font-size:14px}
 .as-tbl td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .as-sm{display:none}
 .as-tbl th small.hint{display:block;font-weight:500;text-transform:none;letter-spacing:0}
 table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-tbl.lengkap th,.as-tbl.lengkap td{padding-inline:9px}
-.as-tbl.lengkap th.gh{text-align:center;border-top:2px solid var(--gc);font-size:11.5px}
-.as-tbl.lengkap th.jn{font-size:11.5px;line-height:1.25;vertical-align:bottom;border-bottom:1px solid var(--line-2)}
+.as-tbl.lengkap th.gh{text-align:center;border-top:2px solid var(--gc);font-size:12px}
+.as-tbl.lengkap th.jn{font-size:12px;line-height:1.25;vertical-align:bottom;border-bottom:1px solid var(--line-2)}
 .as-tbl.lengkap tr>.n,.as-tbl.lengkap tr>.nm,.as-tbl.lengkap thead th:nth-child(2){position:sticky;background:var(--surface);z-index:1}
 .as-tbl.lengkap tr>.n{left:0}
 .as-tbl.lengkap tr>.nm,.as-tbl.lengkap thead th:nth-child(2){left:44px;min-width:190px;box-shadow:1px 0 0 var(--line)}
@@ -306,24 +306,24 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-jg{display:flex;flex-direction:column}
 .as-jh{display:flex;align-items:center;gap:9px;padding:2px 2px 9px;border-bottom:1px solid var(--line-2)}
 .as-jh b{font-size:14px;font-weight:700}
-.as-jh span{margin-left:auto;font-family:var(--f-mono);font-size:13px;white-space:nowrap}
-.as-jh small{min-width:44px;text-align:right;font-size:11.5px;color:var(--muted)}
+.as-jh span{margin-left:auto;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.as-jh small{min-width:44px;text-align:right;font-size:12px;color:var(--muted)}
 .as-jk{margin:8px 2px 2px;font-size:12px;line-height:1.45;color:var(--muted)}
 .as-jg .keu-kpi.as-ak{margin:10px 0 4px;padding-top:0}
 .as-jg .keu-kpi.as-ak b{font-variant-numeric:tabular-nums}
 .keu-tabs .chip .sw{width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:0}
-.as-jenis-tbl tr.as-jgh td,.as-jenis tr.as-jgh td,.tbl tr.as-jgh td{background:var(--surface-2);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-block:7px}
+.as-jenis-tbl tr.as-jgh td,.as-jenis tr.as-jgh td,.tbl tr.as-jgh td{background:var(--surface-2);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-block:7px}
 .tbl tr.as-jgh .sw{margin-right:8px;vertical-align:-1px}
 .toolbar .as-tampil{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .as-jr{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,1.6fr) 150px;gap:8px 18px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
 .as-jr:last-child{border-bottom:0}
 .as-jr .jn{display:flex;flex-direction:column;gap:2px;min-width:0}
-.as-jr .jn b{font-size:13px;overflow-wrap:anywhere}
-.as-jr small{font-size:11.5px;color:var(--muted)}
+.as-jr .jn b{font-size:14px;overflow-wrap:anywhere}
+.as-jr small{font-size:12px;color:var(--muted)}
 .as-jr .jb{position:relative;display:flex;align-items:center;height:10px;min-width:0}
 .as-jr .jb::before{content:"";position:absolute;left:0;right:0;top:50%;height:8px;transform:translateY(-50%);border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .as-jr .jv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
-.as-jr .jv b{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+.as-jr .jv b{font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
 .as-jr.kosong .jn b{color:var(--muted);font-weight:600}
 .keu-rek.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:1099px){.keu-rek.n3{grid-template-columns:minmax(0,1fr)}}
@@ -348,12 +348,12 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-sc{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2)}
 .as-sc>span{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
 .as-sc b{font-size:17px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.as-sc small{font-size:11.5px;line-height:1.4;color:var(--muted)}
+.as-sc small{font-size:12px;line-height:1.4;color:var(--muted)}
 .as-sc .pb{display:block;height:4px;margin-top:2px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .as-sc .pb i{display:block;height:100%;border-radius:99px;background:var(--gc)}
 .as-gs{display:flex;flex-direction:column;gap:18px}
 .as-gh{display:flex;align-items:center;gap:9px;margin:0;padding-bottom:9px;border-bottom:1px solid var(--line-2);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
-.as-gh span{margin-left:auto;font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.as-gh span{margin-left:auto;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 .as-sec{display:flex;flex-direction:column;gap:10px}
 .as-sh{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;padding:0 2px}
 .as-sh h4{margin:0;font-size:14px}
@@ -367,7 +367,7 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-it .at .hint{display:block;margin-top:2px}
 .as-it .as-v{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .as-it .as-v b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.as-it .as-v small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.as-it .as-v small{font-size:12px;color:var(--muted);white-space:nowrap}
 .as-it .am{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
 .as-ch{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:2px 10px;border-radius:99px;background:var(--surface-2);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .as-ch b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -411,28 +411,28 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
   .as-tbl td.n{grid-column:1;grid-row:1/3;width:auto;padding-top:2px;text-align:right}
   .as-tbl td.nm{grid-column:2;grid-row:1/3}
   .as-tbl td.nm b{overflow-wrap:break-word}
-  .as-tbl td.num{grid-column:3;grid-row:1;text-align:right;font-size:13px}
+  .as-tbl td.num{grid-column:3;grid-row:1;text-align:right;font-size:14px}
   .as-tbl td.act-c{grid-column:3;grid-row:2;justify-self:end;align-self:end}
   .as-tbl tr.as-grp{display:block;padding:8px 14px}
   .as-tbl tr.as-sub,.as-tbl tr.as-total{grid-template-columns:minmax(0,1fr) auto;background:var(--surface-2);align-items:center}
   .as-tbl tr.as-sub td.nm,.as-tbl tr.as-total td.nm{grid-column:1;grid-row:1}
   .as-tbl tr.as-sub td.num,.as-tbl tr.as-total td.num{grid-column:2;grid-row:1}
   .as-tbl tr.as-total{border-top:2px solid var(--line-2)}
-  .as-sm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;font-size:11.5px;color:var(--muted);line-height:1.4}
+  .as-sm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;font-size:12px;color:var(--muted);line-height:1.4}
 }
 
 /* ---------- Tahap 27: penjelasan jenis aset, isian rinci, rekap sertifikat, dan jarak pada angka Total ---------- */
 /* bagian di dalam form aset (identitas, jumlah dan nilai, perolehan, dokumen kepemilikan) */
-.fgrid .fsec{grid-column:1/-1;margin:8px 0 -2px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.fgrid .fsec{grid-column:1/-1;margin:8px 0 -2px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 /* tiga penjelasan di atas daftar satu jenis: untuk apa, apa yang dicatat, cara menghitung */
 .as-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:16px 18px 14px;padding:15px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gc) 28%,var(--line));background:color-mix(in srgb,var(--gc) 6%,var(--surface));box-shadow:inset 3px 0 0 var(--gc)}
 .as-info span{display:block;margin-bottom:5px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.as-info p{margin:0;font-size:13px;line-height:1.55}
+.as-info p{margin:0;font-size:14px;line-height:1.55}
 /* panduan jenis aset di tab Ringkasan menu AUM */
 .as-pandu .as-pd{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-bottom:1px solid var(--line)}
 .as-pandu .as-pd:last-child{border-bottom:0}
-.as-pandu .as-pd b{font-size:13.5px}
-.as-pandu .as-pd span{font-size:13px;line-height:1.5}
+.as-pandu .as-pd b{font-size:14px}
+.as-pandu .as-pd span{font-size:14px;line-height:1.5}
 .as-pandu .as-pd small{font-size:12px;line-height:1.5;color:var(--muted)}
 /* kartu "Cara membaca halaman ini" di dashboard Majelis */
 .as-cara{padding:0}
@@ -445,8 +445,8 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 .as-cara>summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:18px}
 .as-cr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
 .as-cr>div{display:flex;flex-direction:column;gap:6px;min-width:0}
-.as-cr b{font-size:13.5px}
-.as-cr p{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
+.as-cr b{font-size:14px}
+.as-cr p{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
 .as-jr .jn small.fk{margin-top:4px;line-height:1.5}
 .as-hal{margin:2px 0}
 .as-hal .chip{font-weight:600}
@@ -462,10 +462,10 @@ table.tbl.lst.as-sert{min-width:1860px}
 .as-sert td.nm b{display:block;overflow-wrap:anywhere}
 .as-sert td.num,.as-sert th.num{text-align:right}
 .as-sert td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
-.as-sert th.n,.as-sert td.n{width:44px;min-width:44px;text-align:right;color:var(--muted);font-family:var(--f-mono)}
+.as-sert th.n,.as-sert td.n{width:44px;min-width:44px;text-align:right;color:var(--muted);font-family:var(--f-ui);font-variant-numeric:tabular-nums}
 .as-sert td.sr-dok{min-width:160px}
 .as-sert td.sr-fn{min-width:230px}
-.as-sert .sr-no{display:block;margin-top:5px;font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+.as-sert .sr-no{display:block;margin-top:5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:12.5px;overflow-wrap:anywhere}
 .as-sert .sr-k{color:var(--muted)}
 .as-sert .sr-lewat{color:var(--red);font-weight:600}
 .as-sert tr>.n,.as-sert tr>.nm,.as-sert thead th:nth-child(2){position:sticky;background:var(--surface);z-index:1}
@@ -574,3 +574,5 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
 .as-daftar .as-peta{white-space:normal}
 .as-peta:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
 table.tbl.lst td.sr-koor{white-space:nowrap}
+/* Menu Aset dan Aset AUM: angka memakai Cabin seperti menu lain, bukan IBM Plex Mono; tabular-nums menjaga angka tetap sejajar di kolom */
+#asBody .keu-kpi b,#asBody .keu-rek dd,.as-ak b,.as-kon b,.as-sk b{font-family:var(--f-ui);font-variant-numeric:tabular-nums}
