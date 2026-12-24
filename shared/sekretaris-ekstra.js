@@ -138,7 +138,7 @@
       muat(el);
       Promise.all([
         PCM.data.select('notulensi', 'select=*&order=tanggal.desc&limit=500'),
-        PCM.data.select('rapat', 'select=id,judul,tanggal,peserta&order=tanggal.desc&limit=300')
+        PCM.data.select('rapat', 'select=id,judul,tanggal,jam,tempat,peserta&order=tanggal.desc&limit=300')
       ]).then(function (x) {
         S.rows = x[0]; S.rapat = x[1]; draw();
         if (PCM.sek.notulenDari) { var id = PCM.sek.notulenDari; PCM.sek.notulenDari = null; formNotulen(null, id); }
@@ -202,10 +202,12 @@
     function lihat(r) {
       function bag(h, t) { return t ? '<h3 style="margin:14px 0 4px;font-size:13px">' + h + '</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(t) + '</div>' : ''; }
       var ra = r.rapat_id ? judulRapat(r.rapat_id) : '';
-      K.modal(r.judul, '<div class="stack"><div class="hint">' + esc(K.tglPanjang(r.tanggal)) + (ra ? ' · Rapat: ' + esc(ra) : '') + '</div>' +
+      var mm = K.modal(r.judul, '<div class="stack"><div class="hint">' + esc(K.tglPanjang(r.tanggal)) + (ra ? ' · Rapat: ' + esc(ra) : '') + '</div>' +
         bag('Peserta hadir', r.peserta) + bag('Isi pembahasan', r.isi) + bag('Keputusan', r.keputusan) + bag('Tindak lanjut', r.tindak_lanjut) +
         (!r.isi && !r.keputusan && !r.tindak_lanjut ? '<div class="hint">Belum ada isi pembahasan.</div>' : '') + '</div>',
-        '<button class="btn" type="button" data-close>Tutup</button>');
+        '<button class="btn" type="button" data-close>Tutup</button>' + (PCM.sek.laporan ? '<button class="btn lime" type="button" data-cetak>' + ic('print', 'i-s') + 'Cetak notulensi</button>' : ''));
+      var bc = mm.$('[data-cetak]');
+      if (bc) bc.addEventListener('click', function () { PCM.sek.laporan.notulensi(r, r.rapat_id ? S.rapat.filter(function (x) { return x.id === r.rapat_id; })[0] : null); });
     }
 
     el.onclick = function (e) {

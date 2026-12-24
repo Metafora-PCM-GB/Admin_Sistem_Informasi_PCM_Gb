@@ -84,7 +84,7 @@ Warna aplikasi berjalan dari biru tua ke biru laut, tosca, lalu hijau di mode te
 | Peran | Folder | Untuk siapa | Isi utama |
 | --- | --- | --- | --- |
 | Superadmin | `admin/` | Pimpinan dan pengelola sistem | Aplikasi Admin penuh: surat masuk dan keluar, ACC, tracking, laporan, keuangan, templat surat, pengaturan, reset kata sandi, inventaris PCM. Menu samping memuat dropdown ke semua panel peran. |
-| Sekretaris | `sekretaris/` | Sekretariat PCM | Buat Surat, Surat Masuk (catat dan lihat scan), Surat Keluar, Jadwal Rapat, Notulensi, Arsip Dokumen |
+| Sekretaris | `sekretaris/` | Sekretariat PCM | Buat Surat, Surat Masuk (catat, lihat scan, unduh Excel, lembar disposisi), Surat Keluar (unduh Excel), Jadwal Rapat, Notulensi (cetak), Arsip Dokumen, Aset Kantor (inventaris kantor dan aset atas nama PCM Gombong), Kas Bon |
 | Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran, Nota dan Riwayat, Setoran AUM, Kas Bon, unduhan Excel dan PDF nota |
 | Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Akun Majelis induk dan Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM (majelis lain tidak). Hanya Majelis Pendayagunaan Wakaf yang punya menu Tambah Aset, paling bawah di menunya. |
 | PRM | `prm/` | 15 Pimpinan Ranting | Sama dengan Majelis, ditambah menu Aset dan daftar tenaga dan pegawai per orang |
@@ -101,6 +101,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 - Alur surat keluar: draf, revisi, ACC (Superadmin atau Sekretaris untuk surat sendiri), nomor terbit saat ACC, QR validasi dan halaman verifikasi publik (`verifikasi.html`), ekspedisi dengan resi, arsip, dan riwayat audit.
 - Templat surat diatur Superadmin. Notifikasi lewat lonceng di aplikasi Admin dan bot Telegram.
 - Pembaca surat berbasis AI (fungsi server `baca-surat`) untuk mengisi data dari foto scan.
+- Sekretaris bisa mengunduh Excel surat masuk atau surat keluar per tahun dan bulan (satu lembar data yang bisa disaring, satu lembar Ringkasan berumus) sebagai buku agenda. Tiap surat masuk punya tombol Lembar disposisi: formulir satu halaman A4 berkop (nomor agenda, asal, sifat, diteruskan kepada, batas waktu, tanda tangan Ketua) untuk dicetak atau disimpan sebagai PDF. Lembar ini hanya formulir cetak, bukan alur disposisi di aplikasi. Notulensi rapat bisa dicetak berkop lewat tombol Cetak notulensi (cetak atau Simpan PDF dari dialog cetak peramban).
 
 **Keuangan**
 - Pemasukan dan pengeluaran dicatat lewat fungsi database. Transaksi tidak bisa diubah, hanya dibatalkan dengan alasan lalu dicatat ulang.
@@ -119,6 +120,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 - Menu Tambah Aset khusus Majelis Pendayagunaan Wakaf (paling bawah di menunya) berisi isian yang sama dengan menu Aset unit lain, tanpa tenaga. Akun Majelis induk dan Superadmin membukanya setelah memilih kartu Majelis Pendayagunaan Wakaf. Majelis lain tidak punya menu ini dan database menolak penyimpanan aset dari majelis selain Wakaf.
 - Dashboard Aset AUM (khusus akun Majelis induk, Majelis Pendayagunaan Wakaf, dan Superadmin) menampilkan nilai aset seluruh 26 AUM: kartu total, komposisi per jenis, kondisi, peringkat, tabel 26 AUM, jendela Rincian, dan Rekap sertifikat dengan unduhan CSV. Superadmin membukanya langsung dari grup AUM di aplikasi Admin (menu Aset AUM), tanpa lewat panel Majelis. Aset PRM dan ORTOM tidak ikut dashboard ini. Dashboard hanya menampilkan jumlah tenaga (total, aktif Muhammadiyah, per jenis) dan siswa, tanpa nama orang.
 - Acuan pembagian: KUHPerdata pasal 504 sampai 518, Permendagri 108/2016, dan PMK 109/PMK.06/2009.
+- Menu Aset Kantor di panel Sekretaris mencatat dua hal: Inventaris kantor (barang milik kantor PCM: nama, jumlah, kondisi, tahun, asal pengadaan, nilai satuan, lokasi) dan Aset PCM (hanya aset berpemilik "PCM Gombong": tanah, bangunan, kendaraan, dan lainnya, dengan nilai tanah dihitung luas dikali nilai per meter persegi). Sekretaris bisa menambah, mengubah, menghapus, dan mengunduh Excel keduanya. Data memakai tabel `inventaris` yang sama dengan menu Inventaris di aplikasi Admin, jadi Superadmin melihat catatan yang sama. Aset AUM, PRM, dan ORTOM tidak terbuka untuk Sekretaris.
 
 **Akun**
 - Tiap pengguna bisa mengganti kata sandi sendiri. Superadmin bisa mereset kata sandi akun peran dan unit.
@@ -148,7 +150,7 @@ shared/                 Kode bersama semua panel
   app.css, roles.css    Gaya (app.css salinan dari Admin, roles.css khusus panel peran)
   dashboard.js          Rangka panel: sidebar, bilah atas, menu bawah HP
   surat.js, kertas.js, qr.js     Buat Surat, kertas surat, QR validasi
-  sekretaris.js, sekretaris-ekstra.js, bendahara.js, kasbon.js
+  sekretaris.js, sekretaris-ekstra.js, sekretaris-laporan.js, sekretaris-aset.js, bendahara.js, kasbon.js
   unit.js               Panel Majelis, PRM, ORTOM, AUM
   aset-jenis.js, aset.js, aset-sertifikat.js, aset-aum.js
                         Menu Aset unit dan dashboard Aset AUM
@@ -165,6 +167,7 @@ Setiap panel memasang modul `PCM.panels[peran] = { nav, view, keluar }`. Item me
 - **Tabel utama**: `surat_masuk`, `surat_keluar`, `keuangan`, `inventaris`, `notifikasi`, `nomor`, `pengaturan`, `profil`, `unit`, `kegiatan`, `dokumentasi`, `aset`, `aum_prodi`, `aum_data`, `unit_tenaga`, `aum_siswa`, `rapat`, `notulensi`, `arsip_dokumen`, dan tabel kas bon.
 - **RLS aktif di semua tabel.** Tiap peran hanya membaca dan menulis datanya sendiri. Aturan akses unit memakai `private.unit_boleh()`: akun induk untuk semua unit sejenis, akun unit hanya untuk unitnya.
 - **Aksi penting lewat fungsi `SECURITY DEFINER`** yang memeriksa peran ulang di sisi database (membuat dan menghapus surat, ACC, mencatat dan membatalkan kas, kas bon, menghapus surat, reset kata sandi). Role anonim hanya boleh menjalankan segelintir fungsi bantu.
+- **Aset Kantor untuk Sekretaris**: tabel `inventaris` punya empat kebijakan tambahan (`inventaris_sekretaris_baca`, `_tambah`, `_ubah`, `_hapus`) yang memakai fungsi `private.inventaris_sekretaris(data)`. Role `sekretaris` hanya boleh membaca dan menulis baris bertipe `inv` (barang kantor) atau bertipe `aset` dengan pemilik "PCM Gombong"; pemilik atau tipe tidak boleh diubah keluar dari batas itu. Kebijakan Superadmin lama tidak diubah.
 - **Aset AUM untuk Wakaf**: fungsi `aset_aum_ringkasan`, `aset_aum_rincian`, dan `aset_aum_sertifikat` hanya menjawab Superadmin, akun Majelis induk (login `majelis`, tanpa unit), dan Majelis Pendayagunaan Wakaf, dan hanya memuat unit AUM. Fungsi `unit_fitur_saya` memberi tahu aplikasi unit mana yang berhak memakai fitur tertentu (fitur `aset_unit` untuk menu Tambah Aset Wakaf).
 - **Storage**: bucket privat `berkas` (folder per peran, maksimal 8 MB; jpeg, png, webp, pdf) dan bucket `scan` untuk nota dan scan surat.
 - **Kunci**: `shared/config.js` hanya berisi kunci publishable, yang memang publik. **Jangan pernah menaruh kunci `service_role` di repo atau halaman web.**
@@ -221,7 +224,7 @@ Workflow mengunggah isi repo apa adanya ke GitHub Pages. Perubahan database (mig
 ## Batasan dan yang belum dikerjakan
 
 - Login nyata ke akun peran dan unit belum diuji di situs hidup. Kata sandi sementara harus diganti sebelum dipakai sungguhan.
-- Menu Aset belum ada di panel Majelis (di luar dashboard Aset AUM dan menu Tambah Aset Wakaf), Sekretaris, Bendahara, dan Admin.
+- Menu Aset belum ada di panel Majelis (di luar dashboard Aset AUM dan menu Tambah Aset Wakaf), Bendahara, dan Admin. Sekretaris punya menu Aset Kantor sendiri (inventaris kantor dan aset PCM Gombong).
 - Aset PRM dan ORTOM belum masuk dashboard Majelis Wakaf, yang sengaja hanya untuk 26 AUM.
 - Rekap sertifikat Majelis Wakaf: judul tiap AUM ikut tergeser saat tabel digeser mendatar dan baris data tinggi. Perbaikan ditahan atas permintaan pengelola.
 - Bot Telegram sudah terpasang di Supabase tetapi belum diaktifkan (butuh token dari BotFather).

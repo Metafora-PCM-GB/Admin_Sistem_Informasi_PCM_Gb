@@ -22,6 +22,8 @@
   var LANGKAH = { dikirim_staf: 'Berikutnya: cetak & tanda tangan', dicetak: 'Berikutnya: unggah scan', discan: 'Berikutnya: kirim ke tujuan', dikirim: 'Berikutnya: catat bukti terima' };
   var KELUAR_PILL = { draft: 'p-wait', perlu_revisi: 'p-late', menunggu_acc: 'p-wait', ditolak: 'p-late', dikirim_staf: 'p-proc', dicetak: 'p-proc', discan: 'p-proc', dikirim: 'p-proc', diterima: 'p-done' };
   var PROSES = ['dikirim_staf', 'dicetak', 'discan', 'dikirim'];
+  /* nama tahap untuk laporan Excel (shared/sekretaris-laporan.js) */
+  PCM.sek.label = { masuk: MASUK, keluar: KELUAR };
   var KATS = ['Persyarikatan', 'PRM', 'AUM', 'Ortom', 'Majelis', 'Pemerintah', 'Umum'];
   var KCOL = { Persyarikatan: 'var(--c1)', PRM: 'var(--c2)', AUM: 'var(--c3)', Ortom: 'var(--c4)', Majelis: 'var(--c6)', Pemerintah: 'var(--c5)', Umum: 'var(--c7)' };
   var BATAS = 100;
@@ -83,7 +85,7 @@
   }
 
   PCM.panels.sekretaris = {
-    /* menu bawah di HP: 5 pertama; Notulensi dan Arsip hanya di menu garis 3 */
+    /* menu bawah di HP: 5 pertama; Notulensi, Arsip, dan Aset hanya di menu garis 3 */
     nav: [
       { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
       { id: 'surat', t: 'Buat Surat', s: 'Buat', i: 'doc', bar: true },
@@ -93,6 +95,7 @@
       { id: 'rapat', t: 'Jadwal Rapat', s: 'Rapat', i: 'cal', bar: true },
       { id: 'notulensi', t: 'Notulensi Rapat', s: 'Notulensi', i: 'pen' },
       { id: 'arsip', t: 'Arsip Dokumen', s: 'Arsip', i: 'archive' },
+      { id: 'aset', t: 'Aset Kantor', s: 'Aset', i: 'box' },
       { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'receipt' }
     ],
     view: function (id, el, ctx) {
@@ -101,6 +104,7 @@
       if (id === 'rapat') { PCM.sek.rapat(el, ctx); return; }
       if (id === 'notulensi') { PCM.sek.notulensi(el, ctx); return; }
       if (id === 'arsip') { PCM.sek.arsip(el, ctx); return; }
+      if (id === 'aset') { PCM.sek.aset(el, ctx); return; }
       if (id === 'kasbon') { PCM.kasbon.view(el, ctx); return; }
       var UI = { mQ: '', mKat: 'Semua', mTahap: 'Semua', kQ: '', kF: 'Semua', aQ: '', aTh: 'Semua', aSt: 'Semua' };
 
@@ -229,7 +233,7 @@
       function rincian(jenis, id) {
         var m = jenis === 'm';
         var cols = m
-          ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan'
+          ? 'id,no:data->>no,agenda:data->>agenda,perihal:data->>perihal,asal:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,ring:data->>ring,isi:data->>isi,kepada:data->>kepada,lamp:data->>lamp,log:data->log,scan:data->>scan,pages:data->scanPages,arah:data->>arah,arahT:data->>arahT,tuj:data->tujuan,tglSurat:data->>tglSurat'
           : 'id,no:data->>no,perihal:data->>perihal,tujuan:data->>ent,kat:data->>kat,t:data->>t,status:data->>status,tpl:data->>tpl,isi:data->>isi,pembuat:data->>pembuat,catatan:data->>catStaf,lamp:data->>lamp,mendesak:data->>mendesak,hijri:data->>hijri,log:data->log,ent:data->>ent,di:data->>di,tglSurat:data->>tglSurat,ttd:data->>ttd,unsur:data->>unsur,penerbit:data->>penerbit,sumber:data->>sumber,oleh:data->>oleh_uid,oleh_role:data->>oleh_role,metode:data->>metode,ekspedisi:data->>ekspedisi,revisi:data->revisi->>catatan,qr:data->>qr,penerima:data->>penerima,scanKirim:data->>scanKirim,pagesK:data->scanPages,scanTerima:data->>scanTerima,scanAsal:data->>scan';
         var md = PCM.kit.modal(m ? 'Rincian surat masuk' : 'Rincian surat keluar', '<div id="rcBody"><div class="empty">Memuat…</div></div>',
           '<button class="btn" type="button" data-close>Tutup</button>', false);
@@ -277,11 +281,14 @@
             (!m && fotoKirim(x).length ? '<div><button class="btn sm" type="button" id="rcScanK">' + ic('cam', 'i-s') + 'Lihat scan surat (' + fotoKirim(x).length + ' halaman)</button></div>' : '') +
             (!m && x.scanTerima && String(x.scanTerima).indexOf('sb:') === 0 ? '<div><button class="btn sm" type="button" id="rcBukti">' + ic('cam', 'i-s') + 'Lihat bukti terima</button></div>' : '') +
             (bisaHapus(x, m) ? '<div><button class="btn sm ghost" type="button" id="rcHapus">' + ic('x', 'i-s') + 'Hapus surat</button></div>' : '') +
+            (m && PCM.sek.laporan ? '<div><button class="btn sm" type="button" id="rcDispo">' + ic('print', 'i-s') + 'Lembar disposisi</button></div>' : '') +
             (m && fotoScan(x).length ? '<div><button class="btn sm" type="button" id="rcScan">' + ic('cam', 'i-s') + 'Lihat scan (' + fotoScan(x).length + ' halaman)</button></div>' : '') +
             (log.length ? '<div><div class="hint">Riwayat</div>' + log.map(function (l) {
               return '<div style="margin-top:6px"><span class="hint">' + esc(waktu(l.t)) + '</span><br><b>' + esc(l.aksi || '') + '</b>' + (l.cat ? '<br><span class="hint">' + esc(l.cat) + '</span>' : '') + '</div>';
             }).join('') + '</div>' : '') +
             '</div>';
+          var bd = md.$('#rcDispo');
+          if (bd) bd.addEventListener('click', function () { PCM.sek.laporan.disposisi(x); });
           var bl = md.$('#rcLihat');
           if (bl) bl.addEventListener('click', function () { PCM.kertas.tampil(x); });
           var bh = md.$('#rcHapus');
@@ -584,7 +591,7 @@
       }
       function masuk(D) {
         el.innerHTML =
-          '<div class="card"><div class="card-h"><h2>Arsip surat masuk</h2><button class="btn lime sm" type="button" id="mCatat">' + ic('plus', 'i-s') + 'Catat surat masuk</button></div>' +
+          '<div class="card"><div class="card-h"><h2>Arsip surat masuk</h2><div class="hacts"><button class="btn ghost sm" type="button" id="mXls" title="Unduh daftar surat masuk sebagai Excel (buku agenda)">' + ic('doc', 'i-s') + 'Unduh Excel</button><button class="btn lime sm" type="button" id="mCatat">' + ic('plus', 'i-s') + 'Catat surat masuk</button></div></div>' +
           '<div class="card-b" style="display:flex;flex-direction:column;gap:12px">' +
             '<div class="toolbar"><div class="search">' + ic('search') + '<input class="in" id="mQ" type="search" placeholder="Cari nomor, perihal, atau pengirim" aria-label="Cari surat masuk"></div></div>' +
             '<div class="chips scroller" role="group" aria-label="Tahap surat" id="mTahap"></div>' +
@@ -612,6 +619,7 @@
           if (b) { UI.mTahap = b.getAttribute('data-t'); paint(); }
         });
         document.getElementById('mQ').addEventListener('input', function (e) { UI.mQ = e.target.value; list.innerHTML = masukRows(D); });
+        document.getElementById('mXls').addEventListener('click', function () { PCM.sek.laporan.excel('masuk', D.masuk); });
         document.getElementById('mCatat').addEventListener('click', function () {
           catat(D, function () { muat(true); load(); });
         });
@@ -661,7 +669,7 @@
       }
       function keluar(D) {
         el.innerHTML =
-          '<div class="card"><div class="card-h"><h2>Surat keluar</h2></div>' +
+          '<div class="card"><div class="card-h"><h2>Surat keluar</h2><div class="hacts"><button class="btn ghost sm" type="button" id="kXls" title="Unduh daftar surat keluar sebagai Excel">' + ic('doc', 'i-s') + 'Unduh Excel</button></div></div>' +
           '<div class="card-b" style="display:flex;flex-direction:column;gap:12px">' +
             '<div class="toolbar"><div class="search">' + ic('search') + '<input class="in" id="kQ" type="search" placeholder="Cari nomor, perihal, atau tujuan" aria-label="Cari surat keluar"></div></div>' +
             '<div class="chips" role="group" aria-label="Saring tahap" id="kChips"></div>' +
@@ -677,6 +685,7 @@
           var b = e.target.closest('[data-f]');
           if (b) { UI.kF = b.getAttribute('data-f'); paint(); }
         });
+        document.getElementById('kXls').addEventListener('click', function () { PCM.sek.laporan.excel('keluar', D.keluar); });
         document.getElementById('kQ').addEventListener('input', function (e) { UI.kQ = e.target.value; list.innerHTML = keluarRows(D); });
         list.addEventListener('click', function (e) {
           var o = e.target.closest('[data-buka]');

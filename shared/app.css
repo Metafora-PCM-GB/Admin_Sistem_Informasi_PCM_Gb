@@ -797,3 +797,53 @@ img[data-sb]{min-height:120px;background:var(--surface-2)}
  #printHost .kw{width:210mm}
  #printHost .qrb.ph{display:none}
  #printHost .paper{width:210mm;min-height:296mm;box-shadow:none;border:0;border-radius:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+/* lembar disposisi dan notulensi (kertas ber-kop, shared/sekretaris-laporan.js): ukuran dalam cqw seperti surat */
+.dsp{padding-bottom:3cqw}
+.dsp-j{text-align:center;font-weight:700;font-size:2.7cqw;letter-spacing:.08em;text-decoration:underline;margin:1cqw 0 1.6cqw}
+table.dsp-t{width:100%;border-collapse:collapse;font-size:1.9cqw;line-height:1.35}
+table.dsp-t td{border:1px solid var(--paper-ink);padding:.4cqw 1.1cqw;vertical-align:top;overflow-wrap:anywhere}
+table.dsp-t td.l{width:1%;font-weight:700;white-space:nowrap}
+table.dsp-t td+td.l+td{white-space:nowrap}
+.dsp-sf{display:flex;flex-wrap:wrap;gap:0 2.4cqw}
+.dsp-sf .dsp-c{margin:.1cqw 0}
+.dsp-kp{display:grid;grid-template-columns:1fr 1fr;gap:0 1cqw}
+.dsp-c{display:flex;align-items:flex-start;gap:.9cqw;margin:.35cqw 0;font-size:1.9cqw;line-height:1.3}
+.dsp-c i{flex:none;width:1.8cqw;height:1.8cqw;margin-top:.15cqw;border:1px solid var(--paper-ink)}
+.dsp-2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--paper-ink);margin-top:1.8cqw}
+.dsp-2>div{padding:1cqw 1.4cqw;min-width:0}
+.dsp-2>div+div{border-left:1px solid var(--paper-ink)}
+.dsp-h{font-weight:700;font-size:1.9cqw;margin-bottom:.5cqw}
+.dsp-cat{border:1px solid var(--paper-ink);margin-top:1.8cqw;padding:1cqw 1.4cqw;min-height:10cqw;font-size:1.9cqw}
+.dsp-ft{display:flex;justify-content:space-between;align-items:flex-start;gap:3cqw;margin-top:2cqw;break-inside:avoid}
+.dsp-bt{font-size:1.9cqw;line-height:1.5}
+.dsp-ft .dsp-ttd{margin:0}
+.dsp-ttd,.dsp-ttd2{font-size:1.9cqw;line-height:1.4;break-inside:avoid}
+.dsp-ttd{width:44%;margin:2.4cqw 0 0 auto;text-align:center}
+.dsp-ttd2{display:flex;justify-content:space-between;gap:3cqw;margin-top:3cqw;text-align:center}
+.dsp-ttd2>div{flex:1;min-width:0}
+.dsp-sp{height:8.5cqw}
+table.dsp-n{border-collapse:collapse;font-size:1.95cqw;line-height:1.4;margin-bottom:1.6cqw;width:100%}
+table.dsp-n td{padding:.25cqw 0;vertical-align:top}
+table.dsp-n td.k{white-space:nowrap;width:1%;padding-right:1.2cqw}
+table.dsp-n td.c{width:1%;padding-right:1.2cqw}
+.dsp-bh{margin:2cqw 0 .4cqw}
+.dsp-tx{font-size:1.95cqw;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.sak{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.sak>div{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.sak span{display:block;font-size:12px;color:var(--muted)}
+.sak b{display:block;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sas-n{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:center}
+@media(max-width:640px){.sak{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sas-b{display:flex;align-items:center;gap:4px;flex:none}
+@media(max-width:640px){
+ .card-h .hacts{flex:1 1 100%;flex-wrap:nowrap;justify-content:stretch}
+ .card-h .hacts .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap}
+ .sak{gap:8px}
+ .sak>div{padding:9px 11px}
+ .sak b{font-size:14px}
+ .sas .task .tg{width:auto;flex:1 1 100%}
+ .sas .task .tx{flex:1 1 100%;min-width:0}
+ .sas .task .tside{flex:1 1 100%;flex-wrap:nowrap;justify-content:space-between;gap:8px}
+}
