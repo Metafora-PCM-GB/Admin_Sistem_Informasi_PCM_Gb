@@ -177,7 +177,7 @@
         C.G.map(function (g) {
           return '<div class="as-jg" style="--gc:' + g.warna + '"><div class="as-jh"><i class="sw" style="background:' + g.warna + '"></i><b>' + esc(g.judul) + '</b></div><p class="as-jk">' + esc(seb(g.fungsi)) + ' ' + esc(seb(g.cara)) + '</p>' +
             g.jenis.map(function (j) {
-              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(cth(j.k, 'fungsi')) + '</span><small>Dicatat: ' + esc(cth(j.k, 'isi')) + '</small><small>Cara hitung: ' + esc(cth(j.k, 'cara')) + '</small></div>';
+              return '<div class="as-pd"><b>' + esc(j.judul) + '</b><span>' + esc(cth(j.k, 'fungsi')) + '</span><small><em class="pk">Dicatat:</em> ' + esc(cth(j.k, 'isi')) + '</small><small><em class="pk">Cara hitung:</em> ' + esc(cth(j.k, 'cara')) + '</small></div>';
             }).join('') + '</div>';
         }).join('') +
         (tenagaP ? '<div class="as-jg" style="--gc:' + T.warna + '"><div class="as-jh"><i class="sw" style="background:' + T.warna + '"></i><b>' + esc(T.judul) + '</b></div><p class="as-jk">' + esc(seb(T.fungsi)) + ' ' + esc(seb(caraTenaga())) + '</p></div>' : '') +

@@ -431,9 +431,15 @@ table.tbl.lst.as-tbl.lengkap{min-width:1480px}
 /* panduan jenis aset di tab Ringkasan menu AUM */
 .as-pandu .as-pd{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-bottom:1px solid var(--line)}
 .as-pandu .as-pd:last-child{border-bottom:0}
-.as-pandu .as-pd b{font-size:14px}
-.as-pandu .as-pd span{font-size:14px;line-height:1.5}
-.as-pandu .as-pd small{font-size:12px;line-height:1.5;color:var(--muted)}
+/* Tahap 37 langkah 1 (font): judul kelompok 16px, teks penjelas 14px, rincian 13.5px berwarna lebih gelap dari abu-abu biasa, label Dicatat dan Cara hitung tebal */
+.as-pandu .as-jh b{font-size:16px;letter-spacing:.005em}
+.as-pandu .as-jk{margin-top:10px;font-size:14px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.as-pandu .as-pd b{font-size:15px;line-height:1.35}
+.as-pandu .as-pd span{font-size:14px;line-height:1.6}
+.as-pandu .as-pd small{font-size:13.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.as-pandu .as-pd small .pk{font-style:normal;font-weight:700;color:var(--ink)}
+/* rata kiri-kanan hanya di layar lebar: di HP kolomnya sempit (sekitar 30 huruf per baris) dan justify melebarkan spasi antarkata */
+@media (min-width:700px){.as-pandu .as-jk,.as-pandu .as-pd span,.as-pandu .as-pd small{text-align:justify}}
 /* kartu "Cara membaca halaman ini" di dashboard Majelis */
 .as-cara{padding:0}
 .as-cara>summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:16px 18px;cursor:pointer;list-style:none}
