@@ -35,6 +35,7 @@ html.pcm-wait body{visibility:hidden}
 .restricted .acct{font-size:12.5px;color:var(--muted);margin:2px 0 0}
 .restricted p.hint{max-width:46ch;margin:0}
 table.tbl.lst{min-width:640px;table-layout:auto}
+table.tbl.lst td.ur{min-width:200px}   /* uraian bendahara + baris Dicatat oleh: jangan terperas jadi satu kata per baris di layar sempit, tabel menggulir mendatar */
 table.tbl.lst td.num,table.tbl.lst th.num{width:1%}
 .keu-kpi.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1099px){.keu-kpi.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}

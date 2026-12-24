@@ -491,7 +491,7 @@
         ds.slice().sort(function (a, b) { return Number(b.t) - Number(a.t); }).map(function (r) {
           var n = notaItems(r);
           return '<tr class="' + (r.batal ? 'batal' : '') + '"><td>' + esc(K().tgl(Number(r.t))) + '</td><td>' + esc(r.kat || '-') + (r.sub ? '<div class="hint">' + esc(r.sub) + '</div>' : '') + '</td>' +
-            '<td>' + esc(r.uraian || '') + jejak(r) + (r.batal ? '<div class="hint">' + batalTxt(r) + '</div>' : '') + '</td><td>' + caraTxt(r) + '</td>' +
+            '<td class="ur">' + esc(r.uraian || '') + jejak(r) + (r.batal ? '<div class="hint">' + batalTxt(r) + '</div>' : '') + '</td><td>' + caraTxt(r) + '</td>' +
             '<td class="num">' + rp(nom(r)) + '</td><td>' + (n.length ? '<button class="btn xs" type="button" data-nota="' + esc(r.id) + '">' + ic('doc', 'i-s') + n.length + '</button>' : '<span class="hint">–</span>') + '</td>' +
             '<td>' + (r.batal ? '' : '<button class="btn xs ghost" type="button" data-batal="' + esc(r.id) + '">Batalkan</button>') + '</td></tr>';
         }).join('') + '</tbody></table></div>'
@@ -723,7 +723,7 @@
       var nt = notaItems(x);
       return '<tr class="' + (x.batal ? 'batal' : '') + '"><td>' + esc(K().tgl(Number(x.t))) + '</td>' +
         '<td>' + esc(x.kat || '-') + (x.sub ? '<div class="hint">' + esc(x.sub) + '</div>' : '') + '</td>' +
-        '<td>' + esc(x.uraian || '') + jejak(x) + (x.metode ? '<div class="hint">' + caraTxt(x) + '</div>' : '') + (x.batal ? '<div class="hint">' + batalTxt(x) + '</div>' : '') + '</td>' +
+        '<td class="ur">' + esc(x.uraian || '') + jejak(x) + (x.metode ? '<div class="hint">' + caraTxt(x) + '</div>' : '') + (x.batal ? '<div class="hint">' + batalTxt(x) + '</div>' : '') + '</td>' +
         '<td class="num">' + (x.jenis === 'masuk' ? rp(nom(x)) : '') + '</td>' +
         '<td class="num">' + (x.jenis === 'keluar' ? rp(nom(x)) : '') + '</td>' +
         '<td class="num">' + (x.batal ? '' : rpS(sal)) + '</td>' +
