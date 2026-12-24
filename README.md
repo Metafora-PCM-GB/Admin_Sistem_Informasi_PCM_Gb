@@ -85,7 +85,7 @@ Warna aplikasi berjalan dari biru tua ke biru laut, tosca, lalu hijau di mode te
 | --- | --- | --- | --- |
 | Superadmin | `admin/` | Pimpinan dan pengelola sistem | Aplikasi Admin penuh: surat masuk dan keluar, ACC, tracking, laporan, keuangan, templat surat, pengaturan, reset kata sandi, inventaris PCM. Menu samping memuat dropdown ke semua panel peran. |
 | Sekretaris | `sekretaris/` | Sekretariat PCM | Buat Surat, Surat Masuk (catat, lihat scan, unduh Excel, lembar disposisi), Surat Keluar (unduh Excel), Jadwal Rapat, Notulensi (cetak), Arsip Dokumen, Aset Kantor (inventaris kantor dan aset atas nama PCM Gombong), Kas Bon |
-| Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran, Nota dan Riwayat, Setoran AUM, Kas Bon, unduhan Excel dan PDF nota |
+| Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran (dengan anggaran tahunan), Nota dan Riwayat (kunci periode, piutang dan hutang, riwayat pencocokan saldo), Setoran AUM, Kas Bon, koreksi uraian, kwitansi PDF, unduhan Excel dan PDF nota |
 | Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Akun Majelis induk dan Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM (majelis lain tidak). Hanya Majelis Pendayagunaan Wakaf yang punya menu Tambah Aset, paling bawah di menunya. |
 | PRM | `prm/` | 15 Pimpinan Ranting | Sama dengan Majelis, ditambah menu Aset dan daftar tenaga dan pegawai per orang |
 | ORTOM | `ortom/` | 7 organisasi otonom | Sama dengan PRM |
@@ -150,7 +150,7 @@ shared/                 Kode bersama semua panel
   app.css, roles.css    Gaya (app.css salinan dari Admin, roles.css khusus panel peran)
   dashboard.js          Rangka panel: sidebar, bilah atas, menu bawah HP
   surat.js, kertas.js, qr.js     Buat Surat, kertas surat, QR validasi
-  sekretaris.js, sekretaris-ekstra.js, sekretaris-laporan.js, sekretaris-aset.js, bendahara.js, kasbon.js
+  sekretaris.js, sekretaris-ekstra.js, sekretaris-laporan.js, sekretaris-aset.js, bendahara.js, bendahara-ekstra.js, kasbon.js
   unit.js               Panel Majelis, PRM, ORTOM, AUM
   aset-jenis.js, aset.js, aset-sertifikat.js, aset-aum.js
                         Menu Aset unit dan dashboard Aset AUM
