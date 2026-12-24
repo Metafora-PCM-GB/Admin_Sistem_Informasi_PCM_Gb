@@ -610,12 +610,14 @@ table.tbl.lst td.sr-koor{white-space:nowrap}
 /* rekap Bendahara (.keu-rek.bd): dua blok berdampingan dengan baris yang sama (judul, batang, daftar, Total); garis Total tidak putus */
 .keu-rek.bd{gap:0 56px;grid-template-rows:auto auto 1fr auto}
 .keu-rek.bd>.rk{display:flex;flex-direction:column;min-width:0}
-.keu-rek.bd dl{gap:6px 0;align-content:start}
+.keu-rek.bd h3{font-size:14px;margin:0 0 8px}   /* judul, baris, Total satu ukuran 14px; keterangan batang 12.5px */
+.keu-rek.bd dl{gap:6px 0;align-content:start;font-size:14px}
 .keu-rek.bd dt{padding-right:14px;min-width:0;overflow-wrap:anywhere}
 .keu-rek.bd .rk-r{flex:1 1 auto}
-.keu-rek.bd .rk-t{margin-top:8px}
-.keu-rek.bd .cb-vis{min-height:44px;margin:2px 0 12px}
-.keu-rek.bd .hl{min-height:18px}
+.keu-rek.bd .rk-t{margin-top:10px}
+.keu-rek.bd .tot{padding-top:8px}
+.keu-rek.bd .cb-vis{min-height:44px;margin:2px 0 8px}
+.keu-rek.bd .hl{min-height:18px;font-size:12.5px}
 @supports (grid-template-rows:subgrid){
   .keu-rek.bd>.rk{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
 }
