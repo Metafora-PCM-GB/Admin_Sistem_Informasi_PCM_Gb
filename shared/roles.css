@@ -121,12 +121,12 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:13px}
 .ak-th .hint{font-size:12px}
 .ak{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 36px}
 .ak-k{display:flex;flex-direction:column;min-width:0}
-.ak-h{display:flex;align-items:center;gap:9px;padding:2px 2px 9px;border-bottom:1px solid var(--line-2)}
+.ak-h{display:flex;align-items:center;gap:9px;padding:2px 0 9px;border-bottom:1px solid var(--line-2)}
 .ak-h b{font-size:14px;font-weight:700}
 .ak-h span{margin-left:auto;font-family:var(--f-ui);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 .ak-h .sw.g{background:linear-gradient(135deg,var(--bar-a),var(--bar-b))}
 .ak-h .sw.r{background:linear-gradient(135deg,var(--c5),var(--c2))}
-.ak-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:11px 2px 12px;border-bottom:1px solid var(--line)}
+.ak-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:11px 0 12px;border-bottom:1px solid var(--line)}
 .ak-r:last-child{border-bottom:0}
 .ak-n{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ak-n b{font-size:13px;overflow-wrap:anywhere}
@@ -605,3 +605,29 @@ table.tbl.lst td.sr-koor{white-space:nowrap}
 .as-pick label{font-size:12px;font-weight:700;color:var(--muted)}
 .as-pick select{width:360px;max-width:100%}
 @media (max-width:699px){.keu-tabs.as-tabs{flex-wrap:wrap;overflow:visible}.as-pick select{width:100%}}
+/* rekap Bendahara (.keu-rek.bd): dua blok berdampingan dengan baris yang sama (judul, batang, daftar, Total); garis Total tidak putus */
+.keu-rek.bd{gap:0 56px;grid-template-rows:auto auto 1fr auto}
+.keu-rek.bd>.rk{display:flex;flex-direction:column;min-width:0}
+.keu-rek.bd dl{gap:6px 0;align-content:start}
+.keu-rek.bd dt{padding-right:14px;min-width:0;overflow-wrap:anywhere}
+.keu-rek.bd .rk-r{flex:1 1 auto}
+.keu-rek.bd .rk-t{margin-top:8px}
+.keu-rek.bd .cb-vis{min-height:44px;margin:2px 0 12px}
+.keu-rek.bd .hl{min-height:18px}
+@supports (grid-template-rows:subgrid){
+  .keu-rek.bd>.rk{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
+}
+@media (max-width:699px){
+  .keu-rek.bd{grid-template-rows:none;gap:22px 0}
+  .keu-rek.bd>.rk{display:flex;grid-row:auto}
+  .keu-rek.bd .cb-vis{min-height:0}
+}
+.task.aum>.mono{line-height:1.35;white-space:nowrap}   /* nilai setoran sejajar dengan nama AUM, bukan di tengah baris */
+/* bilah judul periode Bendahara: bulan, tahun, dan tombol (Excel, PDF) satu tinggi dan satu jarak */
+.lap-h.bd-bar{gap:10px 12px}
+.lap-h.bd-bar .lap-ctl{gap:10px}
+.lap-h.bd-bar .lap-ctl>select.in,.lap-h.bd-bar .lap-ctl>.btn{box-sizing:border-box;height:40px;min-height:40px;padding-top:0;padding-bottom:0;line-height:1.2}
+@media (max-width:699px){
+  .lap-h.bd-bar .lap-ctl{flex-wrap:wrap}
+  .lap-h.bd-bar .lap-ctl>.btn{flex:1 1 auto;white-space:nowrap;padding-left:10px;padding-right:10px}
+}

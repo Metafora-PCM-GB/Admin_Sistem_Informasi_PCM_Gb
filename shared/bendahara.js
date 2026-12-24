@@ -122,7 +122,7 @@
   function judulBar(judul, extra) {
     var ic = ctx.ic, esc = ctx.esc, y = S.y, m = S.m, BL = K().BULAN;
     var tahun = [y - 2, y - 1, y, y + 1];
-    return '<div class="card-h lap-h"><h2>' + esc(judul) + ' · ' + esc(perLabel(y, m)) + '</h2>' +
+    return '<div class="card-h lap-h bd-bar"><h2>' + esc(judul) + ' · ' + esc(perLabel(y, m)) + '</h2>' +
       '<div class="lap-ctl"><select class="in" id="bdBln" style="width:auto;border-radius:999px" aria-label="Bulan">' +
         '<option value="all"' + (m === 'all' ? ' selected' : '') + '>Setahun</option>' +
         BL.map(function (b, i) { return '<option value="' + i + '"' + (m === i ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select>' +
@@ -165,10 +165,18 @@
     });
     return o;
   }
+  /* satu blok rekap (judul, batang + keterangan, daftar baris, Total). Kedua blok di .keu-rek.bd memakai empat baris yang sama
+     (judul, batang, daftar, Total) lewat subgrid, jadi Total dan batang sejajar walau jumlah barisnya beda. */
+  function rkBlok(judul, vis, baris, total) {
+    return '<div class="rk"><h3>' + ctx.esc(judul) + '</h3><div class="cb-vis">' + vis + '</div><dl class="rk-r">' + baris + '</dl>' +
+      '<dl class="rk-t"><dt class="tot">Total</dt><dd class="tot">' + rp(total) + '</dd></dl></div>';
+  }
+  function visHb(segs, ttl) {
+    return ttl > 0 ? hb(segs) + legendaHb(segs, ttl) : hb([]) + '<div class="hl"><span>Belum ada transaksi</span></div>';
+  }
   function rekCara(judul, o) {
-    var esc = ctx.esc, ttl = o.tunai + o.transfer + o.lain, h = '<div><h3>' + esc(judul) + '</h3>' +
-      (ttl ? '<div class="cb-vis">' + hb(segCara(o)) + legendaHb(segCara(o), ttl) + '</div>' : '') + '<dl>' +
-      '<dt>Tunai (cash)</dt><dd>' + rp(o.tunai) + '</dd><dt>Transfer</dt><dd>' + rp(o.transfer) + '</dd>';
+    var esc = ctx.esc, ttl = o.tunai + o.transfer + o.lain,
+      h = '<dt>Tunai (cash)</dt><dd>' + rp(o.tunai) + '</dd><dt>Transfer</dt><dd>' + rp(o.transfer) + '</dd>';
     ['Bank', 'E-Wallet'].forEach(function (g) {
       var G = o.via[g];
       if (!G.total) return;
@@ -178,7 +186,12 @@
       });
     });
     if (o.lain) h += '<dt>Cara bayar belum dicatat</dt><dd>' + rp(o.lain) + '</dd>';
-    return h + '<dt class="tot">Total</dt><dd class="tot">' + rp(o.tunai + o.transfer + o.lain) + '</dd></dl></div>';
+    return rkBlok(judul, visHb(segCara(o), ttl), h, ttl);
+  }
+  function rekKategori(judul, kats, list, j, tot) {
+    var segs = kats.map(function (k, i) { return { n: k, v: jumlah(list, j, k), c: 'var(--c' + (i % 5 + 1) + ')' }; });
+    return rkBlok(judul, visHb(segs, segs.reduce(function (a, x) { return a + x.v; }, 0)),
+      kats.map(function (k) { return '<dt>' + ctx.esc(k) + '</dt><dd>' + rp(jumlah(list, j, k)) + '</dd>'; }).join(''), tot);
   }
 
   /* ---------- batang bertumpuk (satu gaya untuk seluruh diagram batang di panel Bendahara) ----------
@@ -412,15 +425,15 @@
       '<div class="card"><div class="card-h"><h2>Pemasukan dari AUM · ' + esc(perLabel(S.y, S.m)) + '</h2><span class="hl"><span><i style="background:var(--c1)"></i>Infak AUM</span><span><i style="background:var(--c3)"></i>SWO AUM</span></span></div>' +
         (names.length ? names.map(function (n) {
             var a = aum[n], tt = a.infak + a.swo;
-            return '<div class="task"><div class="tx"><b>' + esc(n) + '</b><small>Infak ' + rp(a.infak) + ' · SWO ' + rp(a.swo) + '</small>' +
+            return '<div class="task top-al aum"><div class="tx"><b>' + esc(n) + '</b><small>Infak ' + rp(a.infak) + ' · SWO ' + rp(a.swo) + '</small>' +
               '<div style="margin-top:6px">' + hb([{ n: 'Infak AUM', v: a.infak, c: 'var(--c1)' }, { n: 'SWO AUM', v: a.swo, c: 'var(--c3)' }], Math.max(3, Math.round(tt / maks * 100))) + '</div></div>' +
               '<span class="mono"><b>' + rp(tt) + '</b></span></div>';
-          }).join('') + '<div class="task"><div class="tx"><b>Total dari AUM</b></div><span class="mono"><b>' + rp(totAum) + '</b></span></div>'
+          }).join('') + '<div class="task top-al aum"><div class="tx"><b>Total dari AUM</b></div><span class="mono"><b>' + rp(totAum) + '</b></span></div>'
           : '<div class="empty">Belum ada setoran AUM di periode ini.</div>') +
         (belum.length && names.length ? '<div class="card-b"><p class="hint" style="margin:0"><b>AUM yang belum menyetor di periode ini (' + belum.length + '):</b> ' + esc(belum.join(', ')) + '.</p></div>' : '') +
       '</div>' +
       '<div class="card"><div class="card-h"><h2>Cara bayar · ' + esc(perLabel(S.y, S.m)) + '</h2><span class="hint">Tunai atau transfer (bank dan e-wallet)</span></div><div class="card-b">' +
-        '<div class="keu-rek">' + rekCara('Pemasukan', cara(list, 'masuk')) + rekCara('Pengeluaran', cara(list, 'keluar')) + '</div></div></div>';
+        '<div class="keu-rek bd">' + rekCara('Pemasukan', cara(list, 'masuk')) + rekCara('Pengeluaran', cara(list, 'keluar')) + '</div></div></div>';
     ukurUlang(list, awal);
     pasangBar();
     document.getElementById('bdCocok').addEventListener('click', formCocok);
@@ -475,8 +488,8 @@
             (S.metode === 'transfer' ? '<div class="chips" role="group" aria-label="Bank atau e-wallet">' + chip('via', 'semua', 'Bank dan e-wallet') + chip('via', 'Bank', 'Bank') + chip('via', 'E-Wallet', 'E-Wallet') + '</div>' +
               (kanalList.length ? '<div class="chips scroller" role="group" aria-label="Nama bank atau e-wallet">' + chip('kanal', 'semua', 'Semua nama') + kanalList.map(function (k) { return chip('kanal', k, k); }).join('') + '</div>' : '') : '') +
           '</div>' +
-          '<div class="keu-rek">' +
-            '<div><h3>Per kategori</h3><dl>' + kats.map(function (k) { return '<dt>' + esc(k) + '</dt><dd>' + rp(jumlah(list, j, k)) + '</dd>'; }).join('') + '<dt class="tot">Total</dt><dd class="tot">' + rp(tot) + '</dd></dl></div>' +
+          '<div class="keu-rek bd">' +
+            rekKategori('Per kategori', kats, list, j, tot) +
             rekCara('Per cara bayar (periode ini)', cara(per, j)) +
           '</div>' +
         '</div></div>' +
