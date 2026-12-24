@@ -15,7 +15,7 @@
 
   var KOND = ['baik', 'rusak ringan', 'rusak berat'];
   var SMT = [1, 2, 3, 4, 5, 6, 7, 8];
-  var TAB = 'ringkasan', TOKEN = 0;
+  var TAB = 'ringkasan', LAST = '', TOKEN = 0;
 
   var total = C.total;
   function bersih(e) {
@@ -62,16 +62,36 @@
     }
 
     function draw() {
-      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat']].concat(C.LIST.map(function (j) { return [j.k, j.tab]; })).concat(tenagaP ? [['sdm', kampus ? 'Tenaga dan akademik' : sekolah ? 'Tenaga dan siswa' : 'Tenaga']] : []);
-      el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(nmU) + '</h2></div><div class="card-b"><div class="keu-tabs" role="tablist">' +
+      /* tab: empat tombol (Ringkasan, Sertifikat, Daftar per jenis, Tenaga); jenis aset dipilih lewat kotak pilih yang dikelompokkan menurut golongan */
+      var dalamJenis = !!C.J[TAB];
+      if (dalamJenis) LAST = TAB;
+      var tabs = [['ringkasan', 'Ringkasan'], ['sertifikat', 'Sertifikat'], ['daftar', 'Daftar per jenis']].concat(tenagaP ? [['sdm', kampus ? 'Tenaga dan akademik' : sekolah ? 'Tenaga dan siswa' : 'Tenaga']] : []);
+      var pilih = '';
+      if (dalamJenis) {
+        pilih = '<div class="as-pick"><label for="asPj">Jenis aset</label><select id="asPj" class="in">' + C.G.map(function (g) {
+          return '<optgroup label="' + esc(g.judul) + '">' + g.jenis.map(function (j) {
+            return '<option value="' + j.k + '"' + (j.k === TAB ? ' selected' : '') + '>' + esc(j.tab) + ' (' + sumJenis(j.k).length + ')</option>';
+          }).join('') + '</optgroup>';
+        }).join('') + '</select><span class="hint">' + C.LIST.length + ' jenis dalam ' + C.G.length + ' kelompok</span></div>';
+      }
+      el.innerHTML = '<div class="card"><div class="card-h"><h2>Aset · ' + esc(nmU) + '</h2></div><div class="card-b"><div class="keu-tabs as-tabs" role="tablist">' +
         tabs.map(function (t) {
-          var j = C.J[t[0]], w = j ? C.GM[j.g].warna : t[0] === 'sdm' ? C.TENAGA.warna : t[0] === 'sertifikat' ? C.GM.tetap.warna : '';
-          return '<button class="chip' + (TAB === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" data-t="' + t[0] + '">' + (w ? '<i class="sw" style="background:' + w + '"></i>' : '') + esc(t[1]) + '</button>';
+          var on = t[0] === 'daftar' ? dalamJenis : TAB === t[0];
+          return '<button class="chip' + (on ? ' on' : '') + '" type="button" role="tab" aria-selected="' + on + '" data-t="' + t[0] + '">' + esc(t[1]) + '</button>';
         }).join('') +
-        '</div></div></div><div class="unit-body" id="asBody"></div>';
+        '</div>' + pilih + '</div></div><div class="unit-body" id="asBody"></div>';
       el.querySelector('.keu-tabs').addEventListener('click', function (e) {
         var b = e.target.closest('[data-t]');
-        if (b) { TAB = b.getAttribute('data-t'); draw(); }
+        if (!b) return;
+        var k = b.getAttribute('data-t');
+        TAB = k === 'daftar' ? (LAST || C.LIST[0].k) : k;
+        draw();
+        var nb = el.querySelector('.keu-tabs [data-t="' + k + '"]'); if (nb) nb.focus();
+      });
+      var pj = document.getElementById('asPj');
+      if (pj) pj.addEventListener('change', function () {
+        TAB = pj.value; draw();
+        var np = document.getElementById('asPj'); if (np) np.focus();
       });
       var box = document.getElementById('asBody');
       if (TAB === 'ringkasan') ringkasan(box);

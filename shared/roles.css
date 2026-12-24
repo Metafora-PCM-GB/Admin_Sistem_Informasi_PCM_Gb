@@ -588,3 +588,9 @@ table.as-jenis tr.as-tr td,.as-daftar tr.as-tr td{padding-block:15px;border-top:
 table.tbl.lst td.sr-koor{white-space:nowrap}
 /* Menu Aset dan Aset AUM: angka memakai Cabin seperti menu lain, bukan IBM Plex Mono; tabular-nums menjaga angka tetap sejajar di kolom */
 #asBody .keu-kpi b,#asBody .keu-rek dd,.as-ak b,.as-kon b,.as-sk b{font-family:var(--f-ui);font-variant-numeric:tabular-nums}
+
+/* Tahap 38: tab menu Aset berupa empat tombol; jenis aset dipilih lewat kotak pilih yang dikelompokkan menurut golongan (pilihan C) */
+.as-pick{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.as-pick label{font-size:12px;font-weight:700;color:var(--muted)}
+.as-pick select{width:360px;max-width:100%}
+@media (max-width:699px){.keu-tabs.as-tabs{flex-wrap:wrap;overflow:visible}.as-pick select{width:100%}}
