@@ -42,6 +42,16 @@
     var PANEL = [['sekretaris', 'Sekretaris', 'mail'], ['bendahara', 'Bendahara', 'wallet'], ['majelis', 'Majelis', 'users'], ['prm', 'PRM', 'house'], ['ortom', 'ORTOM', 'flag'], ['aum', 'AUM', 'building']];
     var label = admin ? 'Admin · ' + R.label : R.label;
     var ini = U.initial(p.nama || p.email);
+    var foto = PCM.profil ? PCM.profil.salinan(p) : '';
+
+    /* kartu akun (menu samping) dan nama di bilah atas adalah tombol yang membuka dialog Profil akun */
+    function idIsi() {
+      return '<div class="av">' + (PCM.profil ? PCM.profil.isiAvatar(ini, foto) : esc(ini)) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div>';
+    }
+    function idLabel() { return 'Profil akun ' + nama + ', ' + label + '. Ubah nama dan foto profil'; }
+    function paintIdentitas() {
+      [].forEach.call(document.querySelectorAll('[data-act="profil"]'), function (b) { b.innerHTML = idIsi(); b.setAttribute('aria-label', idLabel()); });
+    }
 
     root.innerHTML =
       '<div class="app" id="shell">' +
@@ -50,7 +60,7 @@
             '<div class="brand-t"><b>Sistem Informasi</b><span>PCM Gombong</span></div></a>' +
           '<nav class="nav" id="nav"></nav>' +
           '<div class="side-foot">' +
-            '<div class="ucard"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
+            '<button class="ucard" type="button" data-act="profil" title="Ubah nama dan foto profil" aria-label="' + esc(idLabel()) + '">' + idIsi() + '</button>' +
             '<button class="side-btn m-only" type="button" data-act="themeRow">' + U.themeLabel() + '</button>' +
             '<button class="side-btn" type="button" data-act="sandi" title="Ganti kata sandi">' + ic('key', 'i-s') + '<span class="lbl">Ganti kata sandi</span></button>' +
             '<button class="side-btn" type="button" data-act="logout" title="Keluar">' + ic('logout', 'i-s') + '<span class="lbl">Keluar</span></button>' +
@@ -62,7 +72,7 @@
             '<a class="top-mark" href="#' + esc(nav[0].id) + '" aria-label="Ke halaman utama"><img data-emblem="auto" alt="Logo Muhammadiyah"></a>' +
             '<div class="top-ttl"><h1 id="pageTitle">' + esc(nav[0].t) + '</h1></div>' +
             '<button class="icon-btn" type="button" id="themeBtn" data-act="theme" aria-label="Ganti mode terang atau gelap"></button>' +
-            '<div class="who"><div class="av">' + esc(ini) + '</div><div class="t"><b>' + esc(nama) + '</b><span>' + esc(label) + '</span></div></div>' +
+            '<button class="who" type="button" data-act="profil" title="Ubah nama dan foto profil" aria-label="' + esc(idLabel()) + '">' + idIsi() + '</button>' +
           '</header>' +
           (PCM.auth.sandiSementara() ? '<div class="sandi-note" id="sandiNote" role="status">' + ic('key', 'i-s') +
             '<span><b>Kata sandi akun ini masih sementara</b> (sama dengan username). Ganti sekarang supaya akun tidak mudah dimasuki orang lain.</span>' +
@@ -163,6 +173,14 @@
       if (!t) return;
       if (t.closest('[data-act="sandi"]')) { drawer(false); gantiSandi(); return; }
       if (t.closest('[data-act="sandiNanti"]')) { var n = document.getElementById('sandiNote'); if (n) n.remove(); return; }
+      if (t.closest('[data-act="profil"]')) {
+        drawer(false);
+        if (PCM.profil) PCM.profil.buka({
+          p: p, label: label, foto: foto,
+          simpan: function (h) { p.nama = h.nama; nama = h.nama; ini = U.initial(h.nama); foto = h.foto; paintIdentitas(); }
+        });
+        return;
+      }
       if (t.closest('[data-act="menu"]')) { drawer(!side.classList.contains('open')); return; }
       if (t.id === 'scrim') { drawer(false); return; }
       if (t.closest('[data-act="keAdmin"]')) { e.preventDefault(); PCM.auth.keAdmin(); location.href = '../admin/'; return; }
@@ -172,6 +190,7 @@
       if (t.closest('[data-act="logout"]')) {
         /* panel boleh menutup sesinya dulu sebelum akun keluar; gagal di sana tidak boleh menahan Keluar */
         var dulu = mod.keluar ? Promise.resolve().then(function () { return mod.keluar(); }).then(null, function () {}) : Promise.resolve();
+        if (PCM.profil) PCM.profil.lupa(p);
         dulu.then(function () { return PCM.auth.signOut(); }).then(function () { if (admin) PCM.auth.bersihAdmin(); location.replace('../'); });
       }
     });
@@ -183,6 +202,7 @@
 
     U.applyTheme(U.lsGet('simrat-theme'));
     U.logos().then(function () { U.paintEmblems(); });
+    if (PCM.profil) PCM.profil.muat(p).then(function (f) { if (f !== foto) { foto = f; paintIdentitas(); } });
     show();
   });
 })();

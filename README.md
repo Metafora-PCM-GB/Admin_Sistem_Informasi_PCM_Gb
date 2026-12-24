@@ -122,6 +122,7 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 
 **Akun**
 - Tiap pengguna bisa mengganti kata sandi sendiri. Superadmin bisa mereset kata sandi akun peran dan unit.
+- Tiap pengguna bisa mengganti nama tampilan dan foto profilnya sendiri (klik kartu akun di sidebar atau nama di bilah atas). Nama itu juga yang dicatat sebagai pelaku pada riwayat baru surat dan kas.
 - Sesi login hanya hidup di tab yang dipakai, dan tautan yang dibagikan selalu meminta login.
 
 ## Teknologi
