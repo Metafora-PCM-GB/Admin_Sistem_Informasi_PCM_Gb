@@ -23,6 +23,22 @@
     return xlsxP;
   }
 
+  /* ---------- PDF ---------- */
+  var PDF_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', pdfP = null;
+  function muatPdf() {
+    if (window.jspdf) return Promise.resolve(window.jspdf);
+    if (!pdfP) pdfP = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = PDF_SRC;
+      sc.onload = function () { res(window.jspdf); };
+      sc.onerror = function () { pdfP = null; rej(new Error('Pembuat PDF gagal dimuat. Periksa internet.')); };
+      document.head.appendChild(sc);
+    });
+    return pdfP;
+  }
+  /* font bawaan PDF hanya memuat huruf Latin: simbol lain dibuang atau diganti yang setara */
+  function pdfTeks(v) { return String(v == null ? '' : v).replace(/²/g, '2').replace(/×/g, 'x').replace(/−/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, ''); }
+
   /* semua baris sebuah tabel surat, per 1000 baris (batas satu permintaan), urut tetap menurut id supaya halaman tidak bergeser */
   function semua(tabel, cols) {
     var hasil = [];
@@ -217,6 +233,97 @@
       U.book_append_sheet(wb, T, 'Aset PCM');
       X.writeFile(wb, 'Inventaris-Aset-PCM-Gombong-' + K.iso() + '.xlsx');
       K.toast('Excel inventaris dan aset diunduh (' + inv.length + ' barang, ' + aset.length + ' aset).');
+    });
+  };
+
+  /* PDF inventaris kantor dan aset PCM siap cetak: kop, dua daftar bernilai, total, dan kolom tanda tangan (oleh = jabatan yang menyerahkan: Sekretaris atau Bendahara) */
+  L.pdfAset = function (inv, aset, oleh) {
+    var H = PCM.sek.asetHitung;
+    return muatPdf().then(function (lib) {
+      var doc = new lib.jsPDF({ unit: 'mm', format: 'a4' }), y = 0, BAWAH = 276, T = pdfTeks;
+      var angka = function (v) { return Number(v) || 0; };
+      var N = function (v) { return T(K.num(Math.round(angka(v)))); };
+      var KI = [['No', 15], ['Nama barang', 22], ['Jumlah', 98, 'right'], ['Kondisi', 101], ['Tahun', 125], ['Harga (Rp)', 164, 'right'], ['Total (Rp)', 195, 'right']];
+      var KA = [['No', 15], ['Jenis', 22], ['Nama aset dan rincian', 52], ['Nilai total (Rp)', 195, 'right']];
+      function kop() {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+        doc.text('PIMPINAN CABANG MUHAMMADIYAH GOMBONG', 105, 16, { align: 'center' });
+        doc.setFontSize(11); doc.text('DAFTAR INVENTARIS DAN ASET KANTOR', 105, 23, { align: 'center' });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Per ' + T(K.tglPanjang(Date.now())), 105, 29, { align: 'center' });
+        doc.setLineWidth(0.6); doc.line(15, 33, 195, 33); y = 41;
+      }
+      function kepala(kol) {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+        kol.forEach(function (c) { doc.text(T(c[0]), c[1], y, c[2] ? { align: c[2] } : undefined); });
+        doc.setLineWidth(0.3); doc.line(15, y + 2, 195, y + 2); doc.setFont('helvetica', 'normal'); y += 7;
+      }
+      function pastikan(h, kol) {
+        if (y + h <= BAWAH) return;
+        doc.addPage(); y = 20;
+        if (kol) kepala(kol);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      }
+      function judul(t, kol) {
+        pastikan(26); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(T(t), 15, y); y += 6; kepala(kol); doc.setFontSize(9);
+      }
+      kop();
+      /* ---- inventaris kantor ---- */
+      judul('A. Inventaris kantor', KI);
+      if (!inv.length) { doc.text('Belum ada inventaris.', 22, y); y += 7; }
+      inv.forEach(function (x, i) {
+        var nm = doc.splitTextToSize(T(x.nama || '-'), 58);
+        var ket = T([x.pengadaan, x.lokasi].filter(Boolean).join(' - ')), kl = ket ? doc.splitTextToSize(ket, 58) : [];
+        var h = nm.length * 4 + kl.length * 3.4 + 2;
+        pastikan(h, KI);
+        doc.text(String(i + 1), 15, y); doc.text(nm, 22, y);
+        doc.text(T(K.num(angka(x.jumlah)) + ' ' + (x.satuan || 'unit')), 98, y, { align: 'right' });
+        doc.text(T(x.kondisi || '-'), 101, y); doc.text(T(x.tahun || '-'), 125, y);
+        doc.text(N(x.nilai), 164, y, { align: 'right' }); doc.text(N(H.nilaiInv(x)), 195, y, { align: 'right' });
+        if (kl.length) { doc.setFontSize(8); doc.text(kl, 22, y + nm.length * 4 - 0.4); doc.setFontSize(9); }
+        y += h;
+      });
+      var cnt = function (c) { return inv.filter(function (x) { return x.kondisi === c; }).reduce(function (a, x) { return a + angka(x.jumlah); }, 0); };
+      var totInv = inv.reduce(function (a, x) { return a + H.nilaiInv(x); }, 0);
+      pastikan(14);
+      doc.setLineWidth(0.3); doc.line(15, y, 195, y); y += 5;
+      doc.setFont('helvetica', 'bold'); doc.text('Total nilai inventaris', 22, y); doc.text(N(totInv), 195, y, { align: 'right' }); y += 5;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+      doc.text(T(K.num(inv.length) + ' jenis barang, ' + K.num(cnt('Baik')) + ' unit kondisi baik, ' + K.num(cnt('Rusak ringan') + cnt('Rusak berat')) + ' unit rusak.'), 22, y); doc.setFontSize(9); y += 10;
+      /* ---- aset PCM ---- */
+      judul('B. Aset PCM Gombong (tanah, bangunan, kendaraan)', KA);
+      if (!aset.length) { doc.text('Belum ada aset PCM.', 22, y); y += 7; }
+      aset.forEach(function (a, i) {
+        var tanah = a.jenis === 'Tanah' || a.jenis === 'Tanah & bangunan', bang = a.jenis === 'Bangunan' || a.jenis === 'Tanah & bangunan', lain = a.jenis === 'Kendaraan' || a.jenis === 'Lainnya';
+        var jn = doc.splitTextToSize(T(a.jenis || '-'), 27), nm = doc.splitTextToSize(T(a.nama || '-'), 100);
+        var info = T([a.status, a.lokasi, a.sertifikat ? 'Sertifikat ' + a.sertifikat : '', a.tahun ? 'Tahun ' + a.tahun : '', lain ? a.merk : '', a.nopol].filter(Boolean).join(' - '));
+        var rinci = [];
+        if (tanah) rinci.push('Tanah ' + K.num(angka(a.luasTanah)) + ' m2 x Rp ' + K.num(angka(a.nilaiM2)) + ' = Rp ' + K.num(H.nilaiTanah(a)));
+        if (bang) rinci.push('Bangunan ' + (angka(a.luasBangunan) ? K.num(angka(a.luasBangunan)) + ' m2, ' : '') + 'Rp ' + K.num(angka(a.nilaiBangunan)));
+        var tambahan = [info].concat(rinci).filter(Boolean).reduce(function (m, t) { return m.concat(doc.splitTextToSize(T(t), 100)); }, []);
+        var h = Math.max(jn.length * 4, nm.length * 4 + tambahan.length * 3.4) + 2;
+        pastikan(h, KA);
+        doc.text(String(i + 1), 15, y); doc.text(jn, 22, y); doc.text(nm, 52, y); doc.text(N(H.nilaiAset(a)), 195, y, { align: 'right' });
+        if (tambahan.length) { doc.setFontSize(8); doc.text(tambahan, 52, y + nm.length * 4 - 0.4); doc.setFontSize(9); }
+        y += h;
+      });
+      var totAset = aset.reduce(function (a, x) { return a + H.nilaiAset(x); }, 0);
+      pastikan(14);
+      doc.setLineWidth(0.3); doc.line(15, y, 195, y); y += 5;
+      doc.setFont('helvetica', 'bold'); doc.text('Total nilai aset', 52, y); doc.text(N(totAset), 195, y, { align: 'right' }); y += 5;
+      doc.text('Total inventaris dan aset', 52, y); doc.text(N(totInv + totAset), 195, y, { align: 'right' }); y += 10;
+      doc.setFont('helvetica', 'normal');
+      /* ---- tanda tangan ---- */
+      pastikan(32); doc.setFontSize(10);
+      doc.text('Gombong, ' + T(K.tglPanjang(Date.now())), 195, y, { align: 'right' }); y += 6;
+      doc.text(T(oleh || 'Sekretaris'), 50, y, { align: 'center' }); doc.text('Ketua', 160, y, { align: 'center' }); y += 24;
+      doc.text('(................................)', 50, y, { align: 'center' }); doc.text('(................................)', 160, y, { align: 'center' });
+      var hal = doc.getNumberOfPages();
+      for (var i = 1; i <= hal; i++) {
+        doc.setPage(i); doc.setFontSize(8);
+        doc.text('Inventaris dan aset PCM Gombong', 15, 290); doc.text('Halaman ' + i + ' dari ' + hal, 195, 290, { align: 'right' });
+      }
+      doc.save('Inventaris-Aset-PCM-Gombong-' + K.iso() + '.pdf');
+      K.toast('PDF inventaris dan aset diunduh (' + inv.length + ' barang, ' + aset.length + ' aset).');
     });
   };
 

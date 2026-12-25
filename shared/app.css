@@ -853,6 +853,9 @@ table.dsp-n td.c{width:1%;padding-right:1.2cqw}
 @media(max-width:640px){
  .card-h .hacts{flex:1 1 100%;flex-wrap:nowrap;justify-content:stretch}
  .card-h .hacts .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap}
+ .card-h .hacts.h3{flex-wrap:wrap}
+ .card-h .hacts.h3 .btn{flex:1 1 calc(50% - 4px)}
+ .card-h .hacts.h3 .btn[data-a]{flex-basis:100%}
  .sak{gap:8px}
  .sak>div{padding:9px 11px}
  .sak b{font-size:14px}

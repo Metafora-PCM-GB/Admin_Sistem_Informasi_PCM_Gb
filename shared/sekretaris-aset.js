@@ -2,8 +2,8 @@
    Datanya di tabel inventaris (kolom data berisi jsonb), tabel yang sama dengan menu Inventaris dan Aset di aplikasi Admin,
    jadi perubahan dari sini langsung terlihat di sana dan sebaliknya. Akun Sekretaris hanya bisa membaca dan menulis barang kantor
    serta aset berpemilik "PCM Gombong"; aset AUM, PRM, dan Ortom tidak terlihat (diatur RLS, bukan di sini).
-   Dengan opsi { lihat: true } (dipakai panel Bendahara) tampilannya hanya-baca: tanpa tombol tambah, ubah, dan hapus, dan Excel tetap bisa diunduh.
-   Hak baca Bendahara datang dari kebijakan inventaris_bendahara_baca (SELECT saja); menulis tetap hanya Sekretaris. */
+   Dengan opsi { lihat: true } (dipakai panel Bendahara) tampilannya hanya-baca: tanpa tombol tambah, ubah, dan hapus, dan Excel serta PDF tetap bisa diunduh.
+   Hak baca Bendahara datang dari kebijakan inventaris_baca_bendahara (SELECT saja); menulis tetap hanya Sekretaris. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -86,8 +86,9 @@
     function draw() {
       var inv = S.tab === 'inv', list = inv ? S.inv : S.aset;
       el.innerHTML =
-        '<div class="card"><div class="card-h"><h2>Aset kantor PCM' + (LIHAT ? ' (hanya lihat)' : '') + '</h2><div class="hacts">' +
+        '<div class="card"><div class="card-h"><h2>Aset kantor PCM' + (LIHAT ? ' (hanya lihat)' : '') + '</h2><div class="hacts' + (LIHAT ? '' : ' h3') + '">' +
           '<button class="btn ghost sm" type="button" id="saXls" title="Unduh inventaris dan aset sebagai Excel">' + ic('doc', 'i-s') + 'Unduh Excel</button>' +
+          '<button class="btn ghost sm" type="button" id="saPdf" title="Unduh daftar inventaris dan aset sebagai PDF siap cetak dan tanda tangan"' + (sibukPdf ? ' disabled aria-busy="true"' : '') + '>' + ic('print', 'i-s') + 'Unduh PDF</button>' +
           (LIHAT ? '' : '<button class="btn lime sm" type="button" data-a="tambah">' + ic('plus', 'i-s') + (inv ? 'Tambah barang' : 'Tambah aset') + '</button>') + '</div></div>' +
         '<div class="card-b"><div class="chips scroller" role="group" aria-label="Pilih daftar">' +
           [['inv', 'Inventaris kantor', S.inv.length], ['aset', 'Aset PCM', S.aset.length]].map(function (c) {
@@ -98,6 +99,22 @@
         '<div id="saList" class="sas"' + (list.length ? ' role="list" aria-label="' + (inv ? 'Daftar inventaris kantor' : 'Daftar aset PCM') + '"' : '') + '>' + (list.length ? list.map(inv ? barisInv : barisAset).join('') :
           '<div class="empty">' + (LIHAT ? (inv ? 'Belum ada inventaris. Sekretaris yang mencatatnya.' : 'Belum ada aset PCM. Sekretaris yang mencatatnya.') : (inv ? 'Belum ada inventaris. Tambahkan dengan tombol di atas.' : 'Belum ada aset PCM. Tambahkan dengan tombol di atas.')) + '</div>') + '</div></div>';
       document.getElementById('saXls').addEventListener('click', unduh);
+      document.getElementById('saPdf').addEventListener('click', unduhPdf);
+    }
+
+    /* PDF: tombol ditahan selama pembuatan supaya klik ganda tidak menghasilkan dua berkas */
+    var sibukPdf = false;
+    function unduhPdf() {
+      if (sibukPdf) return;
+      if (!S.inv.length && !S.aset.length) { K.toast('Belum ada data untuk diunduh.'); return; }
+      if (!PCM.sek.laporan || !PCM.sek.laporan.pdfAset) { K.toast('Fitur PDF belum siap.'); return; }
+      function atur(sibuk) {
+        sibukPdf = sibuk;
+        var b = document.getElementById('saPdf');
+        if (b) { b.disabled = sibuk; if (sibuk) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); }
+      }
+      atur(true);
+      PCM.sek.laporan.pdfAset(S.inv, S.aset, LIHAT ? 'Bendahara' : 'Sekretaris').then(null, function (e) { K.toast('Gagal membuat PDF: ' + ((e && e.message) || e)); }).then(function () { setTimeout(function () { atur(false); }, 800); });
     }
 
     function unduh() {
