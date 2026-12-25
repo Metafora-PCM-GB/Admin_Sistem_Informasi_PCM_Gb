@@ -89,7 +89,18 @@
       if (--openCount <= 0) { openCount = 0; document.body.style.overflow = ''; }
       if (last && document.contains(last)) { try { last.focus({ preventScroll: true }); } catch (e) {} }
     }
-    function onKey(e) { if (e.key === 'Escape' && root.parentNode && root === lastModal()) close(); }
+    function onKey(e) {
+      if (!root.parentNode || root !== lastModal()) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      /* perangkap fokus (WCAG 2.4.3): Tab dan Shift+Tab berputar di dalam dialog, tidak lari ke halaman di belakangnya */
+      var f = [].filter.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'), function (n) {
+        return !n.hidden && (n.offsetParent !== null || n === document.activeElement);
+      });
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : (i === -1 || i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
     function lastModal() { var all = document.querySelectorAll('.modal'); return all[all.length - 1]; }
     document.addEventListener('keydown', onKey);
     root.addEventListener('click', function (e) {

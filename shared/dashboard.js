@@ -54,11 +54,12 @@
     }
 
     root.innerHTML =
+      '<a class="skip" id="skip" href="#view">Lewati ke isi halaman</a>' +
       '<div class="app" id="shell">' +
         '<aside class="side" id="side" aria-label="Menu">' +
           '<a class="brand" href="#' + esc(nav[0].id) + '" title="Ke halaman utama"><div class="brand-mark"><img data-emblem="white" alt="Logo Muhammadiyah"></div>' +
             '<div class="brand-t"><b>Sistem Informasi</b><span>PCM Gombong</span></div></a>' +
-          '<nav class="nav" id="nav"></nav>' +
+          '<nav class="nav" id="nav" aria-label="Menu utama"></nav>' +
           '<div class="side-foot">' +
             '<button class="ucard" type="button" data-act="profil" title="Ubah nama dan foto profil" aria-label="' + esc(idLabel()) + '">' + idIsi() + '</button>' +
             '<button class="side-btn m-only" type="button" data-act="themeRow">' + U.themeLabel() + '</button>' +
@@ -86,6 +87,12 @@
 
     var navEl = document.getElementById('nav'), bnav = document.getElementById('bnav');
     var view = document.getElementById('view'), title = document.getElementById('pageTitle');
+    /* tautan "Lewati ke isi halaman": alamat halaman memakai hash sebagai rute, jadi fokus dipindah lewat skrip, hash tidak diubah */
+    document.getElementById('skip').addEventListener('click', function (e) {
+      e.preventDefault();
+      view.setAttribute('tabindex', '-1');
+      view.focus({ preventScroll: false });
+    });
 
     function current() {
       var id = (location.hash || '').replace(/^#/, '');

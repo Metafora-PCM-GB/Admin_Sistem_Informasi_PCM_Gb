@@ -693,3 +693,37 @@ table.tbl.lst td.sr-koor{white-space:nowrap}
 #bdEkstra a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 table.bd-lst td.tg{white-space:nowrap}
 @media (min-width:700px){table.bd-lst td.ac{width:1%}}
+
+/* ===== WCAG 2.2 dan font isian untuk semua panel peran (Tahap 46) =====
+   Warna: lencana "menunggu" (gold di atas gold-soft hanya 4,42:1, syarat 4,5:1), batas kolom isian (syarat 3:1 untuk
+   komponen antarmuka, 1.4.11; semula 1,5:1), dan teks petunjuk isian (placeholder) di mode gelap (3,75:1). Token baru
+   hanya dipakai di berkas ini, sehingga aplikasi Admin (admin/index.html) tidak berubah. */
+:root{--gold-ink:#8A5A00;--line-in:#6F8693}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gold-ink:#E8B54A;--line-in:#6A8294}}
+:root[data-theme="dark"]{--gold-ink:#E8B54A;--line-in:#6A8294}
+.p-wait{color:var(--gold-ink)}
+.in{border-color:var(--line-in)}
+.in:focus{border-color:var(--green)}
+.in::placeholder,input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+/* font: semua kolom isian, pilihan, tombol, dan tombol "Pilih berkas" memakai Cabin seperti teks lain */
+button,input,select,textarea,option,optgroup{font-family:var(--f-ui)}
+input[type="file"]::file-selector-button{font:inherit;font-family:var(--f-ui);font-weight:600;margin-right:10px;padding:6px 12px;border:1px solid var(--line-in);border-radius:8px;background:var(--surface-2);color:var(--ink);cursor:pointer;min-height:32px}
+input[type="file"]::file-selector-button:hover{border-color:var(--green)}
+/* ukuran sasaran sentuh minimal (2.5.8): ringkasan yang dapat dibuka dan tombol jenis aset */
+details.adv summary,.setor summary,details.isi summary{display:flex;align-items:center;min-height:32px}
+.as-go{min-height:32px}
+.dk-lnk{display:inline-block;padding:5px 0;min-height:24px;overflow-wrap:anywhere}
+/* penanda fokus untuk batang tooltip pada ringkasan kondisi (diberi tabindex), selain redupnya batang lain */
+.as-cond i:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
+/* banner gradasi (hero): teks pucat di atas gradasi hijau dan kilau sian hanya 2,4-4,2:1; teks dibuat lebih terang, kilau dikurangi di bawah teks, label kanan diberi latar gelap tipis */
+:root{--hero-muted:#E4EEF6}
+.hero::after{opacity:.5}
+.hero-tag{background:rgba(4,20,45,.55);color:var(--hero-ink);border-color:rgba(255,255,255,.28)}
+.as-ban,.as-ban *{--hero-muted:#E4EEF6}
+/* tautan "Lewati ke isi halaman" (2.4.1): tersembunyi sampai menerima fokus papan ketik */
+.skip{position:fixed;left:12px;top:-60px;z-index:200;padding:10px 16px;border-radius:10px;background:var(--green);color:var(--green-ink);font-weight:700;text-decoration:none;transition:top .12s ease}
+.skip:focus,.skip:focus-visible{top:12px;outline:2px solid var(--ink);outline-offset:2px}
+.view:focus{outline:none}
+@media (prefers-reduced-motion:reduce){.skip{transition:none}}
+/* ponsel: kolom isian 16px supaya iOS tidak memperbesar halaman sendiri saat kolom difokus (mengganggu pembaca layar dan pengguna zum) */
+@media (max-width:699px){.in,input.in,select.in,textarea.in,.modal input:not([type=checkbox]):not([type=radio]):not([type=file]),.modal select,.modal textarea{font-size:16px}}

@@ -550,7 +550,7 @@
             return '<div class="task top-al"><div class="tx"><b>' + esc(d.judul) + '</b>' +
               '<small>' + esc(d.tanggal ? K().tglPanjang(d.tanggal) : 'Tanpa tanggal') + (kg ? ' · ' + esc(kg.judul) : '') + '</small>' +
               (d.keterangan ? '<small style="white-space:pre-wrap;color:var(--ink);margin-top:4px">' + esc(d.keterangan) + '</small>' : '') +
-              (K().aman(d.tautan) ? '<small><a href="' + esc(d.tautan) + '" target="_blank" rel="noopener">' + esc(d.tautan) + '</a></small>' : '') +
+              (K().aman(d.tautan) ? '<small><a class="dk-lnk" href="' + esc(d.tautan) + '" target="_blank" rel="noopener">' + esc(d.tautan) + '</a></small>' : '') +
               (b.length ? '<div class="dk-th" data-th="' + esc(d.id) + '">' + b.slice(0, 4).map(function () { return '<span class="dk-ph"></span>'; }).join('') + '</div>' : '') + '</div>' +
               '<div class="tside">' + (b.length ? '<button class="btn xs" type="button" data-a="lihat" data-id="' + esc(d.id) + '">' + ic('photo', 'i-s') + b.length + ' berkas</button>' : '') +
               '<button class="btn xs" type="button" data-a="ubah" data-id="' + esc(d.id) + '">Ubah</button>' +
@@ -618,7 +618,7 @@
         var list = rows.filter(function (x) { return semua || tujuanSaya(x).some(function (t) { return t.id === u.id; }); });
         var belum = list.filter(function (x) { return tujuanSaya(x).some(function (t) { return !t.done && (semua || t.id === u.id); }); }).length;
         body.innerHTML = '<div class="card"><div class="card-h"><h2>Surat masuk' + (u && !semua ? ' · ' + esc(u.nama) : '') + '</h2>' +
-          (u && !terikat() ? '<button class="btn ghost sm" type="button" id="msSemua" aria-pressed="' + semua + '">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
+          (u && !terikat() ? '<button class="btn ghost sm" type="button" id="msSemua">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
           '<div class="card-b"><p class="hint" style="margin:0">Surat yang diarahkan Sekretaris ke ' + (role === 'majelis' ? 'Majelis dan lembaga' : esc(LABEL[role])) + '. ' +
           (belum ? belum + ' surat belum dicatat diterima.' : 'Semua surat sudah diterima.') + ' Surat berhenti di sini setelah diterima; Sekretaris tetap melihat statusnya.</p></div>' +
           (list.length ? list.map(function (x) {
