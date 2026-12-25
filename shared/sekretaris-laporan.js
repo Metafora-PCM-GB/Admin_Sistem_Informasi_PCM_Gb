@@ -1,7 +1,7 @@
 /* Laporan Sekretaris: Excel daftar surat masuk dan surat keluar, lembar disposisi surat masuk, dan cetak notulensi rapat.
    Lembar disposisi dan notulensi memakai kertas A4 ber-kop yang sama dengan surat (PCM.kertas): kop dan footer diambil dari kertas itu,
    dan cetaknya lewat jalur yang sama (tombol Cetak, salinan ke #printHost, aturan cetak di shared/app.css).
-   Pustaka Excel (SheetJS) dimuat dari cdnjs hanya saat tombol Unduh Excel ditekan, seperti di panel Bendahara. */
+   Pustaka Excel (SheetJS) dan PDF (jsPDF) dimuat lewat PCM.pdf.muat (shared/pdf-kop.js) hanya saat tombolnya ditekan; kop surat PDF juga dari sana. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -9,66 +9,11 @@
   var L = PCM.sek.laporan = {};
   var K = PCM.kit, esc = PCM.ui.esc, ic = PCM.ui.ic;
 
-  /* ---------- Excel ---------- */
-  var XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', xlsxP = null;
-  function muatXlsx() {
-    if (window.XLSX) return Promise.resolve(window.XLSX);
-    if (!xlsxP) xlsxP = new Promise(function (res, rej) {
-      var sc = document.createElement('script');
-      sc.src = XLSX_SRC;
-      sc.onload = function () { res(window.XLSX); };
-      sc.onerror = function () { xlsxP = null; rej(new Error('Modul Excel gagal dimuat. Periksa internet.')); };
-      document.head.appendChild(sc);
-    });
-    return xlsxP;
-  }
-
-  /* ---------- PDF ---------- */
-  var PDF_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', pdfP = null;
-  function muatPdf() {
-    if (window.jspdf) return Promise.resolve(window.jspdf);
-    if (!pdfP) pdfP = new Promise(function (res, rej) {
-      var sc = document.createElement('script');
-      sc.src = PDF_SRC;
-      sc.onload = function () { res(window.jspdf); };
-      sc.onerror = function () { pdfP = null; rej(new Error('Pembuat PDF gagal dimuat. Periksa internet.')); };
-      document.head.appendChild(sc);
-    });
-    return pdfP;
-  }
+  /* ---------- Excel dan PDF: pustaka dimuat saat dibutuhkan ---------- */
+  function muatXlsx() { return PCM.pdf.muat('xlsx'); }
+  function muatPdf() { return PCM.pdf.muat('pdf'); }
   /* font bawaan PDF hanya memuat huruf Latin: simbol lain dibuang atau diganti yang setara */
   function pdfTeks(v) { return String(v == null ? '' : v).replace(/²/g, '2').replace(/×/g, 'x').replace(/−/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, ''); }
-
-  /* kop surat PDF: logo dan tulisan Arab digambar lewat kanvas (font bawaan PDF tidak punya huruf Arab); gambar yang gagal dimuat dilewati dan kop tetap tercetak */
-  var KOP_BIRU = [43, 57, 142], KOP_ARAB = 'الرئاسة الفرعية للجمعية المحمدية';
-  function muatGambar(src) {
-    return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
-  }
-  function kopGambar() {
-    var hasil = { logo: null, arab: null };
-    return muatGambar(PCM.ui.root + 'kop-logo.webp').then(function (im) {
-      try {
-        if (im && im.naturalWidth) {
-          var k = Math.min(1, 420 / im.naturalHeight), c = document.createElement('canvas');
-          c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          hasil.logo = { url: c.toDataURL('image/png'), w: c.width, h: c.height };
-        }
-      } catch (e) { hasil.logo = null; }
-      try {
-        var fnt = '600 72px "Noto Naskh Arabic","Amiri","Traditional Arabic","Geeza Pro",serif', c2 = document.createElement('canvas'), g = c2.getContext('2d');
-        g.font = fnt; g.direction = 'rtl';
-        var w = Math.ceil(g.measureText(KOP_ARAB).width) + 16;
-        if (w > 16) {
-          c2.width = w; c2.height = 130;
-          g = c2.getContext('2d'); g.font = fnt; g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#2B398E';
-          g.fillText(KOP_ARAB, w - 8, 90);
-          hasil.arab = { url: c2.toDataURL('image/png'), w: c2.width, h: c2.height };
-        }
-      } catch (e) { hasil.arab = null; }
-      return hasil;
-    });
-  }
 
   /* semua baris sebuah tabel surat, per 1000 baris (batas satu permintaan), urut tetap menurut id supaya halaman tidak bergeser */
   function semua(tabel, cols) {
@@ -270,27 +215,15 @@
   /* PDF inventaris kantor dan aset PCM siap cetak: kop, dua daftar bernilai, total, dan kolom tanda tangan (oleh = jabatan yang menyerahkan: Sekretaris atau Bendahara) */
   L.pdfAset = function (inv, aset, oleh) {
     var H = PCM.sek.asetHitung;
-    return Promise.all([muatPdf(), kopGambar()]).then(function (hs) {
+    return Promise.all([muatPdf(), PCM.pdf.gambar()]).then(function (hs) {
       var lib = hs[0], gb = hs[1];
-      var doc = new lib.jsPDF({ unit: 'mm', format: 'a4' }), y = 0, BAWAH = 276, T = pdfTeks, B = KOP_BIRU;
+      var doc = new lib.jsPDF({ unit: 'mm', format: 'a4' }), y = 0, BAWAH = 276, T = pdfTeks;
       var angka = function (v) { return Number(v) || 0; };
       var N = function (v) { return T(K.num(Math.round(angka(v)))); };
       var KI = [['No', 15], ['Nama barang', 22], ['Jumlah', 98, 'right'], ['Kondisi', 101], ['Tahun', 125], ['Harga (Rp)', 164, 'right'], ['Total (Rp)', 195, 'right']];
       var KA = [['No', 15], ['Jenis', 22], ['Nama aset dan rincian', 52], ['Nilai total (Rp)', 195, 'right']];
       function kop() {
-        var x0 = 15, lg = gb.logo;
-        if (lg) { var lh = 24, lw = lh * lg.w / lg.h; doc.addImage(lg.url, 'PNG', 15, 9, lw, lh); x0 = 15 + lw + 4; }
-        doc.setTextColor(B[0], B[1], B[2]); doc.setDrawColor(B[0], B[1], B[2]);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-        ['PIMPINAN CABANG', 'MUHAMMADIYAH', 'GOMBONG'].forEach(function (t, i) { doc.text(t, x0, 16.5 + i * 6.2); });
-        doc.setLineWidth(0.5); doc.line(100, 11, 100, 31);
-        if (gb.arab) { var ah = 8; doc.addImage(gb.arab.url, 'PNG', 104, 11, ah * gb.arab.w / gb.arab.h, ah); }
-        doc.setFontSize(11); doc.text('THE BRANCH BOARD', 104, 25); doc.text('OF MUHAMMADIYAH GOMBONG', 104, 30.2);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-        doc.text('Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01, Gombong, Kebumen, Jawa Tengah 54411', 105, 38.5, { align: 'center' });
-        doc.text('Call Center 0287 4760 413 | +62 822 4235 2088 | sekrepcmgb@gmail.com | www.pcmgombong.or.id', 105, 42.3, { align: 'center' });
-        doc.setLineWidth(0.9); doc.line(15, 46, 195, 46); doc.setLineWidth(0.25); doc.line(15, 47.4, 195, 47.4);
-        doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
+        PCM.pdf.kop(doc, gb);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('DAFTAR INVENTARIS DAN ASET KANTOR', 105, 56, { align: 'center' });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Per ' + T(K.tglPanjang(Date.now())), 105, 62, { align: 'center' });
         y = 70;
@@ -360,14 +293,7 @@
       doc.text('Gombong, ' + T(K.tglPanjang(Date.now())), 195, y, { align: 'right' }); y += 6;
       doc.text(T(oleh || 'Sekretaris'), 50, y, { align: 'center' }); doc.text('Ketua', 160, y, { align: 'center' }); y += 24;
       doc.text('(................................)', 50, y, { align: 'center' }); doc.text('(................................)', 160, y, { align: 'center' });
-      var hal = doc.getNumberOfPages();
-      for (var i = 1; i <= hal; i++) {
-        doc.setPage(i);
-        doc.setDrawColor(B[0], B[1], B[2]); doc.setTextColor(B[0], B[1], B[2]); doc.setLineWidth(0.3); doc.line(15, 282, 195, 282);
-        doc.setFontSize(6.5); doc.text('Jl. Mawar No. 04 Dk. Keputihan RT 01 RW 01, Gombong, Kebumen 54411 | 0287 4760 413 | sekrepcmgb@gmail.com | www.pcmgombong.or.id', 105, 286, { align: 'center' });
-        doc.setDrawColor(0, 0, 0); doc.setTextColor(0, 0, 0); doc.setFontSize(8);
-        doc.text('Inventaris dan aset PCM Gombong', 15, 292); doc.text('Halaman ' + i + ' dari ' + hal, 195, 292, { align: 'right' });
-      }
+      PCM.pdf.kaki(doc, 'Inventaris dan aset PCM Gombong');
       doc.save('Inventaris-Aset-PCM-Gombong-' + K.iso() + '.pdf');
       K.toast('PDF inventaris dan aset diunduh (' + inv.length + ' barang, ' + aset.length + ' aset).');
     });

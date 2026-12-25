@@ -78,7 +78,7 @@
   function api() {
     return { S: S, ctx: ctx, K: K, rp: rp, rpS: rpS, nom: nom, ok: ok, kas: kas, hdr: hdr, muat: muat, ulang: function () { render(cur); }, perLabel: perLabel,
       formKas: formKas, formCocok: formCocok, formAlasan: formAlasan, jalankan: jalankan, pdfTeks: pdfTeks,
-      pdf: function () { return muatSkrip('pdf', 'jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'Pembuat PDF gagal dimuat. Periksa internet.'); } };
+      pdf: function () { return PCM.pdf.muat('pdf'); }, gambarKop: function () { return PCM.pdf.gambar(); } };
   }
   function kunci(r) { return PCM.bend.terkunci(S, r.t); }
 
@@ -963,25 +963,13 @@
   }
 
   /* ---------- laporan cetak: Excel keuangan dan PDF nota ---------- */
-  /* pustaka Excel dan PDF dimuat dari cdnjs hanya saat tombolnya ditekan */
-  var PUSTAKA = {};
-  function muatSkrip(kunci, global, src, pesan) {
-    if (window[global]) return Promise.resolve(window[global]);
-    if (!PUSTAKA[kunci]) PUSTAKA[kunci] = new Promise(function (res, rej) {
-      var sc = document.createElement('script');
-      sc.src = src;
-      sc.onload = function () { res(window[global]); };
-      sc.onerror = function () { PUSTAKA[kunci] = null; rej(new Error(pesan)); };
-      document.head.appendChild(sc);
-    });
-    return PUSTAKA[kunci];
-  }
+  /* pustaka Excel dan PDF dimuat lewat PCM.pdf.muat (shared/pdf-kop.js) hanya saat tombolnya ditekan: berkas di vendor/ dulu, cdnjs cadangan */
   function terpakaiKb(id) { return kas().filter(function (r) { return ok(r) && r.kasbon === id; }).reduce(function (a, r) { return a + nom(r); }, 0); }
   function namaBerkas(awalan, ext) { return awalan + '-PCM-Gombong-' + (S.m === 'all' ? S.y : S.y + '-' + String(S.m + 1).padStart(2, '0')) + '.' + ext; }
 
   function unduhExcel() {
     var k = K();
-    return muatSkrip('xlsx', 'XLSX', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'Modul Excel gagal dimuat. Periksa internet.').then(function (X) {
+    return PCM.pdf.muat('xlsx').then(function (X) {
       var U = X.utils, NUM = '#,##0', y = S.y, m = S.m, KEU = PCM.master.KEU, AUM = PCM.master.MASTER.AUM, BLN = k.BLN;
       var list = periode().filter(ok), awal = awalPeriode(), label = perLabel(y, m);
       var kasbon = S.rows.filter(function (r) { return r.tipe === 'kasbon'; });
@@ -1111,9 +1099,10 @@
   function pdfTeks(v) { return String(v == null ? '' : v).replace(/−/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, ''); }
   function unduhBukuKas() {
     var k = K();
-    return muatSkrip('pdf', 'jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'Pembuat PDF gagal dimuat. Periksa internet.').then(function (lib) {
+    return Promise.all([PCM.pdf.muat('pdf'), PCM.pdf.gambar()]).then(function (hs) {
+      var lib = hs[0], gb = hs[1];
       var list = periode().filter(ok), awal = awalPeriode(), label = perLabel(S.y, S.m);
-      var doc = new lib.jsPDF({ unit: 'mm', format: 'a4' }), y = 0, BAWAH = 278, sal = awal, tm = 0, tk = 0;
+      var doc = new lib.jsPDF({ unit: 'mm', format: 'a4' }), y = 0, BAWAH = 276, sal = awal, tm = 0, tk = 0;
       function angka(n) { return pdfTeks(Math.round(n) < 0 ? '-' + k.num(-n) : k.num(n)); }
       function kepala() {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
@@ -1122,12 +1111,10 @@
         doc.setLineWidth(0.3); doc.line(15, y + 2, 195, y + 2);
         doc.setFont('helvetica', 'normal'); y += 7;
       }
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('PIMPINAN CABANG MUHAMMADIYAH GOMBONG', 105, 16, { align: 'center' });
-      doc.setFontSize(11); doc.text('BUKU KAS', 105, 23, { align: 'center' });
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Periode ' + pdfTeks(label), 105, 29, { align: 'center' });
-      doc.setLineWidth(0.6); doc.line(15, 33, 195, 33);
-      y = 41; kepala();
+      PCM.pdf.kop(doc, gb);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('BUKU KAS', 105, 56, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Periode ' + pdfTeks(label), 105, 62, { align: 'center' });
+      y = 72; kepala();
       doc.setFontSize(9);
       doc.setFont('helvetica', 'bold'); doc.text('Saldo awal', 37, y); doc.text(angka(awal), 195, y, { align: 'right' }); doc.setFont('helvetica', 'normal'); y += 6;
       list.forEach(function (x) {
@@ -1153,11 +1140,7 @@
       doc.text('Gombong, ' + pdfTeks(k.tglPanjang(Date.now())), 195, y, { align: 'right' }); y += 6;
       doc.text('Bendahara', 50, y, { align: 'center' }); doc.text('Ketua', 160, y, { align: 'center' }); y += 24;
       doc.text('(................................)', 50, y, { align: 'center' }); doc.text('(................................)', 160, y, { align: 'center' });
-      var hal = doc.getNumberOfPages();
-      for (var i = 1; i <= hal; i++) {
-        doc.setPage(i); doc.setFontSize(8);
-        doc.text('Buku Kas PCM Gombong - ' + pdfTeks(label), 15, 290); doc.text('Halaman ' + i + ' dari ' + hal, 195, 290, { align: 'right' });
-      }
+      PCM.pdf.kaki(doc, 'Buku Kas PCM Gombong - ' + pdfTeks(label));
       doc.save(namaBerkas('Buku-Kas', 'pdf'));
       k.toast('PDF Buku Kas ' + label + ' diunduh.');
     }).catch(function (e) { k.toast('Gagal membuat PDF: ' + ((e && e.message) || e)); });
@@ -1188,7 +1171,7 @@
     var paths = [];
     xs.forEach(function (r) { notaItems(r).forEach(function (n) { if (n.tipe !== 'application/pdf') paths.push(n.path); }); });
     return Promise.all([
-      muatSkrip('pdf', 'jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'Pembuat PDF gagal dimuat. Periksa internet.'),
+      PCM.pdf.muat('pdf'),
       urlNota(paths)
     ]).then(function (a) {
       var doc = new a[0].jsPDF({ unit: 'mm', format: 'a4' }), urls = a[1], first = true, n = 0;

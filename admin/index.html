@@ -1495,7 +1495,9 @@ function imgOrFile(src,alt,cls){
 }
 /* PDF bukti scan (jsPDF dimuat saat dibutuhkan) */
 let jsPdfP=null;
-function loadJsPdf(){if(window.jspdf)return Promise.resolve(window.jspdf);if(!jsPdfP)jsPdfP=new Promise((r,j)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>r(window.jspdf);sc.onerror=()=>{jsPdfP=null;j(new Error('Gagal memuat pembuat PDF'));};document.head.appendChild(sc);});return jsPdfP;}
+/* pustaka dimuat dari folder vendor/ dulu, cdnjs cadangan bila berkas itu gagal dimuat */
+function muatPustaka(urls,glob,pesan){return urls.reduce((p,u)=>p.catch(()=>new Promise((r,j)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>window[glob]?r(window[glob]):j(new Error('kosong'));sc.onerror=()=>{sc.remove();j(new Error('gagal'));};document.head.appendChild(sc);})),Promise.reject(new Error('mulai'))).catch(()=>{throw new Error(pesan);});}
+function loadJsPdf(){if(window.jspdf)return Promise.resolve(window.jspdf);if(!jsPdfP)jsPdfP=muatPustaka(['../vendor/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],'jspdf','Gagal memuat pembuat PDF').catch(e=>{jsPdfP=null;throw e;});return jsPdfP;}
 async function scanData(v,label){
  if(typeof v!=='string'||v.indexOf('sb:')!==0)return scanSrc(v,label);
  const p=v.slice(3);let u=SCAN_URL[p];if(u&&/^data:/.test(u))return u;
@@ -2921,7 +2923,7 @@ const dariGaleri=files=>Promise.all(files.map(f=>readImage(f).then(img=>/^data:i
 
 /* --- ekspor Excel & PDF --- */
 let xlsxP=null;
-function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(!xlsxP)xlsxP=new Promise((r,j)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>r(window.XLSX);sc.onerror=()=>{xlsxP=null;j(new Error('Modul Excel gagal dimuat. Periksa internet.'));};document.head.appendChild(sc);});return xlsxP;}
+function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(!xlsxP)xlsxP=muatPustaka(['../vendor/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],'XLSX','Modul Excel gagal dimuat. Periksa internet.').catch(e=>{xlsxP=null;throw e;});return xlsxP;}
 function xlsxKit(X){
  const U=X.utils,NUM='#,##0',A=(c,r)=>U.encode_cell({c,r});
  const put=(ws,c,r,v,f)=>{ws[A(c,r)]=typeof v==='number'?{t:'n',v,z:NUM}:{t:'s',v:String(v==null?'':v)};if(f)ws[A(c,r)].f=f;};

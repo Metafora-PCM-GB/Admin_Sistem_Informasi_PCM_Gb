@@ -96,13 +96,13 @@
   B.kwitansi = function (A, r) {
     var k = A.K();
     return PCM.data.rpc('kwitansi_nomor', { p_id: r.id }, A.hdr()).then(function (no) {
-      return A.pdf().then(function (lib) {
+      return Promise.all([A.pdf(), A.gambarKop()]).then(function (hs) {
+        var lib = hs[0], gb = hs[1];
         var T = A.pdfTeks, doc = new lib.jsPDF({ unit: 'mm', format: 'a5', orientation: 'landscape' }), y = 16, v = A.nom(r);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-        doc.text('PIMPINAN CABANG MUHAMMADIYAH GOMBONG', 105, y, { align: 'center' }); y += 8;
-        doc.setFontSize(16); doc.text('KWITANSI', 105, y, { align: 'center' }); y += 6;
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('No. ' + T(no), 105, y, { align: 'center' }); y += 4;
-        doc.setLineWidth(0.6); doc.line(15, y, 195, y); y += 9;
+        /* kop surat versi kecil (kertas A5 mendatar), lalu judul dan nomor kwitansi */
+        y = PCM.pdf.kop(doc, gb, 0.72) + 9;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('KWITANSI', 105, y, { align: 'center' }); y += 6;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('No. ' + T(no), 105, y, { align: 'center' }); y += 9;
         var cara = r.metode === 'transfer' ? 'Transfer ' + (r.via === 'E-Wallet' ? 'e-wallet ' : 'bank ') + (r.kanal || '') : r.metode === 'tunai' ? 'Tunai' : '';
         var baris = [
           ['Telah terima dari', r.sub || r.kat || '-'],
@@ -112,6 +112,8 @@
         if (cara) baris.push(['Cara bayar', cara]);
         baris.forEach(function (b) {
           var isi = doc.splitTextToSize(T(b[1]), 130);
+          /* kertas A5 hanya muat sampai empat baris per isian (uraian bisa 500 huruf): sisanya dipotong dengan tanda titik tiga */
+          if (isi.length > 4) { isi = isi.slice(0, 4); isi[3] = isi[3].replace(/\s*\S{0,3}$/, '') + '...'; }
           doc.setFont('helvetica', 'bold'); doc.text(b[0], 15, y); doc.setFont('helvetica', 'normal'); doc.text(':', 52, y);
           doc.text(isi, 56, y); y += Math.max(1, isi.length) * 5 + 3;
         });
