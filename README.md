@@ -85,7 +85,7 @@ Warna aplikasi berjalan dari biru tua ke biru laut, tosca, lalu hijau di mode te
 | --- | --- | --- | --- |
 | Superadmin | `admin/` | Pimpinan dan pengelola sistem | Aplikasi Admin penuh: surat masuk dan keluar, ACC, tracking, laporan, keuangan, templat surat, pengaturan, reset kata sandi, inventaris PCM. Menu samping memuat dropdown ke semua panel peran. |
 | Sekretaris | `sekretaris/` | Sekretariat PCM | Buat Surat, Surat Masuk (catat, lihat scan, unduh Excel, lembar disposisi), Surat Keluar (unduh Excel), Jadwal Rapat, Notulensi (cetak), Arsip Dokumen, Aset Kantor (inventaris kantor dan aset atas nama PCM Gombong), Kas Bon |
-| Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran (dengan anggaran tahunan), Nota dan Riwayat (kunci periode, piutang dan hutang, riwayat pencocokan saldo), Setoran AUM, Kas Bon, koreksi uraian, kwitansi PDF, unduhan Excel dan PDF nota |
+| Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran (dengan anggaran tahunan), Nota dan Riwayat (lima tab: Buku kas, Setoran AUM, Nota, Piutang dan hutang, Pencocokan; kunci periode), Aset (hanya lihat dan unduh Excel), Kas Bon (kas bon dan permohonan dana), koreksi uraian, kwitansi PDF, unduhan Excel dan PDF nota |
 | Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Akun Majelis induk dan Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM (majelis lain tidak). Hanya Majelis Pendayagunaan Wakaf yang punya menu Tambah Aset, paling bawah di menunya. |
 | PRM | `prm/` | 15 Pimpinan Ranting | Sama dengan Majelis, ditambah menu Aset dan daftar tenaga dan pegawai per orang |
 | ORTOM | `ortom/` | 7 organisasi otonom | Sama dengan PRM |
@@ -106,7 +106,9 @@ Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap
 **Keuangan**
 - Pemasukan dan pengeluaran dicatat lewat fungsi database. Transaksi tidak bisa diubah, hanya dibatalkan dengan alasan lalu dicatat ulang.
 - Dashboard periode dengan diagram Alur kas (pemasukan dan pengeluaran sebagai dua daftar batang pada satu skala) dan Perjalanan saldo (garis saldo kas harian), tunai dan transfer per bank atau e-wallet, Setoran AUM (Infak dan SWO), nota foto atau PDF.
-- Kas bon dan permohonan dana dari semua peran, disetujui dan dicairkan Bendahara.
+- Kas bon dan permohonan dana dari semua peran, disetujui dan dicairkan Bendahara lewat menu Kas Bon (tidak lagi di Riwayat).
+- Menu Aset di Bendahara hanya untuk melihat barang kantor dan aset PCM Gombong serta mengunduh Excel; datanya dikelola Sekretaris, dan database hanya mengizinkan Bendahara membaca.
+- Pemilih tahun di Pemasukan, Pengeluaran, dan Riwayat berisi daftar tetap dari tahun transaksi paling awal sampai tahun depan.
 - Unduhan Excel keuangan (ringkasan, buku kas, pemasukan, pengeluaran, kas bon) dan PDF gabungan nota.
 
 **Unit (Majelis, PRM, ORTOM, AUM)**

@@ -131,9 +131,27 @@
     var d = new Date(Math.max.apply(null, ks.map(function (r) { return Number(r.t); })));
     S.y = d.getFullYear(); S.m = d.getMonth();
   }
+  /* Daftar tahun di pemilih: dari tahun transaksi paling awal sampai tahun depan (anggaran disusun per tahun, jadi bulan Desember perlu tahun depan).
+     Tahun yang sedang dipilih selalu ikut ada. Tanpa transaksi sama sekali: tahun lalu, tahun ini, tahun depan. */
+  function daftarTahun() {
+    var skrg = new Date().getFullYear(), tahunAda = [];
+    (S.rows || []).forEach(function (r) {
+      var t = Number(r && r.t);
+      if (isFinite(t) && t > 0) tahunAda.push(new Date(t).getFullYear());
+    });
+    (S.eks || []).forEach(function (e) {
+      var y = Number(e && e.y);
+      if (isFinite(y) && y >= 2000 && y <= skrg + 1) tahunAda.push(y);
+    });
+    tahunAda = tahunAda.filter(function (v) { return v >= 2000 && v <= skrg + 1; });
+    var awal = tahunAda.length ? Math.min.apply(null, tahunAda) : skrg - 1;
+    var mulai = Math.min(awal, S.y), akhir = Math.max(skrg + 1, S.y), hasil = [];
+    for (var v = mulai; v <= akhir; v++) hasil.push(v);
+    return hasil;
+  }
   function judulBar(judul, extra) {
     var ic = ctx.ic, esc = ctx.esc, y = S.y, m = S.m, BL = K().BULAN;
-    var tahun = [y - 2, y - 1, y, y + 1];
+    var tahun = daftarTahun();
     return '<div class="card-h lap-h bd-bar"><h2>' + esc(judul) + ' · ' + esc(perLabel(y, m)) + '</h2>' +
       '<div class="lap-ctl"><select class="in" id="bdBln" style="width:auto;border-radius:999px" aria-label="Bulan">' +
         '<option value="all"' + (m === 'all' ? ' selected' : '') + '>Setahun</option>' +
@@ -714,28 +732,26 @@
       });
   }
 
-  /* ---------- riwayat: buku kas, nota, kas bon, permohonan dana ---------- */
+  /* ---------- riwayat: buku kas, setoran AUM, nota, piutang dan hutang, pencocokan ---------- */
   function vRiwayat() {
     var esc = ctx.esc, list = periode(), awal = awalPeriode(), all = kas();
-    function pakai(id) { return all.filter(function (r) { return ok(r) && r.kasbon === id; }).reduce(function (a, r) { return a + nom(r); }, 0); }
-    var kasbon = S.rows.filter(function (r) { return r.tipe === 'kasbon'; }).sort(function (a, b) { return Number(b.t) - Number(a.t); });
-    var dana = S.rows.filter(function (r) { return r.tipe === 'dana'; }).sort(function (a, b) { return Number(b.t) - Number(a.t); });
-    var nKb = kasbon.filter(function (x) { return x.status === 'diajukan'; }).length, nDana = dana.filter(function (x) { return x.status === 'menunggu'; }).length;
     var nNota = list.filter(function (r) { return notaItems(r).length; }).length;
     var nRk = (S.eks || []).filter(function (e) { return e.tipe === 'rekon'; }).length, nUt = (S.eks || []).filter(function (e) { return e.tipe === 'utang' && !(e.batal && typeof e.batal === 'object'); }).length;
-    var tabs = [['kas', 'Buku kas'], ['setor', 'Setoran AUM'], ['nota', 'Nota' + (nNota ? ' (' + nNota + ')' : '')], ['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')],
+    /* Kas bon dan permohonan dana tidak lagi di sini: keputusan, pencairan, dan penyelesaiannya hanya lewat menu Kas Bon, supaya tombol aksinya tidak ada di dua tempat */
+    var tabs = [['kas', 'Buku kas'], ['setor', 'Setoran AUM'], ['nota', 'Nota' + (nNota ? ' (' + nNota + ')' : '')],
       ['utang', 'Piutang dan hutang' + (nUt ? ' (' + nUt + ')' : '')], ['cocok', 'Pencocokan' + (nRk ? ' (' + nRk + ')' : '')]];
+    if (!tabs.some(function (t) { return t[0] === S.tab; })) S.tab = 'kas';
     var kp = PCM.bend.kunciPeriode(S);
-    var body = S.tab === 'utang' ? PCM.bend.htmlUtang(api()) : S.tab === 'cocok' ? PCM.bend.htmlRekon(api()) : S.tab === 'setor' ? tabSetor(all) : S.tab === 'kasbon' ? tabKasbon(kasbon, pakai) : S.tab === 'dana' ? tabDana(dana) : S.tab === 'nota' ? '<div class="card-b" id="bdNotaBox"></div>' : tabKas(list, awal);
+    var body = S.tab === 'utang' ? PCM.bend.htmlUtang(api()) : S.tab === 'cocok' ? PCM.bend.htmlRekon(api()) : S.tab === 'setor' ? tabSetor(all) : S.tab === 'nota' ? '<div class="card-b" id="bdNotaBox"></div>' : tabKas(list, awal);
     host.innerHTML =
       '<div class="card">' + judulBar('Riwayat', '<button class="btn sm" type="button" id="bdKunci"' + (S.m === 'all' ? ' disabled title="Pilih satu bulan dulu. Kunci berlaku per bulan."' : ' title="' + (kp ? 'Buka kunci periode ini' : 'Kunci periode ini supaya transaksinya tidak bisa diubah lagi') + '"') + '>' + ctx.ic(kp ? 'key' : 'lock', 'i-s') + (kp ? 'Terkunci · Buka' : 'Kunci periode') + '</button>' +
         '<button class="btn sm" type="button" id="bdXls" title="Unduh laporan keuangan periode ini sebagai Excel">' + ctx.ic('grid', 'i-s') + 'Excel</button>' +
         '<button class="btn sm" type="button" id="bdBk" title="Unduh Buku Kas periode ini sebagai PDF siap tanda tangan">' + ctx.ic('doc', 'i-s') + 'PDF Buku Kas</button>' +
         '<button class="btn sm" type="button" id="bdPdf" title="Gabungkan foto nota periode ini menjadi satu PDF">' + ctx.ic('doc', 'i-s') + 'PDF nota</button>') +
         (S.eksGagal ? '<div class="card-b"><p class="hint" style="margin:0" id="bdEksGagal">Data kunci periode, piutang dan hutang, serta riwayat pencocokan belum bisa dimuat. Pencatatan tetap bisa, dan database tetap menjaga periode terkunci. <button class="btn xs" type="button" id="bdEksUlang">Muat ulang</button></p></div>' : '') + '</div>' +
-      '<div class="card"><div class="card-h"><div class="keu-tabs">' +
-        tabs.map(function (t) { return '<button class="chip ' + (S.tab === t[0] ? 'on' : '') + '" type="button" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
-      '</div></div>' + body + '</div>';
+      '<div class="card"><div class="card-h"><div class="keu-tabs" role="group" aria-label="Bagian Riwayat">' +
+        tabs.map(function (t) { return '<button class="chip ' + (S.tab === t[0] ? 'on' : '') + '" type="button" data-t="' + t[0] + '" aria-pressed="' + (S.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') +
+      '</div><a class="hint bd-ke-kb" id="bdKeKb" href="#kasbon">Kas bon dan permohonan dana ada di menu Kas Bon</a></div>' + body + '</div>';
     pasangBar();
     pasangLaporan();
     [].forEach.call(host.querySelectorAll('.keu-tabs [data-t]'), function (b) { b.addEventListener('click', function () { S.tab = b.getAttribute('data-t'); render(cur); }); });
@@ -897,7 +913,7 @@
         if (!n) throw new Error('Isi jumlah uang.');
         if (!kep) throw new Error('Isi keperluan.');
         return PCM.data.rpc('kasbon_ajukan_role', { p_penerima: pen, p_keperluan: kep, p_nominal: n }, hdr()).then(muat).then(function () {
-          S.tab = 'kasbon'; k.toast('Kas bon dicatat.'); render(cur);
+          S.kbTab = 'kasbon'; k.toast('Kas bon dicatat.'); render(cur);
         });
       });
     k.angka(m.$('#kbNom'));
@@ -1230,8 +1246,8 @@
     var tab = S.kbTab === 'dana' ? 'dana' : 'kasbon';
     var tabs = [['kasbon', 'Kas bon' + (nKb ? ' (' + nKb + ')' : '')], ['dana', 'Permohonan dana' + (nDana ? ' (' + nDana + ')' : '')]];
     host.innerHTML =
-      '<div class="card"><div class="card-h"><div class="keu-tabs">' +
-        tabs.map(function (t) { return '<button class="chip ' + (tab === t[0] ? 'on' : '') + '" type="button" data-kt="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
+      '<div class="card"><div class="card-h"><div class="keu-tabs" role="group" aria-label="Bagian Kas Bon">' +
+        tabs.map(function (t) { return '<button class="chip ' + (tab === t[0] ? 'on' : '') + '" type="button" data-kt="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') +
       '</div></div>' + (tab === 'dana' ? tabDana(dana) : tabKasbon(kasbon, pakai)) + '</div>';
     [].forEach.call(host.querySelectorAll('.keu-tabs [data-kt]'), function (b) { b.addEventListener('click', function () { S.kbTab = b.getAttribute('data-kt'); render(cur); }); });
     wireKb();
@@ -1240,6 +1256,8 @@
   /* ---------- arah tampilan ---------- */
   function render(id) {
     cur = id;
+    /* Surat dan Aset digambar modul lain: render tertunda (muat ulang data, pantauan) tidak boleh menimpanya dengan dashboard */
+    if (id === 'surat' || id === 'aset') return;
     if (!S.rows) return;
     perAwal();
     if (id === 'masuk') vKas('masuk');
@@ -1250,12 +1268,13 @@
   }
 
   PCM.panels.bendahara = {
-    /* menu bawah HP memuat 5 ikon; Kas Bon hanya di menu garis tiga */
+    /* menu bawah HP memuat 5 ikon; Aset dan Kas Bon hanya di menu garis tiga */
     nav: [
       { id: 'dashboard', t: 'Dashboard', s: 'Beranda', i: 'home', bar: true },
       { id: 'masuk', t: 'Pemasukan', s: 'Masuk', i: 'masuk', bar: true },
       { id: 'keluar', t: 'Pengeluaran', s: 'Keluar', i: 'keluar', bar: true },
       { id: 'riwayat', t: 'Nota dan Riwayat', s: 'Riwayat', i: 'receipt', bar: true },
+      { id: 'aset', t: 'Aset', s: 'Aset', i: 'box' },
       { id: 'kasbon', t: 'Kas Bon', s: 'Kas bon', i: 'cash' },
       { id: 'surat', t: 'Buat Surat', s: 'Surat', i: 'doc', bar: true }
     ],
@@ -1268,6 +1287,12 @@
       if (S.lastId !== id) { S.metode = 'semua'; S.via = 'semua'; S.kanal = 'semua'; S.cari = ''; S.lastId = id; }
       var mine = ++R;
       if (id === 'surat') { PCM.surat.view(el, c, { asal: 'Bendahara PCM' }); return; }
+      /* Aset: hanya lihat dan unduh Excel. Datanya dikelola Sekretaris; database hanya mengizinkan Bendahara membaca (SELECT) */
+      if (id === 'aset') {
+        if (PCM.sek && PCM.sek.aset) PCM.sek.aset(el, c, { lihat: true });
+        else el.innerHTML = '<div class="card restricted" role="alert"><h2>Menu Aset belum bisa dimuat</h2><p class="hint">Muat ulang halaman ini. Bila tetap gagal, hubungi Superadmin.</p></div>';
+        return;
+      }
       if (S.rows) { render(id); return; }
       el.innerHTML = '<div class="card"><div class="empty">Memuat data keuangan…</div></div>';
       muat().then(function () { if (mine === R) render(id); }, function (ex) {

@@ -1,7 +1,9 @@
 /* Menu Aset Kantor panel Sekretaris: inventaris kantor (barang) dan aset milik PCM Gombong (tanah, bangunan, kendaraan).
    Datanya di tabel inventaris (kolom data berisi jsonb), tabel yang sama dengan menu Inventaris dan Aset di aplikasi Admin,
    jadi perubahan dari sini langsung terlihat di sana dan sebaliknya. Akun Sekretaris hanya bisa membaca dan menulis barang kantor
-   serta aset berpemilik "PCM Gombong"; aset AUM, PRM, dan Ortom tidak terlihat (diatur RLS, bukan di sini). */
+   serta aset berpemilik "PCM Gombong"; aset AUM, PRM, dan Ortom tidak terlihat (diatur RLS, bukan di sini).
+   Dengan opsi { lihat: true } (dipakai panel Bendahara) tampilannya hanya-baca: tanpa tombol tambah, ubah, dan hapus, dan Excel tetap bisa diunduh.
+   Hak baca Bendahara datang dari kebijakan inventaris_bendahara_baca (SELECT saja); menulis tetap hanya Sekretaris. */
 (function () {
   'use strict';
   var PCM = window.PCM;
@@ -22,20 +24,21 @@
 
   PCM.sek.asetHitung = { nilaiAset: nilaiAset, nilaiInv: nilaiInv, nilaiTanah: nilaiTanah };
 
-  PCM.sek.aset = function (el, ctx) {
-    var K = PCM.kit, esc = ctx.esc, ic = ctx.ic, F = K.F, rp = K.rp, num = K.num;
+  PCM.sek.aset = function (el, ctx, opsi) {
+    var K = PCM.kit, esc = ctx.esc, ic = ctx.ic, F = K.F, rp = K.rp, num = K.num, LIHAT = !!(opsi && opsi.lihat);
     var S = { inv: [], aset: [], tab: 'inv', ada: false };
 
-    function muat() { el.innerHTML = '<div class="card"><div class="empty">Memuat…</div></div>'; }
+    function muat() { el.innerHTML = '<div class="card"><div class="empty" role="status">Memuat…</div></div>'; }
     function galat(e) {
-      el.innerHTML = '<div class="card restricted">' + ic('alert') + '<h2>Data belum bisa dimuat</h2><p class="hint">' + esc((e && e.message) || 'Periksa koneksi internet.') +
+      el.innerHTML = '<div class="card restricted" role="alert">' + ic('alert') + '<h2>Data belum bisa dimuat</h2><p class="hint">' + esc((e && e.message) || 'Periksa koneksi internet.') +
         '</p><button class="btn" type="button" id="muatUlang">Coba lagi</button></div>';
       document.getElementById('muatUlang').addEventListener('click', load);
     }
 
     function load() {
       muat();
-      PCM.data.select('inventaris', 'select=id,data&order=diubah.desc&limit=1000').then(function (rows) {
+      /* semua halaman (per 1000 baris), supaya daftar dan Excel tidak terpotong diam-diam bila data banyak */
+      PCM.data.listAll('inventaris', 'id,data').then(function (rows) {
         var semua = (rows || []).map(function (r) { var d = Object.assign({}, r.data || {}); d.id = r.id; return d; });
         S.inv = semua.filter(function (x) { return x.tipe === 'inv'; }).sort(urut);
         S.aset = semua.filter(function (x) { return x.tipe === 'aset' && x.pemilik === PEMILIK; }).sort(urut);
@@ -50,30 +53,31 @@
       var k = function (l, v) { return '<div><span>' + esc(l) + '</span><b>' + v + '</b></div>'; };
       if (S.tab === 'inv') {
         var cnt = function (c) { return S.inv.filter(function (x) { return x.kondisi === c; }).reduce(function (a, x) { return a + angka(x.jumlah); }, 0); };
-        return '<div class="sak">' + k('Jenis barang', num(S.inv.length)) + k('Kondisi baik', num(cnt('Baik')) + ' unit') + k('Rusak', num(cnt('Rusak ringan') + cnt('Rusak berat')) + ' unit') +
+        return '<div class="sak" role="group" aria-label="Ringkasan inventaris kantor">' + k('Jenis barang', num(S.inv.length)) + k('Kondisi baik', num(cnt('Baik')) + ' unit') + k('Rusak', num(cnt('Rusak ringan') + cnt('Rusak berat')) + ' unit') +
           k('Total nilai', rupiah(S.inv.reduce(function (a, x) { return a + nilaiInv(x); }, 0))) + '</div>';
       }
       var tb = S.aset.filter(function (a) { return !adaLain(a.jenis); }), kl = S.aset.filter(function (a) { return adaLain(a.jenis); });
       var jum = function (l) { return rupiah(l.reduce(function (a, x) { return a + nilaiAset(x); }, 0)); };
-      return '<div class="sak">' + k('Jumlah aset', num(S.aset.length)) + k('Tanah dan bangunan', jum(tb)) + k('Kendaraan dan lainnya', jum(kl)) + k('Total nilai', jum(S.aset)) + '</div>';
+      return '<div class="sak" role="group" aria-label="Ringkasan aset PCM">' + k('Jumlah aset', num(S.aset.length)) + k('Tanah dan bangunan', jum(tb)) + k('Kendaraan dan lainnya', jum(kl)) + k('Total nilai', jum(S.aset)) + '</div>';
     }
 
     function barisInv(x) {
       var info = [num(angka(x.jumlah)) + ' ' + (x.satuan || 'unit'), x.tahun ? 'Tahun ' + x.tahun : '', x.pengadaan || '', x.lokasi || ''].filter(Boolean).map(esc).join(' · ');
-      return '<div class="task top-al" data-id="' + esc(x.id) + '"><div class="tg" style="width:104px">' + pillKondisi(x.kondisi) + '</div>' +
+      return '<div class="task top-al" role="listitem" data-id="' + esc(x.id) + '"><div class="tg" style="width:104px">' + pillKondisi(x.kondisi) + '</div>' +
         '<div class="tx"><b>' + esc(x.nama) + '</b><small>' + info + '</small>' + (x.ket ? '<small>' + esc(x.ket) + '</small>' : '') + '</div>' +
-        '<div class="tside"><span class="sas-n" title="Jumlah × nilai satuan">' + rupiah(nilaiInv(x)) + '</span>' + aksi() + '</div></div>';
+        '<div class="tside"><span class="sas-n" title="Jumlah × nilai satuan"><span class="sr">Total nilai: </span>' + rupiah(nilaiInv(x)) + '</span>' + aksi() + '</div></div>';
     }
     function barisAset(a) {
       var info = [a.status, a.lokasi, a.sertifikat ? 'Sertifikat ' + a.sertifikat : '', a.tahun ? 'Tahun ' + a.tahun : '', adaLain(a.jenis) ? a.merk : '', a.nopol].filter(Boolean).map(esc).join(' · ');
       var rinci = [];
       if (adaTanah(a.jenis)) rinci.push('Tanah ' + num(angka(a.luasTanah)) + ' m² × ' + rp(angka(a.nilaiM2)) + ' = ' + rp(nilaiTanah(a)));
       if (adaBang(a.jenis)) rinci.push('Bangunan ' + (angka(a.luasBangunan) ? num(angka(a.luasBangunan)) + ' m² · ' : '') + rp(angka(a.nilaiBangunan)));
-      return '<div class="task top-al" data-id="' + esc(a.id) + '"><div class="tg" style="width:104px"><span class="pill p-proc">' + esc(a.jenis || '-') + '</span></div>' +
+      return '<div class="task top-al" role="listitem" data-id="' + esc(a.id) + '"><div class="tg" style="width:104px"><span class="pill p-proc">' + esc(a.jenis || '-') + '</span></div>' +
         '<div class="tx"><b>' + esc(a.nama) + '</b>' + (info ? '<small>' + info + '</small>' : '') + (rinci.length ? '<small>' + esc(rinci.join(' · ')) + '</small>' : '') + (a.ket ? '<small>' + esc(a.ket) + '</small>' : '') + '</div>' +
-        '<div class="tside"><span class="sas-n" title="Total nilai aset">' + rupiah(nilaiAset(a)) + '</span>' + aksi() + '</div></div>';
+        '<div class="tside"><span class="sas-n" title="Total nilai aset"><span class="sr">Total nilai: </span>' + rupiah(nilaiAset(a)) + '</span>' + aksi() + '</div></div>';
     }
     function aksi() {
+      if (LIHAT) return '';
       return '<span class="sas-b"><button class="btn sm ghost" type="button" data-a="ubah">Ubah</button><button class="btn sm ghost" type="button" data-a="hapus" aria-label="Hapus">' + ic('trash', 'i-s') + '</button></span>';
     }
     /* "Rp" dan angkanya tidak boleh terpisah baris */
@@ -82,16 +86,17 @@
     function draw() {
       var inv = S.tab === 'inv', list = inv ? S.inv : S.aset;
       el.innerHTML =
-        '<div class="card"><div class="card-h"><h2>Aset kantor PCM</h2><div class="hacts">' +
+        '<div class="card"><div class="card-h"><h2>Aset kantor PCM' + (LIHAT ? ' (hanya lihat)' : '') + '</h2><div class="hacts">' +
           '<button class="btn ghost sm" type="button" id="saXls" title="Unduh inventaris dan aset sebagai Excel">' + ic('doc', 'i-s') + 'Unduh Excel</button>' +
-          '<button class="btn lime sm" type="button" data-a="tambah">' + ic('plus', 'i-s') + (inv ? 'Tambah barang' : 'Tambah aset') + '</button></div></div>' +
+          (LIHAT ? '' : '<button class="btn lime sm" type="button" data-a="tambah">' + ic('plus', 'i-s') + (inv ? 'Tambah barang' : 'Tambah aset') + '</button>') + '</div></div>' +
         '<div class="card-b"><div class="chips scroller" role="group" aria-label="Pilih daftar">' +
           [['inv', 'Inventaris kantor', S.inv.length], ['aset', 'Aset PCM', S.aset.length]].map(function (c) {
             return '<button class="chip ' + (S.tab === c[0] ? 'on' : '') + '" type="button" data-t="' + c[0] + '" aria-pressed="' + (S.tab === c[0]) + '">' + c[1] + ' <span class="mono">' + c[2] + '</span></button>';
           }).join('') + '</div>' + kpi() +
-          '<p class="hint" style="margin:10px 0 0">' + (inv ? 'Barang milik kantor PCM: perabot, elektronik, peralatan.' : 'Tanah, bangunan, dan kendaraan atas nama PCM Gombong. Aset AUM, PRM, dan Ortom dicatat unitnya masing-masing.') + '</p></div>' +
-        '<div id="saList" class="sas">' + (list.length ? list.map(inv ? barisInv : barisAset).join('') :
-          '<div class="empty">' + (inv ? 'Belum ada inventaris. Tambahkan dengan tombol di atas.' : 'Belum ada aset PCM. Tambahkan dengan tombol di atas.') + '</div>') + '</div></div>';
+          '<p class="hint" style="margin:10px 0 0">' + (inv ? 'Barang milik kantor PCM: perabot, elektronik, peralatan.' : 'Tanah, bangunan, dan kendaraan atas nama PCM Gombong. Aset AUM, PRM, dan Ortom dicatat unitnya masing-masing.') + '</p>' +
+          (LIHAT ? '<p class="hint" id="saLihat" style="margin:6px 0 0"><b>Hanya untuk dilihat.</b> Sekretaris yang menambah, mengubah, dan menghapus data ini. Anda bisa mengunduh Excel untuk laporan.</p>' : '') + '</div>' +
+        '<div id="saList" class="sas"' + (list.length ? ' role="list" aria-label="' + (inv ? 'Daftar inventaris kantor' : 'Daftar aset PCM') + '"' : '') + '>' + (list.length ? list.map(inv ? barisInv : barisAset).join('') :
+          '<div class="empty">' + (LIHAT ? (inv ? 'Belum ada inventaris. Sekretaris yang mencatatnya.' : 'Belum ada aset PCM. Sekretaris yang mencatatnya.') : (inv ? 'Belum ada inventaris. Tambahkan dengan tombol di atas.' : 'Belum ada aset PCM. Tambahkan dengan tombol di atas.')) + '</div>') + '</div></div>';
       document.getElementById('saXls').addEventListener('click', unduh);
     }
 
@@ -200,9 +205,14 @@
 
     el.onclick = function (e) {
       var c = e.target.closest('[data-t]');
-      if (c) { S.tab = c.getAttribute('data-t'); draw(); return; }
+      if (c) {
+        S.tab = c.getAttribute('data-t'); draw();
+        /* draw() membangun ulang isi: kembalikan fokus papan ketik ke pilihan yang baru ditekan */
+        var nb = el.querySelector('[data-t="' + S.tab + '"]'); if (nb) nb.focus();
+        return;
+      }
       var b = e.target.closest('[data-a]');
-      if (!b) return;
+      if (!b || LIHAT) return;
       var a = b.getAttribute('data-a'), box = b.closest('[data-id]'), id = box && box.getAttribute('data-id');
       var inv = S.tab === 'inv', r = id && (inv ? S.inv : S.aset).filter(function (x) { return x.id === id; })[0];
       if (a === 'tambah') (inv ? formInv : formAset)();
