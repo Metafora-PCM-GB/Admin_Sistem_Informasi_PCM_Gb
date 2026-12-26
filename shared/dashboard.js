@@ -117,10 +117,10 @@
       }).join('');
       /* akun Admin: pindah ke panel peran lain atau kembali ke aplikasi Admin, tanpa kunci */
       if (admin) {
-        navEl.innerHTML += '<div class="nav-label">Panel peran</div>' + PANEL.map(function (x) {
+        navEl.innerHTML += '<div class="nav-label">Panel peran</div><div class="nav-panel">' + PANEL.map(function (x) {
           var on = x[0] === role;
           return '<a href="../' + x[0] + '/dashboard.html" class="' + (on ? 'on' : '') + '" data-pindah title="' + esc(x[1]) + '">' + ic(x[2]) + '<span class="lbl">' + esc(x[1]) + '</span></a>';
-        }).join('') + '<a href="../admin/" data-act="keAdmin" title="Kembali ke Admin">' + ic('shield') + '<span class="lbl">Kembali ke Admin</span></a>';
+        }).join('') + '<a href="../admin/" data-act="keAdmin" title="Kembali ke Admin">' + ic('shield') + '<span class="lbl">Kembali ke Admin</span></a></div>';
       }
       bnav.innerHTML = bar.map(function (m) {
         var on = m.id === cur.id;

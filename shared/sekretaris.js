@@ -736,7 +736,7 @@
           return '<div class="task"><div class="tx"><b>' + esc(a.aksi || '') + '</b><small>' + esc(waktu(a.t)) + (a.oleh ? ' · ' + esc(a.oleh) : '') +
             '</small><small>' + (a.no ? '<span class="mono">' + esc(a.no) + '</span> · ' : '') + esc(a.perihal || '(tanpa perihal)') + '</small>' +
             (a.cat ? '<small>' + esc(a.cat) + '</small>' : '') + '</div>' +
-            '<button class="btn xs" type="button" data-buka="' + esc(a.id) + '" aria-label="Buka rincian surat">Detail</button></div>';
+            (a.hapus ? '' : '<button class="btn xs" type="button" data-buka="' + esc(a.id) + '" aria-label="Buka rincian surat">Detail</button>') + '</div>';
         }).join('') + (lagi ? '<div style="padding:12px 16px"><button class="btn sm" type="button" id="auLagi">Muat lebih lama</button></div>' : '');
       }
       function arsipSurat(D) {
@@ -752,7 +752,7 @@
             '<div class="chips" role="group" aria-label="Saring status" id="aSt"></div>' +
             '<div class="chips scroller" role="group" aria-label="Saring tahun surat" id="aTh"></div>' +
           '</div><div class="rows" id="aList"></div></div>' +
-          (super_ ? '<div class="card"><div class="card-h"><h2>Riwayat aktivitas surat keluar</h2><span class="hint">Khusus Superadmin</span></div><div id="auBox"><div class="empty">Memuat…</div></div></div>' : '');
+          (super_ ? '<div class="card"><div class="card-h"><h2>Riwayat aktivitas surat</h2><span class="hint">Khusus Superadmin</span></div><div id="auBox"><div class="empty">Memuat…</div></div></div>' : '');
         var st = document.getElementById('aSt'), th = document.getElementById('aTh'), list = document.getElementById('aList');
         function paint() {
           st.innerHTML = ARSIP_ST.map(function (a) { return '<button class="chip ' + (UI.aSt === a[0] ? 'on' : '') + '" type="button" data-s="' + esc(a[0]) + '" aria-pressed="' + (UI.aSt === a[0]) + '">' + esc(a[0]) + '</button>'; }).join('');

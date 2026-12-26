@@ -863,3 +863,28 @@ table.dsp-n td.c{width:1%;padding-right:1.2cqw}
  .sas .task .tx{flex:1 1 100%;min-width:0}
  .sas .task .tside{flex:1 1 100%;flex-wrap:nowrap;justify-content:space-between;gap:8px}
 }
+/* garis fokus di latar gelap (menu samping, banner): hijau tua hanya 1,0-1,7:1, dipakai warna terang (WCAG 2.4.11/1.4.11) */
+.side :focus-visible,.hero :focus-visible,.as-ban :focus-visible{outline-color:var(--lime)}
+/* ===== panel peran dibuka Superadmin: daftar panel jadi petak, menu samping muat tanpa digulir ===== */
+.nav-panel{display:flex;flex-direction:column;gap:2px}
+@media (min-width:1100px){
+  .nav-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .nav .nav-panel a{flex-direction:column;justify-content:center;gap:2px;padding:4px 0;min-height:44px;text-align:center}
+  .nav .nav-panel a .lbl{flex:none;max-width:100%;font-size:10px;line-height:13px}
+  .nav .nav-panel a.on::before{display:none}
+  .nav .nav-panel a[data-act="keAdmin"]{grid-column:span 2}
+}
+@media (min-width:700px) and (max-height:1050px){
+  .side:has(.nav-panel){padding-top:10px;padding-bottom:10px}
+  .side:has(.nav-panel) .brand{padding-bottom:6px}
+  .side:has(.nav-panel) .nav{gap:1px}
+  .side:has(.nav-panel) .nav>.nav-label:first-child{display:none}
+  .side:has(.nav-panel) .nav-label{padding-top:5px;padding-bottom:3px}
+  .side:has(.nav-panel) .nav>a{min-height:29px;padding-top:3px;padding-bottom:3px}
+}
+@media (min-width:1100px) and (max-height:1050px){
+  .side:has(.nav-panel) .side-foot{flex-direction:row;align-items:center;gap:6px;padding-top:8px}
+  .side:has(.nav-panel) .side-foot .ucard{flex:1;min-width:0}
+  .side:has(.nav-panel) .side-foot .side-btn:not(.m-only){flex:none;width:38px;height:38px;padding:0;justify-content:center}
+  .side:has(.nav-panel) .side-foot .side-btn .lbl{display:none}
+}

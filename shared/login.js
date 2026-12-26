@@ -13,7 +13,7 @@
     var alt = 'PCM Gombong · Besar Membesarkan · CRM Award 2025 Best of the Best';
     root.innerHTML =
       '<div class="login" id="login">' +
-        '<section class="lg-form">' +
+        '<section class="lg-form" role="main">' +
           '<div class="lg-head"><img data-emblem="auto" alt="Logo Muhammadiyah"><div><b>Sistem Informasi</b><span>PCM Gombong</span></div></div>' +
           '<div class="lg-main"><form class="lg-card" id="f" novalidate>' +
             '<div><span class="pill p-done">' + esc(R.label) + '</span><h1>Masuk</h1></div>' +
@@ -45,7 +45,13 @@
     var tersimpan = PCM.auth.akunIngat(role);
     if (tersimpan) { u.value = tersimpan; rem.checked = true; }
 
-    function show(msg) { err.textContent = msg; err.hidden = !msg; }
+    function show(msg) {
+      err.textContent = msg; err.hidden = !msg;
+      [u, p].forEach(function (x) {
+        if (msg) { x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', 'err'); }
+        else { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); }
+      });
+    }
 
     t.addEventListener('click', function () {
       var on = p.type === 'password';

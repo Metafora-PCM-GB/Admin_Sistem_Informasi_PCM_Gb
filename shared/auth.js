@@ -135,6 +135,16 @@
     return req('/auth/v1/logout?scope=local', { method: 'POST', token: s.access_token }).then(function () {}, function () {});
   }
 
+  /* Superadmin yang memakai verifikasi dua langkah: database menjawab peran_saya kosong untuk sesi yang belum memasukkan kode */
+  function kurangKode() {
+    return token().then(function (t) {
+      return req('/rest/v1/rpc/peran_saya', { method: 'POST', token: t, body: {} }).then(
+        function (r) { return !!(r.ok && r.json === null); },
+        function () { return false; }
+      );
+    });
+  }
+
   /* masuk untuk satu peran: gagal bila akun bukan peran itu */
   function login(role, id, pw) {
     var lab = (PCM.roles[role] || {}).label || role;
@@ -150,8 +160,12 @@
             : 'Akun ini bukan akun ' + lab + '. Pilih peran yang sesuai di halaman awal.');
         });
       }
-      tandaiSementara(id, pw);
-      return p;
+      function lanjut() { tandaiSementara(id, pw); return p; }
+      if (p.role !== 'admin') return lanjut();
+      return kurangKode().then(function (kurang) {
+        if (!kurang) return lanjut();
+        return signOut().then(function () { throw new Error('Akun ini memakai verifikasi dua langkah. Masuk lewat halaman Admin, lalu buka panel dari sana.'); });
+      });
     });
   }
 
@@ -171,6 +185,7 @@
         throw new Error(
           c === 'same_password' || /different from the old/i.test(m) ? 'Kata sandi baru harus berbeda dari yang lama.'
           : c === 'weak_password' || /weak|at least/i.test(m) ? 'Kata sandi baru terlalu lemah. Pakai minimal 8 karakter dan jangan sama dengan username.'
+          : c === 'insufficient_aal' || /aal2/i.test(m) ? 'Akun ini memakai verifikasi dua langkah, jadi kata sandi tidak bisa diganti dari panel ini.'
           : u.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
           : 'Kata sandi gagal diganti. Coba lagi.'
         );
@@ -184,8 +199,9 @@
     if (!load()) return go();
     return profile().then(function (p) {
       if (p && p.aktif && (p.role === role || (p.role === 'admin' && role !== 'admin'))) {
-        document.documentElement.classList.remove('pcm-wait');
-        return p;
+        var buka = function () { document.documentElement.classList.remove('pcm-wait'); return p; };
+        if (p.role !== 'admin') return buka();
+        return kurangKode().then(function (kurang) { return kurang ? go() : buka(); });
       }
       return go();
     });
