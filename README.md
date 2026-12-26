@@ -88,7 +88,7 @@ Warna aplikasi berjalan dari biru tua ke biru laut, tosca, lalu hijau di mode te
 | Bendahara | `bendahara/` | Bendahara PCM | Dashboard keuangan, Pemasukan, Pengeluaran (dengan anggaran tahunan), Nota dan Riwayat (lima tab: Buku kas, Setoran AUM, Nota, Piutang dan hutang, Pencocokan; kunci periode), Aset (hanya lihat, unduh Excel dan PDF), Kas Bon (kas bon dan permohonan dana), koreksi uraian, kwitansi PDF, unduhan Excel dan PDF nota |
 | Majelis | `majelis/` | 13 majelis dan lembaga | Dashboard unit, Buat Surat, Sejarah, Profil, Struktur, Agenda, Kegiatan, Dokumentasi, Kas Bon. Akun Majelis induk dan Majelis Pendayagunaan Wakaf juga punya dashboard Aset AUM (majelis lain tidak). Hanya Majelis Pendayagunaan Wakaf yang punya menu Tambah Aset, paling bawah di menunya. |
 | PRM | `prm/` | 15 Pimpinan Ranting | Sama dengan Majelis, ditambah menu Aset dan daftar tenaga dan pegawai per orang |
-| ORTOM | `ortom/` | 7 organisasi otonom | Sama dengan PRM |
+| ORTOM | `ortom/` | 7 organisasi otonom | Sama dengan Majelis, ditambah menu Aset (tanpa daftar tenaga dan pegawai) |
 | AUM | `aum/` | 26 amal usaha | Sama dengan PRM, ditambah daftar tenaga per orang menurut jenis AUM, siswa per tingkat (sekolah), serta mahasiswa dan alumni (kampus) di menu Aset |
 
 Setiap peran punya satu akun induk yang membawahi semua unit sejenis, dan setiap unit punya akun sendiri yang hanya terikat ke unitnya.
