@@ -110,6 +110,7 @@
           var pen = K.v(mm.root, 'kbPen'), kep = K.v(mm.root, 'kbKep'), n = K.n(mm.root, 'kbNom');
           if (!pen) throw new Error('Isi nama penerima.');
           if (!n) throw new Error('Isi jumlah uang.');
+          if (n > 1000000000) throw new Error('Jumlah kas bon paling banyak Rp 1.000.000.000.');
           if (!kep) throw new Error('Isi keperluan.');
           return PCM.data.rpc('kasbon_ajukan_role', { p_penerima: pen, p_keperluan: kep, p_nominal: n }).then(function () {
             K.toast('Kas bon diajukan. Menunggu persetujuan Bendahara.');

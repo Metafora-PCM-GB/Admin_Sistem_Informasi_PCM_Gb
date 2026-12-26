@@ -107,7 +107,11 @@
       return null;
     }
     function gagal(box, e) {
-      if (box && box.isConnected) box.innerHTML = '<div class="empty">Data belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') + '</div>';
+      if (!box || !box.isConnected) return;
+      box.innerHTML = '<div class="empty" role="alert">Data belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') +
+        '<div style="margin-top:10px"><button class="btn sm" type="button" data-retry>Coba lagi</button></div></div>';
+      var b = box.querySelector('[data-retry]');
+      if (b) b.addEventListener('click', function () { render(cur); });
     }
     function paragraf(t) {
       return String(t).split(/\n{2,}/).map(function (p) { return '<p style="margin:0 0 10px;white-space:normal;overflow-wrap:anywhere">' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
@@ -414,13 +418,19 @@
     function vTerdekat() {
       var mine = R, body = frame(true), u = aktif();
       body.innerHTML = '<div class="card"><div class="empty">Memuat…</div></div>';
-      D().select('kegiatan', 'select=*&status=eq.agenda&order=tanggal.asc,jam.asc&limit=500').then(function (keg) {
+      var hariIni = K().iso();
+      /* mendatang dan sudah lewat dibaca terpisah: bila ratusan agenda lama belum ditandai, yang mendatang tidak ikut terpotong batas baris */
+      Promise.all([
+        D().select('kegiatan', 'select=*&status=eq.agenda&tanggal=gte.' + hariIni + '&order=tanggal.asc,jam.asc&limit=500'),
+        D().select('kegiatan', 'select=*&status=eq.agenda&tanggal=lt.' + hariIni + '&order=tanggal.desc,jam.desc&limit=30')
+      ]).then(function (hasil) {
         if (mine !== R) return;
+        var keg = hasil[0].concat(hasil[1]);
         var nama = {};
         (S.units || []).forEach(function (x) { nama[x.id] = x; });
         var satu = (terikat() || S.terdekat === 'satu') && u;
         var list = keg.filter(function (x) { return nama[x.unit_id] && (!satu || x.unit_id === u.id); });
-        var lewat = list.filter(function (x) { return K().hari(x.tanggal) < 0; }).reverse();
+        var lewat = list.filter(function (x) { return K().hari(x.tanggal) < 0; });
         var depan = list.filter(function (x) { return K().hari(x.tanggal) >= 0; });
         var G = [['Hari ini', 0, 0], ['Besok', 1, 1], ['Minggu ini', 2, 7], ['30 hari ke depan', 8, 30], ['Setelahnya', 31, 99999]];
         function item(x) {
@@ -770,7 +780,10 @@
         el.innerHTML = '<div class="card"><div class="empty">Memuat daftar ' + c.esc(LABEL[role]) + '…</div></div>';
         muatUnit().then(function () { if (mine === R) render(id); }, function (e) {
           if (mine !== R) return;
-          el.innerHTML = '<div class="card"><div class="empty">Daftar ' + c.esc(LABEL[role]) + ' belum bisa dimuat: ' + c.esc(e.message || 'periksa koneksi internet.') + '</div></div>';
+          el.innerHTML = '<div class="card"><div class="empty" role="alert">Daftar ' + c.esc(LABEL[role]) + ' belum bisa dimuat: ' + c.esc(e.message || 'periksa koneksi internet.') +
+            '<div style="margin-top:10px"><button class="btn sm" type="button" data-retry>Coba lagi</button></div></div></div>';
+          var b = el.querySelector('[data-retry]');
+          if (b) b.addEventListener('click', function () { PCM.panels[role].view(id, el, c); });
         });
       }
     };

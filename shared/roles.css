@@ -15,7 +15,6 @@ html.pcm-wait body{visibility:hidden}
 .pk-t small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);line-height:1.35}
 .pk-go{color:var(--muted);flex:none}
 .pk-item:hover .pk-go{color:var(--green)}
-.pk-admin{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;font-size:13px;color:var(--muted)}
 .lg-card.wide{width:min(460px,100%)}
 
 /* ---------- login peran ---------- */

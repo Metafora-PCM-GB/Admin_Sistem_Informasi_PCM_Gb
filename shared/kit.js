@@ -163,7 +163,10 @@
         var k = Math.min(1, (max || 1600) / Math.max(im.width, im.height));
         var c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        var g = c.getContext('2d');
+        /* JPEG tidak punya transparansi: tanpa alas putih, bagian bening PNG (logo) menjadi hitam */
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(im, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
         c.toBlob(function (b) { b ? res(b) : rej(new Error('Foto tidak bisa diproses.')); }, 'image/jpeg', q || 0.85);
       };
