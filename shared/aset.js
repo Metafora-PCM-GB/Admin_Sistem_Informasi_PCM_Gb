@@ -36,10 +36,10 @@
 
     function muat() {
       return Promise.all([
-        D.select('aset', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc'),
+        D.selectAll('aset', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc'),
         kampus ? D.select('aum_prodi', 'select=*&unit_id=eq.' + u.id + '&order=fakultas.asc,prodi.asc') : Promise.resolve([]),
         kampus ? D.select('aum_data', 'select=*&unit_id=eq.' + u.id) : Promise.resolve([]),
-        tenagaP ? D.select('unit_tenaga', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc') : Promise.resolve([]),
+        tenagaP ? D.selectAll('unit_tenaga', 'select=*&unit_id=eq.' + u.id + '&order=nama.asc') : Promise.resolve([]),
         sekolah ? D.select('aum_siswa', 'select=*&unit_id=eq.' + u.id + '&order=tingkat.asc') : Promise.resolve([])
       ]).then(function (r) {
         if (tkn !== TOKEN || !el.isConnected) return false;
@@ -49,7 +49,13 @@
     }
     function segarkan() { return muat().then(function (ok) { if (ok) draw(); }); }
     function galat(e) {
-      if (tkn === TOKEN && el.isConnected) el.innerHTML = '<div class="card"><div class="empty">Data aset belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') + '</div></div>';
+      if (tkn !== TOKEN || !el.isConnected) return;
+      el.innerHTML = '<div class="card"><div class="empty" role="alert">Data aset belum bisa dimuat: ' + esc((e && e.message) || 'periksa koneksi internet.') +
+        '<div style="margin-top:10px"><button class="btn sm" type="button" data-retry>Coba lagi</button></div></div></div>';
+      el.querySelector('[data-retry]').addEventListener('click', function () {
+        el.innerHTML = '<div class="card"><div class="empty">Memuat data aset…</div></div>';
+        muat().then(function (ok) { if (ok) draw(); }, galat);
+      });
     }
 
     function sumJenis(j) { return data.aset.filter(function (a) { return a.jenis === j; }); }
@@ -484,6 +490,7 @@
           var tk = K.v(mm.root, 'swTingkat');
           if (!tk) throw new Error('Isi tingkat atau kelas.');
           var rec = { tingkat: tk, jumlah: K.n(mm.root, 'swJml') };
+          if (rec.jumlah > 100000) throw new Error('Jumlah siswa paling banyak 100.000 per tingkat.');
           var job = baru ? D.insert('aum_siswa', Object.assign({ unit_id: u.id }, rec)) : D.update('aum_siswa', 'id=eq.' + w.id, rec);
           return job.then(function () { K.toast('Data siswa tersimpan.'); return segarkan(); }, function (e) {
             if (/duplicate key|unique/i.test((e && e.message) || '')) throw new Error('Tingkat itu sudah ada di ' + LB + ' ini.');

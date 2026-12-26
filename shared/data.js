@@ -58,6 +58,27 @@
     });
   }
 
+  /* seperti select, tetapi dibaca per halaman sampai habis, supaya daftar panjang tidak terpotong batas baris server (umumnya 1000).
+     query boleh memuat order=; id ditambahkan sebagai penentu urutan terakhir agar halaman tidak bergeser. Sertakan kolom id di select=.
+     Halaman di bawah 500 baris dianggap halaman terakhir (batas server diandaikan tidak di bawah 500). */
+  function selectAll(table, query) {
+    var per = 1000, out = [], ada = {}, hal = 0;
+    var q = /(^|&)order=/.test(query) ? query.replace(/(^|&)(order=[^&]*)/, '$1$2,id.asc') : query + '&order=id.asc';
+    function ambil(off) {
+      return select(table, q + '&limit=' + per + '&offset=' + off).then(function (rows) {
+        var baru = 0;
+        rows.forEach(function (x) {
+          var k = x && x.id;
+          if (k !== undefined && k !== null) { if (ada[k]) return; ada[k] = true; }
+          out.push(x); baru++;
+        });
+        if (rows.length < 500 || !baru || ++hal >= 100) return out;
+        return ambil(off + rows.length);
+      });
+    }
+    return ambil(0);
+  }
+
   /* panggil fungsi database (RPC) milik pengguna yang sedang masuk */
   function rpc(name, body, headers) {
     return A.api('/rest/v1/rpc/' + name, { method: 'POST', body: body || {}, headers: headers }).then(function (r) {
@@ -140,5 +161,5 @@
     });
   }
 
-  PCM.data = { list: list, listAll: listAll, select: select, rpc: rpc, fn: fn, kabarTele: kabarTele, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
+  PCM.data = { list: list, listAll: listAll, select: select, selectAll: selectAll, rpc: rpc, fn: fn, kabarTele: kabarTele, insert: insert, update: update, remove: remove, upload: upload, removeFile: removeFile, signed: signed };
 })();

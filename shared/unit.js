@@ -194,10 +194,10 @@
     function hero(u, mine) {
       var box = document.getElementById('unHero');
       var reqs = [
-        D().select('kegiatan', 'select=id,judul,tanggal,jam,tempat,status&unit_id=eq.' + u.id + '&order=tanggal.asc,jam.asc'),
-        D().select('dokumentasi', 'select=id&unit_id=eq.' + u.id)
+        D().selectAll('kegiatan', 'select=id,judul,tanggal,jam,tempat,status&unit_id=eq.' + u.id + '&order=tanggal.asc,jam.asc'),
+        D().selectAll('dokumentasi', 'select=id&unit_id=eq.' + u.id)
       ];
-      if (punyaAset) reqs.push(D().select('aset', 'select=jenis,nilai,jumlah&unit_id=eq.' + u.id));
+      if (punyaAset) reqs.push(D().selectAll('aset', 'select=id,jenis,nilai,jumlah&unit_id=eq.' + u.id));
       var iM = reqs.push(D().rpc('surat_masuk_unit_saya', { p_peran: role }).then(null, function () { return []; })) - 1;
       Promise.all(reqs).then(function (r) {
         if (mine !== R || !box.isConnected) return;
@@ -385,7 +385,7 @@
       var mine = R, body = frame(), u = perluUnit(body);
       if (!u) return;
       body.innerHTML = '<div class="card"><div class="empty">Memuat…</div></div>';
-      D().select('kegiatan', 'select=*&unit_id=eq.' + u.id + '&order=tanggal.asc,jam.asc').then(function (keg) {
+      D().selectAll('kegiatan', 'select=*&unit_id=eq.' + u.id + '&order=tanggal.asc,jam.asc').then(function (keg) {
         if (mine !== R) return;
         var ag = keg.filter(function (x) { return x.status === 'agenda'; }), bt = keg.filter(function (x) { return x.status === 'batal'; });
         function baris(x, batal) {
@@ -463,8 +463,8 @@
       if (!u) return;
       body.innerHTML = '<div class="card"><div class="empty">Memuat…</div></div>';
       Promise.all([
-        D().select('kegiatan', 'select=*&unit_id=eq.' + u.id + '&status=eq.terlaksana&order=tanggal.desc,jam.desc'),
-        D().select('dokumentasi', 'select=id,kegiatan_id&unit_id=eq.' + u.id)
+        D().selectAll('kegiatan', 'select=*&unit_id=eq.' + u.id + '&status=eq.terlaksana&order=tanggal.desc,jam.desc'),
+        D().selectAll('dokumentasi', 'select=id,kegiatan_id&unit_id=eq.' + u.id)
       ]).then(function (r) {
         if (mine !== R) return;
         var keg = r[0], dok = r[1], per = {};
@@ -516,7 +516,7 @@
           if (!judul) throw new Error('Isi judul dokumentasi.');
           if (link && !k.aman(link)) throw new Error('Tautan harus diawali http:// atau https://');
           var files = mm.$('#dkFile').files;
-          return k.unggah(role, files).then(function (baruFile) {
+          return k.unggah(role + '/' + u.id, files).then(function (baruFile) {
             var keep = awal.filter(function (b) { return !gone[b.path]; });
             var rec = { judul: judul, tanggal: k.v(mm.root, 'dkTgl') || null, kegiatan_id: k.v(mm.root, 'dkKeg') || null, keterangan: kosongkan(mm.$('#dkKet').value), tautan: link || null, berkas: keep.concat(baruFile) };
             var job = baru ? D().insert('dokumentasi', Object.assign({ unit_id: u.id }, rec)) : D().update('dokumentasi', 'id=eq.' + d.id, rec);
@@ -548,8 +548,8 @@
       if (!u) return;
       body.innerHTML = '<div class="card"><div class="empty">Memuat…</div></div>';
       Promise.all([
-        D().select('dokumentasi', 'select=*&unit_id=eq.' + u.id + '&order=tanggal.desc.nullslast,dibuat.desc'),
-        D().select('kegiatan', 'select=id,judul,tanggal,status&unit_id=eq.' + u.id + '&status=neq.batal&order=tanggal.desc')
+        D().selectAll('dokumentasi', 'select=*&unit_id=eq.' + u.id + '&order=tanggal.desc.nullslast,dibuat.desc'),
+        D().selectAll('kegiatan', 'select=id,judul,tanggal,status&unit_id=eq.' + u.id + '&status=neq.batal&order=tanggal.desc')
       ]).then(function (r) {
         if (mine !== R) return;
         var dok = r[0], keg = r[1], kn = {};
