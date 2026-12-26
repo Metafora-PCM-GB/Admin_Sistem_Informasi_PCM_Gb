@@ -510,7 +510,7 @@
           F('Keterangan', k.ta('dkKet', d.keterangan || '', 4, 'maxlength="5000"'), { f: 'dkKet', full: true }) +
           F('Tautan (opsional)', k.inp('dkLink', d.tautan || '', 'type="url" maxlength="500" placeholder="https://… (Google Drive, YouTube, dan lain-lain)"'), { f: 'dkLink', full: true }) +
           '<div class="field full" id="dkAda"></div>' +
-          F('Tambah foto atau PDF (maks 8)', '<input class="in" id="dkFile" type="file" accept="image/*,application/pdf" multiple>', { f: 'dkFile', full: true, hint: 'Foto dikecilkan otomatis. PDF maksimal 8 MB.' }) +
+          F('Tambah foto atau PDF (maks 8)', '<input class="in" id="dkFile" type="file" accept="image/png,image/jpeg,application/pdf" multiple>', { f: 'dkFile', full: true, hint: 'Foto dikecilkan otomatis. PDF maksimal 8 MB.' }) +
         '</div>', baru ? 'Simpan' : 'Simpan perubahan', function (mm) {
           var judul = k.v(mm.root, 'dkJudul'), link = k.v(mm.root, 'dkLink');
           if (!judul) throw new Error('Isi judul dokumentasi.');
@@ -630,7 +630,8 @@
         body.innerHTML = '<div class="card"><div class="card-h"><h2>Surat masuk' + (u && !semua ? ' · ' + esc(u.nama) : '') + '</h2>' +
           (u && !terikat() ? '<button class="btn ghost sm" type="button" id="msSemua">' + (semua ? 'Hanya ' + esc(tampilNama(u)) : 'Semua ' + esc(LABEL[role])) + '</button>' : '') + '</div>' +
           '<div class="card-b"><p class="hint" style="margin:0">Surat yang diarahkan Sekretaris ke ' + (role === 'majelis' ? 'Majelis dan lembaga' : esc(LABEL[role])) + '. ' +
-          (belum ? belum + ' surat belum dicatat diterima.' : 'Semua surat sudah diterima.') + ' Surat berhenti di sini setelah diterima; Sekretaris tetap melihat statusnya.</p></div>' +
+          (belum ? belum + ' surat belum dicatat diterima.' : 'Semua surat sudah diterima.') + ' Surat berhenti di sini setelah diterima; Sekretaris tetap melihat statusnya.' +
+          (rows.length >= 200 ? ' Yang tampil 200 surat terbaru; surat yang lebih lama tetap tersimpan.' : '') + '</p></div>' +
           (list.length ? list.map(function (x) {
             var t = tujuanSaya(x), mereka = u && !semua ? t.filter(function (z) { return z.id === u.id; }) : t;
             var sudah = mereka.filter(function (z) { return z.done; }).length;

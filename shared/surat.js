@@ -352,7 +352,7 @@
             (bisaAjukan(r) ? '<button class="btn xs lime" type="button" data-ajukan="' + esc(r.id) + '" aria-label="Kirim untuk disetujui">Ajukan</button>' : '') +
             (bisaAcc(r) ? '<button class="btn xs lime" type="button" data-acc="' + esc(r.id) + '" aria-label="ACC mandiri surat">ACC mandiri</button>' : '') +
             (bisaHapus(r) ? '<button class="btn xs ghost" type="button" data-hapus="' + esc(r.id) + '" aria-label="Hapus surat">Hapus</button>' : '') + '</div></div>';
-        }).join('');
+        }).join('') + (rows.length >= 100 ? '<p class="hint" style="margin:8px 0 0">Menampilkan 100 surat terbaru. Surat yang lebih lama tetap tersimpan.</p>' : '');
       }, function (e) {
         if (box.isConnected) box.innerHTML = '<div class="empty">Daftar belum bisa dimuat: ' + esc(e.message || 'periksa koneksi.') + '</div>';
       });

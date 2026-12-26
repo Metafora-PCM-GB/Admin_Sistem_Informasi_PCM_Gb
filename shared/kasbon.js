@@ -129,7 +129,7 @@
           F('Nominal di nota (Rp)', K.inp('knNom', '', 'inputmode="numeric" autocomplete="off" placeholder="0"'), { f: 'knNom', req: true }) +
           F('Uraian', K.inp('knUr', '', 'maxlength="300" placeholder="mis. Bensin Gombong–Semarang"'), { f: 'knUr', req: true, full: true }) +
           F('Kategori', K.sel('knKat', KAT, 'Lain-lain'), { f: 'knKat', req: true }) +
-          F('Foto nota (maks 6)', '<input class="in" id="knFoto" type="file" accept="image/*" capture="environment" multiple>', { f: 'knFoto', req: true, full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) +
+          F('Foto nota (maks 6)', '<input class="in" id="knFoto" type="file" accept="image/png,image/jpeg" capture="environment" multiple>', { f: 'knFoto', req: true, full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) +
         '</div></div>', 'Kirim nota',
         function (mm) {
           var tgl = K.v(mm.root, 'knTgl'), n = K.n(mm.root, 'knNom'), ur = K.v(mm.root, 'knUr'), kat = K.v(mm.root, 'knKat'), files = mm.$('#knFoto').files;

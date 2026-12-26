@@ -973,7 +973,7 @@ function open(){return new Promise(resolve=>{
  el.innerHTML='<video playsinline muted autoplay></video><canvas class="dsc-ov"></canvas><div class="dsc-flash"></div>'+
   '<div class="dsc-top"><button type="button" class="dsc-ic" data-k="close" aria-label="Tutup kamera">✕</button><span class="dsc-msg">Memuat pemindai…</span><button type="button" class="dsc-ic" data-k="torch" aria-label="Senter" hidden>⚡</button></div>'+
   '<div class="dsc-low"><div class="dsc-thumbs"></div><div class="dsc-bar">'+
-  '<label class="dsc-side">Galeri<input type="file" accept="image/*" multiple hidden></label>'+
+  '<label class="dsc-side">Galeri<input type="file" accept="image/png,image/jpeg" multiple hidden></label>'+
   '<button type="button" class="dsc-shot" data-k="shot" aria-label="Ambil gambar"><i></i></button>'+
   '<button type="button" class="dsc-side dsc-done" data-k="done" disabled>Selesai</button></div>'+
   '<button type="button" class="dsc-auto on" data-k="auto">Jepret otomatis: aktif</button></div>';
@@ -1034,7 +1034,7 @@ function open(){return new Promise(resolve=>{
  });
  el.querySelector('input[type=file]').addEventListener('change',async e=>{
   const fs=[...e.target.files];e.target.value='';
-  for(const f of fs){if(!/^image\//.test(f.type))continue;say('Memproses foto…');try{const u=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(f);});pages.push(cvOk?await autoCrop(u):u);refreshThumbs();}catch(err){say('Foto tidak bisa dibaca.');}}
+  for(const f of fs){if(!fotoSah(f)){toast('Foto harus berformat JPG atau PNG.');continue;}say('Memproses foto…');try{const u=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(f);});pages.push(cvOk?await autoCrop(u):u);refreshThumbs();}catch(err){say('Foto tidak bisa dibaca.');}}
   say(pages.length?'Tekan Selesai bila semua halaman sudah masuk.':'Arahkan kamera ke surat.');
  });
  const onKey=e=>{if(e.key==='Escape'){document.removeEventListener('keydown',onKey);finish(false);}};document.addEventListener('keydown',onKey);
@@ -1479,10 +1479,12 @@ let urlQ=new Set(),urlT=null;
 function needUrl(p){urlQ.add(p);clearTimeout(urlT);urlT=setTimeout(async()=>{const ps=[...urlQ];urlQ.clear();const {data,error}=await sb.storage.from('scan').createSignedUrls(ps,6*3600);if(error||!data)return;data.forEach(d=>{if(d.signedUrl)SCAN_URL[d.path]=d.signedUrl;});fillScans();},40);}
 function fillScans(){$$('[data-sb]').forEach(e=>{const u=SCAN_URL[e.dataset.sb];if(!u)return;if(e.tagName==='IMG')e.src=u;else{e.href=u;e.classList.remove('wait');}e.removeAttribute('data-sb');});}
 const scanSrc=(v,label,stamp)=>{if(!v)return null;if(v==='sample')return sampleScan(label,stamp);if(v.indexOf('sb:')===0){const p=v.slice(3);if(SCAN_URL[p])return SCAN_URL[p];needUrl(p);return 'wait:'+p;}return v;};
+/* foto yang boleh dipakai hanya JPG dan PNG */
+function fotoSah(f){return !!f&&(f.type?/^image\/(jpeg|png)$/.test(f.type):/\.(jpe?g|png)$/i.test(f.name||''));}
 function readImage(file){return new Promise((res,rej)=>{
  if(!file)return rej(new Error('no file'));
  if(file.size>15*1024*1024){rej(new Error('big'));return;}
- if(!/^image\//.test(file.type)){if(/pdf/.test(file.type)){const fp=new FileReader();fp.onerror=rej;fp.onload=()=>res(fp.result);fp.readAsDataURL(file);return;}rej(new Error('type'));return;}
+ if(!fotoSah(file)){if(/pdf/.test(file.type)){const fp=new FileReader();fp.onerror=rej;fp.onload=()=>res(fp.result);fp.readAsDataURL(file);return;}rej(new Error('type'));return;}
  const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1700/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82));};im.onerror=rej;im.src=fr.result;};fr.readAsDataURL(file);
 });}
 const isPdf=s=>/^data:application\/pdf/.test(s)||/\.pdf(\?|$)/.test(s);
@@ -2078,7 +2080,7 @@ async function fotoMuat(){
 /* pangkas persegi dari tengah, kecilkan ke 256 px, simpan JPEG (latar putih untuk PNG transparan) */
 function fotoPangkas(file){
  return new Promise((res,rej)=>{
-  if(!file||!/^image\//.test(file.type||''))return rej(new Error('Berkas bukan gambar. Pilih foto JPG, PNG, atau WebP.'));
+  if(!file||!fotoSah(file))return rej(new Error('Foto harus berformat JPG atau PNG.'));
   if(file.size>15*1024*1024)return rej(new Error('Foto lebih dari 15 MB. Pilih foto yang lebih kecil.'));
   const url=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{
@@ -2110,10 +2112,10 @@ function openProfil(){
   '<div class="pf-foto"><div class="av pf-av" id="pfAv" aria-hidden="true"></div><div class="pf-aksi"><div class="pf-btn">'+
   '<button class="btn sm" type="button" data-act="profilPilih">'+ic('cam','i-s')+'<span id="pfPilihT">Ganti foto</span></button>'+
   '<button class="btn sm ghost" type="button" id="pfHapus" data-act="profilHapus">Hapus foto</button></div>'+
-  '<span class="hint">Foto dipangkas persegi dari bagian tengah dan dikecilkan otomatis. JPG, PNG, atau WebP.</span></div></div>'+
+  '<span class="hint">Foto dipangkas persegi dari bagian tengah dan dikecilkan otomatis. JPG atau PNG.</span></div></div>'+
   '<div class="field"><label for="pfNama">Nama tampilan</label><input class="in" id="pfNama" type="text" maxlength="60" autocomplete="off" value="'+esc(PROF.nama||'')+'" aria-describedby="pfNamaH"><span class="hint" id="pfNamaH">Tampil di bilah atas dan menu samping, dan dicatat sebagai pelaku pada riwayat surat dan kas yang baru.</span></div>'+
   '<p class="pf-info">Akun: '+esc(String(session&&session.user&&session.user.email||'').split('@')[0]||'-')+' · '+esc(isSuper()?'Superadmin':unitLabel(u.label))+'</p>'+
-  '<input type="file" id="pfFile" accept="image/*" hidden></div>',
+  '<input type="file" id="pfFile" accept="image/png,image/jpeg" hidden></div>',
   '<button class="btn" data-act="close">Batal</button><button class="btn lime" type="button" data-act="profilOk" id="pfOk">'+ic('check','i-s')+'Simpan</button>',true);
  profilGambar();
  $('#pfNama').addEventListener('input',()=>{if(!pfTampil())profilGambar();});
@@ -2161,7 +2163,7 @@ let sampleIdx=0;
 const isK=()=>SC&&SC.jenis==='keluar';
 function openScan(jenis){RT={arah:'pcm',sel:new Set()};SC={img:null,pages:[],data:null,stage:'pick',jenis:jenis||'masuk'};openModal(isK()?'Scan Surat Keluar':'Scan Surat Masuk',scanBody(),'',true);}
 function scanBody(){
- if(SC.stage==='pick')return '<div class="stack"><button class="drop" type="button" data-act="openScanner">'+ic('cam')+'<b>Buka kamera pemindai</b><span class="hint">Arahkan ke surat. Tepi surat dideteksi, gambar diluruskan dan diambil otomatis. Bisa beberapa halaman.</span></button><label class="btn block" for="scanFile">'+ic('doc','i-s')+'Pilih foto atau PDF dari galeri</label><input class="sr" id="scanFile" type="file" accept="image/*,application/pdf" data-ch="scanFile"></div>';
+ if(SC.stage==='pick')return '<div class="stack"><button class="drop" type="button" data-act="openScanner">'+ic('cam')+'<b>Buka kamera pemindai</b><span class="hint">Arahkan ke surat. Tepi surat dideteksi, gambar diluruskan dan diambil otomatis. Bisa beberapa halaman.</span></button><label class="btn block" for="scanFile">'+ic('doc','i-s')+'Pilih foto atau PDF dari galeri</label><input class="sr" id="scanFile" type="file" accept="image/png,image/jpeg,application/pdf" data-ch="scanFile"></div>';
  if(SC.stage==='read')return '<div class="split"><div class="scanline">'+imgOrFile(SC.img,'Hasil scan')+'</div><div class="stack" style="justify-content:center"><div class="reading"><span class="spin"></span>AI sedang membaca surat'+(SC.pages.length>1?' ('+SC.pages.length+' halaman)':'')+'…</div><p class="hint">'+(isK()?'Membaca nomor, tanggal, tujuan, perihal, isi, dan penutup, lalu mencocokkan tujuan dengan data PRM, AUM, Ortom, dan Majelis.':'Membaca nomor, tanggal, pengirim, perihal, isi, dan penutup, lalu mencocokkan pengirim dengan data PRM, AUM, Ortom, dan Majelis.')+'</p></div></div>';
  const d=SC.data,cls=f=>d.manual?'in':'in '+(d.low.indexOf(f)>=0?'ai-low':'ai');
  const ents=MASTER[d.kat].indexOf(d.ent)<0&&d.ent?[d.ent].concat(MASTER[d.kat]):MASTER[d.kat];
@@ -2314,9 +2316,9 @@ function kBody(x){
  const lockMsg=m=>'<div class="lockmsg">'+ic('lock','i-s')+m+'</div>';
  const wait='<span class="hint">Menunggu Sekretaris</span>';
  const s1=i>=1?'<span class="hint">Selesai</span>':(staf?'<div class="box"><span class="hint">Cetak surat ini, lalu mintakan tanda tangan dan stempel.</span><button class="btn pri sm" data-act="kStep" data-id="'+x.id+'">'+ic('check','i-s')+'Sudah dicetak, ditandatangani & distempel</button></div>':wait);
- const s2=i>=2?'<div class="box">'+imgOrFile(scanSrc(x.scanKirim,'PCM Gombong','PCM'),'Scan sebelum kirim')+((x.scanPages||[]).length>1?'<div class="pages">'+x.scanPages.slice(1).map((p,n)=>imgOrFile(scanSrc(p,'PCM Gombong','PCM'),'Halaman '+(n+2),'')).join('')+'</div>':'')+(x.sumber==='scan'?'<div class="bukti"><span class="hint">Dicatat dari scan · '+((x.scanPages||[]).length||1)+' halaman</span><button class="btn sm" data-act="pdfScan" data-id="'+x.id+'">'+ic('doc','i-s')+'Unduh PDF</button></div>':'')+'</div>':(i===1?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan surat yang sudah bertanda tangan dan berstempel.</span><label class="btn pri sm" for="scanK">'+ic('cam','i-s')+'Scan sebelum kirim</label><input class="sr" id="scanK" type="file" accept="image/*,application/pdf" data-ch="kScan" data-id="'+x.id+'"></div>':wait):lockMsg('Terkunci sampai surat dicetak'));
+ const s2=i>=2?'<div class="box">'+imgOrFile(scanSrc(x.scanKirim,'PCM Gombong','PCM'),'Scan sebelum kirim')+((x.scanPages||[]).length>1?'<div class="pages">'+x.scanPages.slice(1).map((p,n)=>imgOrFile(scanSrc(p,'PCM Gombong','PCM'),'Halaman '+(n+2),'')).join('')+'</div>':'')+(x.sumber==='scan'?'<div class="bukti"><span class="hint">Dicatat dari scan · '+((x.scanPages||[]).length||1)+' halaman</span><button class="btn sm" data-act="pdfScan" data-id="'+x.id+'">'+ic('doc','i-s')+'Unduh PDF</button></div>':'')+'</div>':(i===1?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan surat yang sudah bertanda tangan dan berstempel.</span><label class="btn pri sm" for="scanK">'+ic('cam','i-s')+'Scan sebelum kirim</label><input class="sr" id="scanK" type="file" accept="image/png,image/jpeg,application/pdf" data-ch="kScan" data-id="'+x.id+'"></div>':wait):lockMsg('Terkunci sampai surat dicetak'));
  const s3=i>=3?'<span class="hint">'+esc(x.metode||'Antar langsung')+(x.ekspedisi?' · '+esc(x.ekspedisi):'')+'</span>':(i===2?(staf?'<div class="box"><div class="field"><label for="k_met">Cara kirim</label><select class="in" id="k_met">'+['Antar langsung','WhatsApp','Email','Pos','Kurir'].map(m=>'<option>'+m+'</option>').join('')+'</select></div><div class="field"><label for="k_eks">Keterangan pengiriman (opsional)</label><input class="in" id="k_eks" maxlength="200" placeholder="mis. JNE resi 0123456789, atau alamat email tujuan"></div><button class="btn pri sm" data-act="kSend" data-id="'+x.id+'">'+ic('send','i-s')+'Tandai sudah dikirim</button></div>':wait):lockMsg('Tombol kirim terkunci sampai surat discan'));
- const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/*,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
+ const s4=i>=4?'<div class="box"><span><b>Penerima:</b> '+esc(x.penerima||'-')+'</span>'+imgOrFile(scanSrc(x.scanTerima,x.ent,'DITERIMA'),'Scan bukti terima')+'</div>':(i===3?(staf?'<div class="box"><span class="hint"><b>Wajib.</b> Scan tanda terima atau surat yang sudah diparaf penerima.</span>'+(PROC.terima?imgOrFile(PROC.terima,'Bukti terima'):'<label class="btn sm" for="scanT">'+ic('cam','i-s')+'Scan bukti terima</label><input class="sr" id="scanT" type="file" accept="image/png,image/jpeg,application/pdf" data-ch="tScan" data-id="'+x.id+'">')+'<div class="field"><label for="k_pen">Nama penerima <em>*</em></label><input class="in" id="k_pen" data-in="pen" value="'+esc(PROC.pen)+'" placeholder="mis. Sekretaris PRM Wero"></div><button class="btn pri sm" data-act="kTerima" data-id="'+x.id+'" '+(PROC.terima?'':'disabled')+'>'+ic('check','i-s')+'Simpan bukti terima</button></div>':wait):lockMsg('Bisa diisi setelah surat dikirim'));
  return '<div class="split w"><div style="min-width:0">'+letter({no:x.no,perihal:x.perihal,kepada:x.ent,isi:x.isi,ts:x.tglSurat,hijri:x.hijri,mendesak:x.mendesak,lamp:x.lamp,unsur:x.unsur,tpl:x.tpl,ttd:x.ttd,di:x.di,id:x.id,qr:x.qr!==false})+'</div>'+
  '<div class="stack"><div class="toolbar">'+stK(x)+''+(x.no&&x.id?'<label class="chk qrtog"><input type="checkbox" id="qrTog"'+(x.qr!==false?' checked':'')+'> Sertakan QR validasi</label>':'')+'<button class="btn sm" data-act="cetakK">'+ic('doc','i-s')+'Cetak / Simpan PDF</button>'+hapusBtn('keluar',x.id)+'</div>'+
  (x.acc&&x.acc.mandiri?'<div class="reading neutral">'+ic('check')+'<span>Disetujui <b>Sekretaris</b> sendiri (ACC mandiri). Superadmin diberi notifikasi.</span></div>':'')+
@@ -2873,7 +2875,7 @@ function kbSubHtml(){const l=KEU.keluar[KB.kat]();return l.length?'<div class="f
 function kbNotaBody(){
  const k=KB.info;
  return '<div class="stack">'+(k?'<div class="su-note">'+ic('receipt')+'<span><b>'+esc(k.keperluan)+'</b> · '+esc(k.penerima)+'<br>Sisa kas bon: <b>'+rp(k.nominal-(k.terpakai!=null?k.terpakai:kbTerpakai(k.id)))+'</b></span></div>':'')+
- '<div class="field"><span class="flabel">Foto nota <em>*</em></span><div class="toolbar"><button class="btn sm pri" type="button" data-act="knFoto">'+ic('cam','i-s')+'Foto nota</button><label class="btn sm" for="knFile">'+ic('doc','i-s')+'Dari galeri</label><input class="sr" id="knFile" type="file" accept="image/*" multiple data-ch="knFile"></div><div class="nota-th" id="knNota" style="margin-top:8px">'+notaThumbs(KB.nota,'knDel')+'</div>'+(KB.baca?'<div class="reading'+(KB.baca==='baca'?'':' neutral')+'" style="margin-top:8px">'+(KB.baca==='baca'?'<span class="spin"></span>AI membaca nota…':esc(KB.baca))+'</div>':'')+'</div>'+
+ '<div class="field"><span class="flabel">Foto nota <em>*</em></span><div class="toolbar"><button class="btn sm pri" type="button" data-act="knFoto">'+ic('cam','i-s')+'Foto nota</button><label class="btn sm" for="knFile">'+ic('doc','i-s')+'Dari galeri</label><input class="sr" id="knFile" type="file" accept="image/png,image/jpeg" multiple data-ch="knFile"></div><div class="nota-th" id="knNota" style="margin-top:8px">'+notaThumbs(KB.nota,'knDel')+'</div>'+(KB.baca?'<div class="reading'+(KB.baca==='baca'?'':' neutral')+'" style="margin-top:8px">'+(KB.baca==='baca'?'<span class="spin"></span>AI membaca nota…':esc(KB.baca))+'</div>':'')+'</div>'+
  '<div class="fgrid">'+
  '<div class="field"><label for="kn_tgl">Tanggal nota <em>*</em></label><input class="in" type="date" id="kn_tgl" data-in="kn" data-f="tgl" value="'+KB.tgl+'"></div>'+
  '<div class="field"><label for="kn_nom">Nominal (Rp) <em>*</em></label><input class="in mono" id="kn_nom" inputmode="numeric" autocomplete="off" data-in="knNom" value="'+(KB.nominal?(+KB.nominal).toLocaleString('id-ID'):'')+'"></div>'+
@@ -2913,7 +2915,7 @@ function keuFormBody(){
  '<div id="kuSub">'+keuSubHtml()+'</div>'+
  '<div class="field full"><label for="ku_ur">Uraian <em>*</em></label><input class="in" id="ku_ur" data-in="ku" data-f="uraian" value="'+esc(KU.uraian)+'" placeholder="'+(KU.jenis==='masuk'?'mis. Infak bulan November':'mis. Beli kertas & tinta printer')+'"></div>'+
  '</div>'+
- '<div class="field"><span class="flabel">Foto nota / bukti</span><div class="toolbar"><button class="btn sm" type="button" data-act="kuFoto">'+ic('cam','i-s')+'Foto nota</button><label class="btn sm" for="kuFile">'+ic('doc','i-s')+'Dari galeri</label><input class="sr" id="kuFile" type="file" accept="image/*" multiple data-ch="kuFile"></div><div class="nota-th" id="kuNota" style="margin-top:8px">'+notaThumbs(KU.nota,'kuNotaDel')+'</div></div>'+
+ '<div class="field"><span class="flabel">Foto nota / bukti</span><div class="toolbar"><button class="btn sm" type="button" data-act="kuFoto">'+ic('cam','i-s')+'Foto nota</button><label class="btn sm" for="kuFile">'+ic('doc','i-s')+'Dari galeri</label><input class="sr" id="kuFile" type="file" accept="image/png,image/jpeg" multiple data-ch="kuFile"></div><div class="nota-th" id="kuNota" style="margin-top:8px">'+notaThumbs(KU.nota,'kuNotaDel')+'</div></div>'+
  '</div>';
 }
 const reKu=()=>{const b=$('#sheetB');if(b&&KU)b.innerHTML=keuFormBody();};

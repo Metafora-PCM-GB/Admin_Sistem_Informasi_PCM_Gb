@@ -151,6 +151,9 @@
   }
 
   /* ---------- foto ---------- */
+  /* foto yang boleh diunggah hanya JPG dan PNG; bila peramban tidak memberi jenis berkas, dilihat dari akhiran nama */
+  function fotoSah(f) { return !!f && (f.type ? /^image\/(jpeg|png)$/.test(f.type) : /\.(jpe?g|png)$/i.test(f.name || '')); }
+
   /* kecilkan foto ke JPEG (sisi terpanjang max px); PDF dikembalikan apa adanya */
   function kecil(file, max, q) {
     return new Promise(function (res, rej) {
@@ -158,6 +161,7 @@
         if (file.size > 8 * 1024 * 1024) return rej(new Error('Berkas PDF melebihi 8 MB.'));
         return res(file);
       }
+      if (!fotoSah(file)) return rej(new Error('Foto harus berformat JPG atau PNG.'));
       var url = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
         var k = Math.min(1, (max || 1600) / Math.max(im.width, im.height));

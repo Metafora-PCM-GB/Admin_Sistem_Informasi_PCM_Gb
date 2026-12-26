@@ -282,7 +282,7 @@
           (ada.length ? '<div class="field full"><label>Berkas tersimpan</label>' + ada.map(function (b, i) {
             return '<label class="chk"><input type="checkbox" data-hapus="' + i + '"> Hapus ' + esc(b.nama || 'berkas ' + (i + 1)) + '</label>';
           }).join('') + '</div>' : '') +
-          F('Tambah berkas (foto atau PDF, maks 8 berkas)', '<input class="in" id="arFile" type="file" accept="image/*,application/pdf" multiple>', { f: 'arFile', full: true }) +
+          F('Tambah berkas (foto atau PDF, maks 8 berkas)', '<input class="in" id="arFile" type="file" accept="image/png,image/jpeg,application/pdf" multiple>', { f: 'arFile', full: true }) +
         '</div>', 'Simpan',
         function (m) {
           var judul = K.v(m.root, 'arJudul'), link = K.v(m.root, 'arLink');

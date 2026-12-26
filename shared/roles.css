@@ -726,3 +726,8 @@ details.adv summary,.setor summary,details.isi summary{display:flex;align-items:
 @media (prefers-reduced-motion:reduce){.skip{transition:none}}
 /* ponsel: kolom isian 16px supaya iOS tidak memperbesar halaman sendiri saat kolom difokus (mengganggu pembaca layar dan pengguna zum) */
 @media (max-width:699px){.in,input.in,select.in,textarea.in,.modal input:not([type=checkbox]):not([type=radio]):not([type=file]),.modal select,.modal textarea{font-size:16px}}
+/* mode gelap: merah di tema gelap terang, jadi teks di atasnya harus gelap agar kontras cukup (tombol Hapus, lencana) */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.urg,:root:not([data-theme="light"]) .badge,:root:not([data-theme="light"]) .p-urg{color:#2A0B07}}
+:root[data-theme="dark"] .btn.urg,:root[data-theme="dark"] .badge,:root[data-theme="dark"] .p-urg{color:#2A0B07}
+/* kas bon: teks panjang tanpa spasi dibungkus, tidak melebarkan halaman di ponsel */
+.kb-card{overflow-wrap:anywhere}

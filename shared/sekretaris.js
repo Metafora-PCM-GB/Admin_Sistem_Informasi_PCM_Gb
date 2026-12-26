@@ -368,7 +368,7 @@
           if (bu) bu.addEventListener('click', function () {
             K.form('Unggah scan surat',
               '<div class="stack"><div class="hint">Foto surat yang sudah ditandatangani dan distempel, satu foto per halaman (maks 3).</div>' +
-              K.F('Foto scan', '<input class="in" id="scFoto" type="file" accept="image/*" capture="environment" multiple>', { f: 'scFoto', req: true, full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) + '</div>', 'Unggah',
+              K.F('Foto scan', '<input class="in" id="scFoto" type="file" accept="image/png,image/jpeg" capture="environment" multiple>', { f: 'scFoto', req: true, full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) + '</div>', 'Unggah',
               function (mm) {
                 var files = mm.$('#scFoto').files;
                 if (!files.length) throw new Error('Pilih foto scan surat.');
@@ -395,7 +395,7 @@
             K.form('Catat bukti terima',
               '<div class="stack"><div class="hint">' + esc(x.tujuan || '') + '</div>' +
               K.F('Nama penerima', K.inp('btNama', '', 'maxlength="120" autocomplete="off" placeholder="mis. Bapak Ahmad, staf TU"'), { f: 'btNama', req: true, full: true }) +
-              K.F('Foto bukti terima', '<input class="in" id="btFoto" type="file" accept="image/*" capture="environment">', { f: 'btFoto', req: true, full: true, hint: 'Foto tanda terima atau surat yang sudah distempel penerima.' }) + '</div>', 'Simpan bukti',
+              K.F('Foto bukti terima', '<input class="in" id="btFoto" type="file" accept="image/png,image/jpeg" capture="environment">', { f: 'btFoto', req: true, full: true, hint: 'Foto tanda terima atau surat yang sudah distempel penerima.' }) + '</div>', 'Simpan bukti',
               function (mm) {
                 var nama = K.v(mm.root, 'btNama'), files = mm.$('#btFoto').files;
                 if (!nama) throw new Error('Isi nama penerima.');
@@ -519,7 +519,7 @@
             F('Perihal', K.inp('cmPer', '', 'maxlength="300" autocomplete="off" placeholder="mis. Edaran Gerakan Jamaah dan Dakwah Jamaah"'), { f: 'cmPer', req: true, full: true }) +
             F('Ditujukan kepada', K.inp('cmKpd', 'PCM Gombong', 'maxlength="200"'), { f: 'cmKpd', full: true }) +
             F('Ringkasan isi (opsional)', K.ta('cmRing', '', 3, 'maxlength="1000" placeholder="Satu atau dua kalimat tentang isi surat"'), { f: 'cmRing', full: true }) +
-            F('Foto scan (opsional, maks 3)', '<input class="in" id="cmFoto" type="file" accept="image/*" capture="environment" multiple>', { f: 'cmFoto', full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) +
+            F('Foto scan (opsional, maks 3)', '<input class="in" id="cmFoto" type="file" accept="image/png,image/jpeg" capture="environment" multiple>', { f: 'cmFoto', full: true, hint: 'Foto dikecilkan otomatis. Hanya foto, bukan PDF.' }) +
             arahHtml('pcm') +
           '</div><p class="hint" style="margin:0">Nomor agenda diberikan otomatis. Surat untuk PCM/cabang berhenti di Sekretaris; surat untuk Majelis, ORTOM, PRM, atau AUM berhenti di unit tujuan setelah diterima. Superadmin mendapat pemberitahuan.</p>', 'Catat surat',
           function (mm) {

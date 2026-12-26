@@ -8,8 +8,10 @@
   PCM.panels = PCM.panels || {};
 
   var COLS = 'id,tipe:data->>tipe,jenis:data->>jenis,t:data->>t,kat:data->>kat,sub:data->>sub,uraian:data->>uraian,' +
-    'nominal:data->>nominal,batal:data->batal,status:data->>status,penerima:data->>penerima,keperluan:data->>keperluan,' +
+    'nominal:data->>nominal,batal:data->batal,status:data->>status,penerima:data->>penerima,asal:data->>asal,keperluan:data->>keperluan,' +
     'kasbon:data->>kasbon,perihal:data->>perihal,dari:data->>dari,no:data->>no,nota:data->nota,metode:data->>metode,via:data->>via,kanal:data->>kanal,alasan:data->>alasan,catatan:data->>catatan,selesai:data->selesai,oleh:data->>oleh,dibuat:data->>dibuat';
+  // Nama peminjam beserta unitnya (ranting, ortom, majelis, AUM) bila kas bon menyimpannya.
+  function siapaKb(k) { return (k.penerima || '-') + (k.asal ? ' (' + k.asal + ')' : ''); }
   var KAT_MASUK = ['Infak AUM', 'SWO AUM', 'Infak Umum', 'Piutang'];
   var KAT_KELUAR = ['Sekretariat', 'Majelis', 'Hutang', 'Lain-lain'];
   var KB_ST = { diajukan: 'Menunggu persetujuan', berjalan: 'Berjalan', selesai: 'Selesai', ditolak: 'Ditolak' };
@@ -95,12 +97,12 @@
   /* tiap menit (hanya saat tab terlihat): tanya ringan ada yang menunggu; bila ada yang baru, muat ulang data, beri kabar, dan segarkan layar yang terpengaruh */
   function periksa() {
     if (!S.rows || document.hidden) return Promise.resolve();
-    return PCM.data.select('keuangan', 'select=id,tipe:data->>tipe,status:data->>status,penerima:data->>penerima,perihal:data->>perihal&data->>status=in.(diajukan,menunggu)', hdr()).then(function (rs) {
+    return PCM.data.select('keuangan', 'select=id,tipe:data->>tipe,status:data->>status,penerima:data->>penerima,asal:data->>asal,perihal:data->>perihal&data->>status=in.(diajukan,menunggu)', hdr()).then(function (rs) {
       var pend = rs.filter(function (r) { return (r.tipe === 'kasbon' && r.status === 'diajukan') || (r.tipe === 'dana' && r.status === 'menunggu'); });
       var baru = pend.filter(function (r) { return !S.rows.some(function (x) { return x.id === r.id && x.status === r.status; }); });
       if (!baru.length && pend.length === menunggu()) return null;
       return muat().then(function () {
-        baru.slice(0, 3).forEach(function (r) { K().toast(r.tipe === 'kasbon' ? 'Kas bon baru diajukan: ' + (r.penerima || '-') : 'Permohonan dana baru: ' + (r.perihal || '-')); });
+        baru.slice(0, 3).forEach(function (r) { K().toast(r.tipe === 'kasbon' ? 'Kas bon baru diajukan: ' + siapaKb(r) : 'Permohonan dana baru: ' + (r.perihal || '-')); });
         if (baru.length > 3) K().toast('Dan ' + (baru.length - 3) + ' pengajuan baru lainnya.');
         if (!sibuk() && (cur === 'dashboard' || cur === 'kasbon' || cur === 'riwayat')) render(cur);
       });
@@ -351,7 +353,7 @@
     if (!tua.length) return '';
     var sisa = tua.reduce(function (a, k) { return a + nom(k) - terpakaiKb(k.id); }, 0);
     return '<p class="hint" style="margin:0" id="bdKbTua"><b>' + tua.length + ' kas bon lebih dari ' + HARI_KB + ' hari belum selesai (sisa ' + rp(sisa) + '):</b> ' +
-      esc(tua.map(function (k) { return (k.penerima || '-') + ' ' + umurKb(k) + ' hari'; }).join(', ')) + '. <a href="#kasbon">Buka Kas Bon</a>.</p>';
+      esc(tua.map(function (k) { return siapaKb(k) + ' ' + umurKb(k) + ' hari'; }).join(', ')) + '. <a href="#kasbon">Buka Kas Bon</a>.</p>';
   }
 
 
@@ -639,7 +641,7 @@
           '<button class="chip on" type="button" data-v="Bank" aria-pressed="true">' + ctx.ic('bank', 'i-s') + 'Bank</button>' +
           '<button class="chip" type="button" data-v="E-Wallet" aria-pressed="false">' + ctx.ic('phone', 'i-s') + 'E-Wallet</button></div>' +
           '<input class="in" id="kuKanal" maxlength="60" list="kuKanalList" autocomplete="off" placeholder="Nama bank, mis. BSI" style="margin-top:8px"><datalist id="kuKanalList"></datalist></div>' +
-        F('Foto nota (opsional, maks 8)', '<input class="in" id="kuNota" type="file" accept="image/*" capture="environment" multiple>', { f: 'kuNota', full: true, hint: 'Foto dikecilkan otomatis. Transaksi yang sudah tercatat tidak bisa diubah, hanya dibatalkan.' }) +
+        F('Foto nota (opsional, maks 8)', '<input class="in" id="kuNota" type="file" accept="image/png,image/jpeg" capture="environment" multiple>', { f: 'kuNota', full: true, hint: 'Foto dikecilkan otomatis. Transaksi yang sudah tercatat tidak bisa diubah, hanya dibatalkan.' }) +
       '</div>', lbSimpan,
       function (mm) {
         var tgl = k.v(mm.root, 'kuTgl'), nomi = k.n(mm.root, 'kuNom'), ur = k.v(mm.root, 'kuUr'), kn = k.v(mm.root, 'kuKanal');
@@ -861,7 +863,7 @@
           ? '<button class="btn xs pri" type="button" data-kb="setuju" data-id="' + esc(k.id) + '">Setujui</button> <button class="btn xs ghost" type="button" data-kb="tolak" data-id="' + esc(k.id) + '">Tolak</button>'
           : aktif ? '<button class="btn xs" type="button" data-kb="tutup" data-id="' + esc(k.id) + '">Selesaikan</button>' : '';
         var umur = umurKb(k), tua = aktif && umur > HARI_KB && sisa > 0;
-        return '<tr><td>' + esc(k.penerima || '-') + '</td><td>' + esc(k.keperluan || '-') + '</td><td>' + esc(K().tgl(Number(k.t))) +
+        return '<tr><td>' + esc(k.penerima || '-') + (k.asal ? '<div class="hint">' + esc(k.asal) + '</div>' : '') + '</td><td>' + esc(k.keperluan || '-') + '</td><td>' + esc(K().tgl(Number(k.t))) +
           (aktif ? (tua ? '<div><span class="pill p-late">' + umur + ' hari</span></div>' : '<div class="hint">' + umur + ' hari</div>') : '') + '</td>' +
           '<td class="num">' + rp(nom(k)) + '</td><td class="num">' + (aktif || k.status === 'selesai' ? rp(t) : '') + '</td><td class="num">' + (aktif ? '<b>' + rp(sisa) + '</b>' : '') + '</td>' +
           '<td><span class="pill ' + (KB_PILL[k.status] || 'p-wait') + '">' + esc(KB_ST[k.status] || k.status || '-') + '</span>' + (k.alasan ? '<div class="hint">Alasan: ' + esc(k.alasan) + '</div>' : '') + '</td><td>' + aksi + '</td></tr>';
@@ -919,20 +921,20 @@
     k.angka(m.$('#kbNom'));
   }
   function kbSetuju(kb) {
-    K().konfirmasi('Setujui kas bon', 'Setujui kas bon ' + rp(nom(kb)) + ' untuk ' + (kb.penerima || '-') + ' (' + (kb.keperluan || '-') + ')? Serahkan uangnya ke peminjam. Setelah itu peminjam bisa memfoto nota.', 'Setujui').then(function (ya) {
+    K().konfirmasi('Setujui kas bon', 'Setujui kas bon ' + rp(nom(kb)) + ' untuk ' + siapaKb(kb) + ' (' + (kb.keperluan || '-') + ')? Serahkan uangnya ke peminjam. Setelah itu peminjam bisa memfoto nota.', 'Setujui').then(function (ya) {
       if (ya) jalankan(PCM.data.rpc('kasbon_putuskan', { p_id: kb.id, p_setuju: true, p_alasan: null }, hdr()), 'Kas bon disetujui.');
     });
   }
   function kbTolak(kb) {
     var esc = ctx.esc;
-    formAlasan('Tolak kas bon', '<b>' + esc(kb.keperluan || '-') + '</b><div class="hint">' + esc(kb.penerima || '-') + ' · ' + rp(nom(kb)) + '</div>', 'Alasan', 'mis. Anggaran bulan ini sudah habis', function (al) {
+    formAlasan('Tolak kas bon', '<b>' + esc(kb.keperluan || '-') + '</b><div class="hint">' + esc(siapaKb(kb)) + ' · ' + rp(nom(kb)) + '</div>', 'Alasan', 'mis. Anggaran bulan ini sudah habis', function (al) {
       return PCM.data.rpc('kasbon_putuskan', { p_id: kb.id, p_setuju: false, p_alasan: al }, hdr()).then(muat).then(function () { K().toast('Kas bon ditolak.'); render(cur); });
     });
   }
   function kbTutup(kb) {
     var pk = kas().filter(function (r) { return ok(r) && r.kasbon === kb.id; }).reduce(function (a, r) { return a + nom(r); }, 0), sisa = nom(kb) - pk;
     var teks = 'Uang muka ' + rp(nom(kb)) + ', terpakai ' + rp(pk) + '. ' + (sisa > 0 ? 'Pastikan sisa ' + rp(sisa) + ' sudah dikembalikan peminjam.' : sisa < 0 ? 'Kekurangan ' + rp(-sisa) + ' dibayar dari kas ke peminjam (sudah tercatat lewat nota).' : 'Uang muka habis terpakai pas.') + ' Setelah ditutup, nota tidak bisa ditambah lagi.';
-    K().konfirmasi('Selesaikan kas bon ' + (kb.penerima || ''), teks, 'Tutup kas bon').then(function (ya) {
+    K().konfirmasi('Selesaikan kas bon ' + siapaKb(kb), teks, 'Tutup kas bon').then(function (ya) {
       if (ya) jalankan(PCM.data.rpc('kasbon_tutup', { p_id: kb.id }, hdr()), 'Kas bon ditutup.');
     });
   }
@@ -982,7 +984,7 @@
       function tanggal(ws, c, r, t) { var d = new Date(Number(t)); ws[A(c, r)] = { t: 'd', v: new Date(d.getFullYear(), d.getMonth(), d.getDate()), z: 'dd/mm/yyyy' }; }
       function fin(ws, c, r, cols) { ws['!ref'] = U.encode_range({ s: { c: 0, r: 0 }, e: { c: c, r: r } }); ws['!cols'] = cols.map(function (w) { return { wch: w }; }); return ws; }
       function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
-      function kbNama(id) { var b = kasbon.filter(function (x) { return x.id === id; })[0]; return b ? (b.penerima || '') + ' – ' + (b.keperluan || '') : ''; }
+      function kbNama(id) { var b = kasbon.filter(function (x) { return x.id === id; })[0]; return b ? siapaKb(b) + ' – ' + (b.keperluan || '') : ''; }
       function jml(rs) { return rs.reduce(function (a, r) { return a + nom(r); }, 0); }
 
       /* lembar Pemasukan dan Pengeluaran: satu baris per transaksi, total memakai rumus */
@@ -1082,7 +1084,7 @@
         ['Tanggal', 'Penerima', 'Keperluan', 'Uang muka', 'Terpakai (nota)', 'Sisa / (kurang)', 'Status'].forEach(function (h, c) { put(KB, c, 0, h); });
         ks.forEach(function (b, i) {
           var rr = i + 1, pk = terpakaiKb(b.id);
-          tanggal(KB, 0, rr, b.t); put(KB, 1, rr, b.penerima || ''); put(KB, 2, rr, b.keperluan || ''); put(KB, 3, rr, nom(b)); put(KB, 4, rr, pk);
+          tanggal(KB, 0, rr, b.t); put(KB, 1, rr, siapaKb(b)); put(KB, 2, rr, b.keperluan || ''); put(KB, 3, rr, nom(b)); put(KB, 4, rr, pk);
           put(KB, 5, rr, nom(b) - pk, 'D' + (rr + 1) + '-E' + (rr + 1)); put(KB, 6, rr, KB_ST[b.status] || b.status || '');
         });
         U.book_append_sheet(wb, fin(KB, 6, ks.length, [12, 26, 40, 16, 16, 16, 14]), 'Kas Bon');

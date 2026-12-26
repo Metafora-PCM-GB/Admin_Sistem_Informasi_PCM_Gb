@@ -35,7 +35,7 @@
   /* pangkas persegi dari tengah, kecilkan ke SISI px, simpan sebagai JPEG (latar putih untuk PNG transparan) */
   function pangkas(file) {
     return new Promise(function (res, rej) {
-      if (!file || !/^image\//.test(file.type || '')) return rej(new Error('Berkas bukan gambar. Pilih foto JPG, PNG, atau WebP.'));
+      if (!file || !(file.type ? /^image\/(jpeg|png)$/.test(file.type) : /\.(jpe?g|png)$/i.test(file.name || ''))) return rej(new Error('Foto harus berformat JPG atau PNG.'));
       if (file.size > MAKS_BERKAS) return rej(new Error('Foto lebih dari 15 MB. Pilih foto yang lebih kecil.'));
       var url = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
@@ -77,14 +77,14 @@
               '<button class="btn sm" type="button" id="pfPilih">' + ic('cam', 'i-s') + '<span id="pfPilihT">Ganti foto</span></button>' +
               '<button class="btn sm ghost" type="button" id="pfHapus">Hapus foto</button>' +
             '</div>' +
-            '<span class="hint" id="pfHint">Foto dipangkas persegi dari bagian tengah dan dikecilkan otomatis. JPG, PNG, atau WebP.</span>' +
+            '<span class="hint" id="pfHint">Foto dipangkas persegi dari bagian tengah dan dikecilkan otomatis. JPG atau PNG.</span>' +
           '</div>' +
         '</div>' +
         '<div class="field"><label for="pfNama">Nama tampilan</label>' +
           '<input class="in" id="pfNama" type="text" maxlength="60" autocomplete="off" value="' + esc(p.nama || '') + '" aria-describedby="pfNamaH">' +
           '<span class="hint" id="pfNamaH">Tampil di bilah atas dan menu samping, dan dicatat sebagai pelaku pada riwayat surat dan kas yang baru.' + (unit ? ' Nama resmi unit di data dan surat tidak berubah.' : '') + '</span></div>' +
         '<p class="pf-info">Akun: ' + esc(lokal || '-') + ' · ' + esc(o.label || '') + '</p>' +
-        '<input type="file" id="pfFile" accept="image/*" hidden>' +
+        '<input type="file" id="pfFile" accept="image/png,image/jpeg" hidden>' +
       '</div>',
       'Simpan',
       function (mm) {
