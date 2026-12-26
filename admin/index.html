@@ -1565,8 +1565,8 @@ function renderLogin(){
   '<div class="lg-main"><form class="lg-card" id="loginForm" novalidate>'+
    '<div><h1>Masuk</h1></div><p class="lead">Khusus sekretariat. Masuk dengan email dan kata sandi dari Admin.</p>'+
    (loginErr?'<div class="lg-err" role="alert">'+esc(loginErr)+'</div>':'')+
-   '<div class="field"><label for="lg_u">Email</label><input class="in" id="lg_u" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nama@contoh.com" value="'+esc(akunIngat())+'" required></div>'+
-   '<div class="field"><label for="lg_p">Kata sandi</label><div class="pw"><input class="in" id="lg_p" name="password" type="'+(pwShow?'text':'password')+'" autocomplete="current-password" placeholder="••••••••" required><button type="button" data-act="pwToggle" aria-label="'+(pwShow?'Sembunyikan':'Tampilkan')+' kata sandi">'+ic(pwShow?'eyeoff':'eye')+'</button></div></div>'+
+   '<div class="field"><label for="lg_u">Email</label><input class="in" id="lg_u" name="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nama@contoh.com" value="'+esc(akunIngat())+'" required></div>'+
+   '<div class="field"><label for="lg_p">Kata sandi</label><div class="pw"><input class="in" id="lg_p" name="password" type="'+(pwShow?'text':'password')+'" autocomplete="new-password" placeholder="••••••••" required><button type="button" data-act="pwToggle" aria-label="'+(pwShow?'Sembunyikan':'Tampilkan')+' kata sandi">'+ic(pwShow?'eyeoff':'eye')+'</button></div></div>'+
    '<div class="field"><label class="chk"><input type="checkbox" id="lg_rem" '+(lgRem?'checked':'')+'>Ingat perangkat ini</label><span class="hint">Hanya email yang diingat di perangkat ini. Kata sandi tetap diisi setiap masuk.</span></div>'+
    '<div class="lg-row"><button type="button" class="linkbtn" data-act="lgForgot">Lupa kata sandi?</button></div>'+
    '<button class="btn pri big block" type="submit" id="lgBtn">Masuk '+ic('arrow')+'</button>'+

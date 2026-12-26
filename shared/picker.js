@@ -39,9 +39,9 @@
       '<form class="pk-form" id="f" novalidate hidden>' +
         '<div class="lg-err" id="err" role="alert" hidden></div>' +
         '<div class="field"><label for="u">Username atau email</label>' +
-          '<input class="in" id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="username" required></div>' +
+          '<input class="in" id="u" name="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="username" required></div>' +
         '<div class="field"><label for="p">Kata sandi</label>' +
-          '<div class="pw"><input class="in" id="p" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>' +
+          '<div class="pw"><input class="in" id="p" name="password" type="password" autocomplete="new-password" placeholder="••••••••" required>' +
           '<button type="button" id="t" aria-label="Tampilkan kata sandi">' + ic('eye') + '</button></div></div>' +
         '<div class="field"><label class="chk"><input type="checkbox" id="rem">Ingat perangkat ini</label>' +
           '<span class="hint">Hanya username yang diingat di perangkat ini. Kata sandi tetap diisi setiap masuk.</span></div>' +
